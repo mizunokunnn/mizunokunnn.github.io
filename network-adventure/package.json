@@ -1,0 +1,1 @@
+{"name":"network-adventure","private":true,"type":"module","scripts":{"check":"tsc --noEmit","build":"tsc --noEmit && node build.ts"},"devDependencies":{"@types/node":"^26.6.12","esbuild":"^0.28.2","typescript":"^5.9.3"}}
