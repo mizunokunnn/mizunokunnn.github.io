@@ -4,34 +4,28 @@
     <meta charset="UTF-8">
     <!-- 外部サイトとは通信しない。フォントは fonts/ に置く -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Think Lab</title>
-    <link rel="stylesheet" href="./css/style.css">
     <link rel="stylesheet" href="./fonts/fonts.css">
+    <link rel="stylesheet" href="./css/top.css">
 </head>
 <body>
-    <div class="header_background_image">
-        <h1>Think Lab</h1>  
-    </div>
+    <header>
+        <h1>Think Lab</h1>
+        <p>情報を学ぶ教員と生徒のための教材</p>
+    </header>
 
     <main>
-        <p>Think Labでは情報を学ぶ教員や生徒のための教材を提供します。</p>
-        <section class="content">
-            <h2>tool</h2>
-            <div class="flex-container">
-                <div>
-                    <a href="./logic-maker/index.html"><img src="./photo/logic-maker.png" alt="論理回路メーカー" width="200" height="200"><br>論理回路メーカー</a><br>
-                </div>
-            </div>
-
-            <h2>game</h2>
-            <div class="flex-container">
-                <div>
-                    <a href="./digita-island/index.html"><img src="./photo/digita-island.png" alt="デジタ島ぐらし" width="200" height="200"><br>デジタ島ぐらし</a><br>
-                </div>
-            </div>
-
-        </section>
+        <a href="./logic-maker/index.html">
+            <img src="./photo/logic-maker.svg" alt="" width="800" height="600">
+            <h2>論理回路メーカー</h2>
+            <p>部品をつないで、論理回路を作って動かす</p>
+        </a>
+        <a href="./digita-island/index.html">
+            <img src="./photo/digita-island-wide.jpg" alt="" width="1200" height="900">
+            <h2>デジタ島ぐらし</h2>
+            <p>島でくらしながら、情報Ⅰの全4単元を自習する</p>
+        </a>
     </main>
-    
 </body>
 </html>
