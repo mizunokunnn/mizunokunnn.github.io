@@ -138,7 +138,7 @@ dialog h2{margin:0 0 12px;font-size:22px}dialog li{margin-bottom:8px}dialog ul{p
   <button id="mFree">自由に作る</button><button id="mTask">お題に挑戦</button>
  </div>
  <div class="tools">
-  <button id="undo">元に戻す</button><button id="redo">やり直す</button><button id="clear">全部消す</button>
+  <button id="undo">元に戻す</button><button id="redo">やり直す</button><button id="tidy">回路を整理</button><button id="clear">全部消す</button>
   <button id="png">画像で保存</button><button id="save">回路を保存</button><button id="open">開く</button><button id="help">使い方</button>
  </div>
  <input id="file" type="file" accept=".json,application/json" hidden>
@@ -164,6 +164,7 @@ dialog h2{margin:0 0 12px;font-size:22px}dialog li{margin-bottom:8px}dialog ul{p
   <li><b>つなぐ：</b>部品の右の丸から、別の部品の左の丸へドラッグします。丸を順にタップしてもつながります。</li>
   <li><b>0と1を切り替える：</b>スイッチの丸いつまみをタップします。</li>
   <li><b>消す：</b>部品か線をタップして「削除」を押します。</li>
+  <li><b>並べ直す：</b>「回路を整理」を押すと、つなぎ方はそのままで、線の交差が少なくなるように並べます。</li>
   <li><b>名前を変える：</b>スイッチの文字やランプをタップします。</li>
   <li><b>見る場所を動かす：</b>何もない所をドラッグします。2本指で拡大と縮小ができます。</li>
  </ul>
@@ -193,24 +194,6 @@ const inPos=(n,i)=>({x:n.x-(n.t==='OUT'?50:60),y:n.y+(nIn(n.t)===2?(i?20:-20):0)
 const outPos=n=>({x:n.x+60,y:n.y});
 const shape=t=>{const g=G[t];return `<path class="body" d="${g.d}"/>`+(g.x?'<path class="lead" d="M-43,-30Q-27,0 -43,30"/>':'')+(g.b?`<circle class="body" cx="${g.b}" cy="0" r="6"/>`:'')};
 
-/* ---------- お題 ---------- */
-const BASIC=['AND','OR','NOT'],MORE=['AND','OR','NOT','XOR'];
-const T=[
- {id:'wire',g:'基本',t:'部屋のランプ',q:'スイッチAを1にするとランプXがつき、0にすると消える。',i:'A',o:{X:a=>a},n:{A:'スイッチ',X:'ランプ'},p:BASIC,h:'論理回路は使いません。Aの右の丸とXの左の丸をつなぎます。'},
- {id:'not',g:'基本',t:'暗くなったら点灯',q:'街灯を作る。明るさセンサーAは、明るいと1、暗いと0になる。暗いときだけ街灯Xをつける。',i:'A',o:{X:a=>1-a},n:{A:'明るい',X:'街灯'},p:BASIC,h:'0と1をひっくり返す回路を使います。'},
- {id:'and',g:'基本',t:'電子レンジ',q:'「ドアが閉まっている（A）」と「スタートを押した（B）」の両方が1のときだけ動く（X）。',i:'AB',o:{X:(a,b)=>a&b},n:{A:'ドア閉',B:'スタート',X:'あたため'},p:BASIC,h:'両方が1のときだけ1になる回路を使います。'},
- {id:'or',g:'基本',t:'バスの降車ボタン',q:'ボタンAとBのどちらか1つでも押されたら、「とまります」のランプXをつける。',i:'AB',o:{X:(a,b)=>a|b},n:{A:'ボタン',B:'ボタン',X:'とまります'},p:BASIC,h:'少なくとも片方が1なら1になる回路を使います。'},
- {id:'nand',g:'組み合わせ',t:'冷蔵庫の中のライト',q:'左のドアが閉まるとAが1、右のドアが閉まるとBが1になる。両方のドアが閉まったときだけ、中のライトXが消える。',i:'AB',o:{X:(a,b)=>1-(a&b)},n:{A:'左ドア閉',B:'右ドア閉',X:'ライト'},p:BASIC,h:'電子レンジの回路の結果を、最後にひっくり返します。'},
- {id:'ab',g:'組み合わせ',t:'留守番の防犯ライト',q:'「外に人が来た（A）」が1で、「家の人がいる（B）」が0のときだけライトXをつける。',i:'AB',o:{X:(a,b)=>a&(1-b)},n:{A:'人が来た',B:'家にいる',X:'ライト'},p:BASIC,h:'Bだけを先にひっくり返してから、Aと合わせます。'},
- {id:'and3',g:'組み合わせ',t:'ジェットコースター',q:'安全バーが下りると1になる。A、B、Cの3席すべてのバーが下りたときだけ出発する（X）。',i:'ABC',o:{X:(a,b,c)=>a&b&c},n:{A:'1席目',B:'2席目',C:'3席目',X:'出発'},p:BASIC,h:'AとBの結果を、もう1つの回路でCと合わせます。'},
- {id:'xor',g:'組み合わせ',t:'階段の照明',q:'1階のスイッチAと2階のスイッチBの、片方だけが1のとき照明Xがつく。',i:'AB',o:{X:(a,b)=>a^b},n:{A:'1階',B:'2階',X:'照明'},p:BASIC,h:'「どちらかが1」と「両方が1、ではない」の2つを同時に満たすときです。'},
- {id:'maj',g:'組み合わせ',t:'多数決',q:'賛成なら手を挙げて1にする。A、B、Cのうち2人以上が賛成なら、可決ランプXをつける。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1)},n:{A:'賛成',B:'賛成',C:'賛成',X:'可決'},p:BASIC,h:'AとB、BとC、AとCの組を考えます。どれか1組でも両方1なら可決です。'},
- {id:'janken',g:'挑戦',t:'グーとパーの勝負',q:'AさんとBさんが、グー（0）かパー（1）を出す。Aの勝ちならX、Bの勝ちならY、あいこならZをつける。',i:'AB',o:{X:(a,b)=>a&(1-b),Y:(a,b)=>b&(1-a),Z:(a,b)=>1-(a^b)},n:{A:'Aの手',B:'Bの手',X:'Aの勝ち',Y:'Bの勝ち',Z:'あいこ'},p:MORE,h:'Aが勝つのは、Aがパーで、Bがグーのときだけです。あいこは、どちらの勝ちでもないときです。'},
- {id:'vend',g:'挑戦',t:'自動販売機',q:'お金が足りていて（A）、ボタンを押したとき（B）、売り切れ（C）でなければ商品を出す（X）。売り切れならお金を返す（Y）。',i:'ABC',o:{X:(a,b,c)=>a&b&(1-c),Y:(a,b,c)=>a&b&c},n:{A:'お金',B:'ボタン',C:'売り切れ',X:'商品',Y:'返金'},p:MORE,h:'XもYも「AとBの両方が1」が必要です。その結果を2つに分けて使います。'},
- {id:'code',g:'挑戦',t:'金庫の暗証番号',q:'A、B、C、Dを順に「1・0・1・1」にしたときだけ、金庫が開く（X）。',i:'ABCD',o:{X:(a,b,c,d)=>a&(1-b)&c&d},n:{A:'1けた目',B:'2けた目',C:'3けた目',D:'4けた目',X:'開く'},p:MORE,h:'0であってほしい所だけ、先にひっくり返します。あとは全部が1かどうかを調べます。'},
- {id:'park',g:'挑戦',t:'駐車場の台数表示',q:'車が止まるとA、B、Cが1になる。止まっている台数を2進数で表す。Xが2の位、Yが1の位。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1),Y:(a,b,c)=>a^b^c},n:{A:'1番',B:'2番',C:'3番',X:'2の位',Y:'1の位'},p:MORE,h:'Xが1になるのは2台以上のときで、多数決と同じです。Yは台数が奇数のときに1になります。XORを2つ使ってみましょう。'},
- {id:'dice',g:'挑戦',t:'電子サイコロ',q:'出したい目を2進数で入力する（Aが4、Bが2、Cが1）。Wは中央の1つ、Xは左上と右下、Yは右上と左下、Zは左右の中段の点をつける。',i:'ABC',o:{W:(a,b,c)=>c,X:(a,b)=>a|b,Y:a=>a,Z:(a,b)=>a&b},n:{A:'4',B:'2',C:'1',W:'中央',X:'左上右下',Y:'右上左下',Z:'中段'},p:MORE,h:'中央の点がつくのは、目が奇数のときです。Xは2以上、Yは4以上、Zは6以上でつきます。入力の7は、点を7つともつけます。'},
-];
 /* ---------- お題のイラスト（回路の今の値で絵が変わる） ---------- */
 const R=(x,y,w,h,f,r=0,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}/>`;
 const K=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
@@ -282,13 +265,65 @@ const S={
   +(v.X?glow(166,104,46)+P('M128,142V112H204V142Z','#a8642b','#5e3513',3)+P('M128,112Q130,88 166,88Q202,88 204,112Z','#c57a36','#5e3513',3)+K(150,108,8,'#ffd21f')+K(166,105,8,'#ffd21f')+K(182,108,8,'#ffd21f')+R(160,114,12,14,'#e7b93c',2)+P('M106,28L48,12V172L106,148Z','#7f8f99','#3a4650',3)+K(66,92,9,'#dfe6ea')
    :R(110,32,112,112,'none',4,'stroke="#3a4650" stroke-width="2"')+K(166,88,28,'#aab6bd','stroke="#3a4650" stroke-width="3"')+P('M166,66V110M144,88H188','none','#3a4650',5)+K(166,88,8,'#3a4650'))
   +['A','B','C','D'].map((k,i)=>R(238,30+i*30,32,24,v[k]?'#e04a00':'#26313a',4)+X(254,48+i*30,17,v[k],v[k]?'#fff':'#aab6bd')+X(296,48+i*30,16,k)).join(''),
+ half:v=>R(0,0,320,180,'#f0e9dc')+R(0,150,320,30,'#b98a5e')+R(48,8,224,164,'#26313a',14)+R(62,20,196,62,'#cfe3c4',6)
+  +X(70,44,17,'2進数','#55704a','start')+X(250,46,21,`${v.A}＋${v.B}＝${v.C}${v.S}`,'#16201c','end')+X(70,72,14,'10進数','#55704a','start')+X(250,73,20,`${v.A}＋${v.B}＝${v.C*2+v.S}`,'#16201c','end')
+  +[['A',v.A],['＋',0],['B',v.B],['＝',0]].map(([k,o],i)=>R(62+i*50,92,46,32,i%2?'#e8a23a':o?'#e04a00':'#f5fafc',6)+X(85+i*50,115,18,i%2?k:k+'='+o,!(i%2)&&o?'#fff':'#16201c')).join('')
+  +R(62,132,96,30,v.C?'#ffd21f':'#46545e',6)+X(110,152,14,'けた上がり '+v.C,v.C?'#16201c':'#cfd6d1')+R(162,132,96,30,v.S?'#ffd21f':'#46545e',6)+X(210,152,14,'1の位 '+v.S,v.S?'#16201c':'#cfd6d1'),
+ full:v=>R(0,0,320,180,'#d9b48a')+R(38,8,244,166,'#fff',4)+[0,1,2,3,4,5].map(i=>P(`M38,${32+i*26}H282`,'none','#cfe0ea',1.5)).join('')+P('M66,8V174','none','#f0a9a0',2)
+  +P('M252,60L300,120L306,136L291,129L243,69Z','#f2c12e','#16201c',2)+P('M300,120L306,136L291,129Z','#f3dcc0','#16201c',2)
+  +X(92,34,12,'けた上がり','#55625c','start')+(v.D?K(196,29,13,'#ffe3d1'):'')+X(196,35,17,v.D,v.D?'#e04a00':'#8a958f')
+  +X(196,68,28,v.A)+X(120,98,26,'＋')+X(196,98,28,v.B)+P('M104,108H224','none','#16201c',3)+X(158,142,30,v.C,v.C?'#e04a00':'#8a958f')+X(196,142,30,v.S,v.S?'#e04a00':'#8a958f')+X(158,162,12,'C')+X(196,162,12,'S'),
+ ff:v=>R(0,0,320,180,'#3b2f63')+P('M0,0H70L30,180H0ZM320,0H250L290,180H320Z','#54428a')+R(98,8,124,32,'#ffd21f',6)+X(160,30,17,'早押しクイズ')
+  +(v.Q?glow(84,58,46):'')+K(84,58,13,v.Q?'#ffd21f':'#8b86a3','stroke="#16201c" stroke-width="3"')+R(76,71,16,7,'#26313a',2)
+  +guy(84,96,'#2d7dd2',false)+(v.S?P('M98,128L122,138','none','#2d7dd2',9)+K(125,139,6,'#f3c9a4'):'')
+  +guy(240,86,'#c2262e',false,'#1f1f2b')+(v.R?P('M226,120L206,138','none','#c2262e',9)+K(203,140,6,'#f3c9a4'):'')
+  +R(34,150,118,30,'#f5fafc',4)+R(178,150,118,30,'#f5fafc',4)+R(112,v.S?146:141,28,v.S?5:10,v.S?'#e8251a':'#a83a33',3)+R(190,v.R?146:141,28,v.R?5:10,v.R?'#2d7dd2':'#4b6f93',3)
+  +X(80,171,14,'回答者 S')+X(244,171,14,'司会者 R')+(v.Q?R(124,58,62,28,'#fff',10)+P('M128,80L108,88L140,84Z','#fff')+X(155,78,14,'はい！'):''),
  park:v=>R(0,0,320,180,'#68747c')+R(0,0,320,58,'#aadcf5')+R(12,8,72,42,'#1f5fae',6)+X(48,40,30,'P','#fff')+R(100,8,208,42,'#1c2320',6)+X(170,36,17,'駐車中','#ff9d2e')+X(256,41,30,v.X*2+v.Y,'#ffd21f')+X(286,37,17,'台','#ff9d2e')
   +P('M22,64V176M114,64V176M206,64V176M298,64V176','none','#fff',4)+['A','B','C'].map((k,i)=>{const x=68+i*92;return(v[k]?car(x,116,['#c2262e','#f5f5f0','#2d7dd2'][i]):X(x,128,15,'空き','#cfd6d1'))+X(x-34,82,17,k,'#ffd21f')}).join(''),
  dice:v=>R(0,0,320,180,'#0e4a3b')+R(146,14,152,152,'#fff',24,'stroke="#16201c" stroke-width="3"')
   +pip(182,50,v.X)+pip(262,130,v.X)+pip(262,50,v.Y)+pip(182,130,v.Y)+pip(182,90,v.Z)+pip(262,90,v.Z)+pip(222,90,v.W)
   +X(72,34,14,'出したい目','#f3f7ee')+X(72,92,52,v.A*4+v.B*2+v.C,'#ffd21f')+['A','B','C'].map((k,i)=>R(18+i*38,112,32,30,v[k]?'#e04a00':'#0a3a2e',5)+X(34+i*38,134,19,v[k],'#fff')+X(34+i*38,160,13,k+'('+[4,2,1][i]+')','#f3f7ee')).join(''),
 };
+/* 足し算の回路の使いどころ：機器 → 中の足し算 → けたごとの回路 */
+const use=m=>`<svg class="scene" viewBox="0 0 320 270" role="img" aria-label="電卓、スマホ、ゲーム機の中で足し算の回路が働いている。いちばん下のけたが半加算器、上のけたが全加算器で、けた上がりを左へ渡す。例は3＋1＝4。">`+R(0,0,320,270,'#fff')+R(0,0,320,92,'#cfe5f5')
+ +R(34,10,46,60,'#26313a',6)+R(39,15,36,13,'#cfe3c4',2)+X(72,26,11,'4','#16201c','end')+[0,1,2].map(a=>[0,1,2].map(b=>R(40+b*12,33+a*11,9,8,b===2?'#e8a23a':'#f5fafc',2)).join('')).join('')+X(57,85,12,'電卓')
+ +R(141,8,38,64,'#26313a',7)+R(145,14,30,50,'#fff',3)+R(149,19,22,14,'#2d7dd2',2)+[0,1].map(a=>[0,1,2].map(b=>R(149+b*8,38+a*10,6,7,['#e5745b','#4f9a4b','#f2c12e'][(a+b)%3],2)).join('')).join('')+X(160,85,12,'スマホ')
+ +R(222,20,82,44,'#c2262e',12)+R(240,25,46,34,'#1c2320',3)+X(263,38,9,'SCORE','#fff')+X(263,53,13,'+100','#ffd21f')+K(231,36,5,'#26313a')+K(295,36,3.4,'#ffd21f')+K(295,48,3.4,'#fff')+X(263,85,12,'ゲーム機')
+ +P('M160,96V108M153,102L160,110L167,102','none','#16201c',3)+X(160,127,13,'中では、けたごとに足している（3＋1＝4）')
+ +[['全加算器',0,0,1],['全加算器',1,0,0],['半加算器',1,1,0]].map(([t,a,b,c],i)=>{const x=62+i*98,h=m==='h'?i===2:i<2;return X(x-14,150,16,a)+X(x+14,150,16,b)+P(`M${x-14},155V170M${x+14},155V170M${x},208V222`,'none','#16201c',3)+R(x-36,170,72,38,h?'#e04a00':'#e4eae5',7,'stroke="#16201c" stroke-width="2.5"')+X(x,194,14,t,h?'#fff':'#16201c')+X(x,243,20,c,c?'#e04a00':'#16201c')+X(x,262,12,['4の位','2の位','1の位'][i])}).join('')
+ +[0,1].map(i=>{const x=98+i*98;return P(`M${x+24},189H${x+4}M${x+9},184L${x+3},189L${x+9},194`,'none','#e04a00',3)+X(x+14,181,11,'1','#e04a00')}).join('')+'</svg>';
+const useFF=()=>`<svg class="scene" viewBox="0 0 320 210" role="img" aria-label="CPUの中のレジスタ。フリップフロップ8個が01000001を覚え、英字のAを表している。">`+R(0,0,320,210,'#fff')+R(0,0,320,88,'#cfe5f5')
+ +[0,1,2,3,4].map(i=>R(118+i*18,8,8,72,'#e7b93c',2)).join('')+R(108,16,104,56,'#26313a',6)+X(160,51,20,'CPU','#fff')+X(56,49,13,'計算の途中を')+X(264,49,13,'覚えておく')
+ +P('M160,92V104M153,98L160,106L167,98','none','#16201c',3)+[0,1,0,0,0,0,0,1].map((v,i)=>R(12+i*37.5,116,33,40,v?'#e04a00':'#e4eae5',6,'stroke="#16201c" stroke-width="2.5"')+X(28.5+i*37.5,144,20,v,v?'#fff':'#16201c')).join('')
+ +X(160,176,13,'フリップフロップ8個 ＝ 1バイト')+X(160,200,16,'文字の「A」を覚えている')+'</svg>';
 const scene=(k,v,l)=>`<svg class="scene" viewBox="0 0 320 180" ${l?`role="img" aria-label="${esc(l)}"`:'aria-hidden="true"'}>${S[k.id](v)}</svg>`;
+/* ---------- お題 ---------- */
+const BASIC=['AND','OR','NOT'],MORE=['AND','OR','NOT','XOR'];
+const T=[
+ {id:'wire',g:'基本',t:'部屋のランプ',q:'スイッチAを1にするとランプXがつき、0にすると消える。',i:'A',o:{X:a=>a},n:{A:'スイッチ',X:'ランプ'},p:BASIC,h:'論理回路は使いません。Aの右の丸とXの左の丸をつなぎます。'},
+ {id:'not',g:'基本',t:'暗くなったら点灯',q:'街灯を作る。明るさセンサーAは、明るいと1、暗いと0になる。暗いときだけ街灯Xをつける。',i:'A',o:{X:a=>1-a},n:{A:'明るい',X:'街灯'},p:BASIC,h:'0と1をひっくり返す回路を使います。'},
+ {id:'and',g:'基本',t:'電子レンジ',q:'「ドアが閉まっている（A）」と「スタートを押した（B）」の両方が1のときだけ動く（X）。',i:'AB',o:{X:(a,b)=>a&b},n:{A:'ドア閉',B:'スタート',X:'あたため'},p:BASIC,h:'両方が1のときだけ1になる回路を使います。'},
+ {id:'or',g:'基本',t:'バスの降車ボタン',q:'ボタンAとBのどちらか1つでも押されたら、「とまります」のランプXをつける。',i:'AB',o:{X:(a,b)=>a|b},n:{A:'ボタン',B:'ボタン',X:'とまります'},p:BASIC,h:'少なくとも片方が1なら1になる回路を使います。'},
+ {id:'nand',g:'組み合わせ',t:'冷蔵庫の中のライト',q:'左のドアが閉まるとAが1、右のドアが閉まるとBが1になる。両方のドアが閉まったときだけ、中のライトXが消える。',i:'AB',o:{X:(a,b)=>1-(a&b)},n:{A:'左ドア閉',B:'右ドア閉',X:'ライト'},p:BASIC,h:'電子レンジの回路の結果を、最後にひっくり返します。'},
+ {id:'ab',g:'組み合わせ',t:'留守番の防犯ライト',q:'「外に人が来た（A）」が1で、「家の人がいる（B）」が0のときだけライトXをつける。',i:'AB',o:{X:(a,b)=>a&(1-b)},n:{A:'人が来た',B:'家にいる',X:'ライト'},p:BASIC,h:'Bだけを先にひっくり返してから、Aと合わせます。'},
+ {id:'and3',g:'組み合わせ',t:'ジェットコースター',q:'安全バーが下りると1になる。A、B、Cの3席すべてのバーが下りたときだけ出発する（X）。',i:'ABC',o:{X:(a,b,c)=>a&b&c},n:{A:'1席目',B:'2席目',C:'3席目',X:'出発'},p:BASIC,h:'AとBの結果を、もう1つの回路でCと合わせます。'},
+ {id:'xor',g:'組み合わせ',t:'階段の照明',q:'1階のスイッチAと2階のスイッチBの、片方だけが1のとき照明Xがつく。',i:'AB',o:{X:(a,b)=>a^b},n:{A:'1階',B:'2階',X:'照明'},p:BASIC,h:'「どちらかが1」と「両方が1、ではない」の2つを同時に満たすときです。'},
+ {id:'maj',g:'組み合わせ',t:'多数決',q:'賛成なら手を挙げて1にする。A、B、Cのうち2人以上が賛成なら、可決ランプXをつける。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1)},n:{A:'賛成',B:'賛成',C:'賛成',X:'可決'},p:BASIC,h:'AとB、BとC、AとCの組を考えます。どれか1組でも両方1なら可決です。'},
+ {id:'janken',g:'挑戦',t:'グーとパーの勝負',q:'AさんとBさんが、グー（0）かパー（1）を出す。Aの勝ちならX、Bの勝ちならY、あいこならZをつける。',i:'AB',o:{X:(a,b)=>a&(1-b),Y:(a,b)=>b&(1-a),Z:(a,b)=>1-(a^b)},n:{A:'Aの手',B:'Bの手',X:'Aの勝ち',Y:'Bの勝ち',Z:'あいこ'},p:MORE,h:'Aが勝つのは、Aがパーで、Bがグーのときだけです。あいこは、どちらの勝ちでもないときです。'},
+ {id:'vend',g:'挑戦',t:'自動販売機',q:'お金が足りていて（A）、ボタンを押したとき（B）、売り切れ（C）でなければ商品を出す（X）。売り切れならお金を返す（Y）。',i:'ABC',o:{X:(a,b,c)=>a&b&(1-c),Y:(a,b,c)=>a&b&c},n:{A:'お金',B:'ボタン',C:'売り切れ',X:'商品',Y:'返金'},p:MORE,h:'XもYも「AとBの両方が1」が必要です。その結果を2つに分けて使います。'},
+ {id:'code',g:'挑戦',t:'金庫の暗証番号',q:'A、B、C、Dを順に「1・0・1・1」にしたときだけ、金庫が開く（X）。',i:'ABCD',o:{X:(a,b,c,d)=>a&(1-b)&c&d},n:{A:'1けた目',B:'2けた目',C:'3けた目',D:'4けた目',X:'開く'},p:MORE,h:'0であってほしい所だけ、先にひっくり返します。あとは全部が1かどうかを調べます。'},
+ {id:'park',g:'挑戦',t:'駐車場の台数表示',q:'車が止まるとA、B、Cが1になる。止まっている台数を2進数で表す。Xが2の位、Yが1の位。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1),Y:(a,b,c)=>a^b^c},n:{A:'1番',B:'2番',C:'3番',X:'2の位',Y:'1の位'},p:MORE,h:'Xが1になるのは2台以上のときで、多数決と同じです。Yは台数が奇数のときに1になります。XORを2つ使ってみましょう。'},
+ {id:'dice',g:'挑戦',t:'電子サイコロ',q:'出したい目を2進数で入力する（Aが4、Bが2、Cが1）。Wは中央の1つ、Xは左上と右下、Yは右上と左下、Zは左右の中段の点をつける。',i:'ABC',o:{W:(a,b,c)=>c,X:(a,b)=>a|b,Y:a=>a,Z:(a,b)=>a&b},n:{A:'4',B:'2',C:'1',W:'中央',X:'左上右下',Y:'右上左下',Z:'中段'},p:MORE,h:'中央の点がつくのは、目が奇数のときです。Xは2以上、Yは4以上、Zは6以上でつきます。入力の7は、点を7つともつけます。'},
+ {id:'half',g:'コンピュータの部品',t:'半加算器（足し算の回路）',q:'1けたの2進数AとBを足す。1＋1は2なので、2進数では「10」と2けたになる。Cにけた上がり（2の位）、Sに1の位を出す。',i:'AB',o:{C:(a,b)=>a&b,S:(a,b)=>a^b},n:{A:'足す数',B:'足す数',C:'けた上がり',S:'1の位'},p:MORE,h:'真理値表のCの列とSの列を、1列ずつ別々に見ます。Cは電子レンジ、Sは階段の照明と同じ形です。',
+  use:'<h2>半加算器の使いどころ</h2>'+use('h')+'<p style="margin-top:10px">電卓、スマホ、ゲーム機は、中で2進数の足し算をしています。その足し算の、いちばん小さな部品が半加算器です。</p><p>半加算器が計算できるのは、いちばん下の1けただけです。上のけたでは、下からのけた上がりも足すので、半加算器2つとORを組み合わせた「全加算器」を使います。これをけたの数だけ並べると、大きな数も足せます。</p><p>次のお題が、その全加算器です。</p>'},
+ {id:'full',g:'コンピュータの部品',t:'全加算器（ひっ算の1けた）',q:'ひっ算と同じように、AとBに、下のけたからのけた上がりDも足す。Cに上のけたへのけた上がり、Sにこのけたの答えを出す。',i:'ABD',o:{C:(a,b,d)=>+(a+b+d>1),S:(a,b,d)=>a^b^d},n:{A:'足す数',B:'足す数',D:'下から',C:'けた上がり',S:'答え'},p:MORE,h:'半加算器を2つ並べます。1つ目でAとBを足し、2つ目でその答えとDを足します。けた上がりは、どちらかの半加算器で起きれば1です。',
+  use:'<h2>全加算器の使いどころ</h2>'+use('f')+'<p style="margin-top:10px">2けた目より上の足し算では、下からのけた上がりも足すので、入力が3つ要ります。それができるのが全加算器です。</p><p>全加算器をけたの数だけつなぐと、大きな数の足し算ができます。コンピュータの中で計算を受け持つCPUにも、この形の足し算の回路が入っています。</p><p>「駐車場の台数表示」も、同じ全加算器です。入力の意味が変わっただけです。</p>'},
+ {id:'ff',g:'コンピュータの部品',t:'フリップフロップ（早押しボタン）',q:'早押しクイズのランプを作る。ボタンSを押すとランプQがつき、指をはなしてもついたままになる。司会者がリセットRを押すと消え、はなしても消えたままになる。',i:'SR',o:{Q:s=>s},n:{S:'早押し',R:'リセット',Q:'ランプ'},p:['AND','OR','NOT','NOR'],loop:1,th:{S:0,R:0,Q:1},
+  seq:[['Rを押す',0,1,0],['Rをはなす',0,0,0],['Sを押す',1,0,1],['Sをはなす',0,0,1],['もう一度Sを押す',1,0,1],['Sをはなす',0,0,1],['Rを押す',0,1,0],['Rをはなす',0,0,0]],
+  h:'出力を入力へ戻すと、前の状態を覚えられます。NORを2つ使い、それぞれの出力を、もう片方の入力につなぎます。残った入力にSとRをつなぎます。ランプQは、Rをつないだ方のNORの出力です。',
+  use:'<h2>フリップフロップの使いどころ</h2>'+useFF()+'<p style="margin-top:10px">これまでの回路は、スイッチを戻すと出力も元に戻りました。フリップフロップは、手をはなしても0か1を覚えています。1個で覚えられるのは1ビットです。</p><p>8個並べると1バイトで、英字1文字分になります。計算の途中の数を一時的に覚える、CPUの中の小さなメモリ（レジスタ）などに使われます。電源を切ると忘れます。</p><p>SとRを同時に1にする使い方は、ふつうはしません。判定でも調べません。</p>'},
+];
 const taskCircuit=k=>{
  const nodes=[],wires=[],I=[...k.i],O=Object.keys(k.o);let id=1;
  I.forEach((c,i)=>nodes.push({id:id++,t:'IN',x:0,y:(i-(I.length-1)/2)*120,name:c,v:0,fix:1}));
@@ -321,7 +356,7 @@ function clean(d){
  const c={nodes,wires:[],next:Math.max(0,...ids)+1};
  for(const w of d.wires){
   const a=w&&nodes.find(n=>n.id===w.a),b=w&&nodes.find(n=>n.id===w.b);
-  if(!a||!b||a.t==='OUT'||!Number.isInteger(w.i)||w.i<0||w.i>=nIn(b.t)||c.wires.some(v=>v.b===w.b&&v.i===w.i)||reaches(c,w.b,w.a))return null;
+  if(!a||!b||a.t==='OUT'||!Number.isInteger(w.i)||w.i<0||w.i>=nIn(b.t)||c.wires.some(v=>v.b===w.b&&v.i===w.i))return null;
   c.wires.push({a:w.a,b:w.b,i:w.i});
  }
  return c;
@@ -335,31 +370,42 @@ function store(){works[key()]=C;try{localStorage.setItem(KEY,JSON.stringify({wor
 const snap=()=>JSON.stringify(C,(k,v)=>k==='v'?undefined:v);
 function commit(){
  const s=snap();
- if(s!==hist[hi]){hist=hist.slice(Math.max(0,hi-80),hi+1);hist.push(s);hi=hist.length-1;judged=null}
+ if(s!==hist[hi]){hist=hist.slice(Math.max(0,hi-80),hi+1);hist.push(s);hi=hist.length-1;judged=null;log=[]}
  store();render();
 }
 function travel(d){
  if(hist[hi+d]===undefined)return;
  hi+=d;const old=new Map(C.nodes.map(n=>[n.id,n.v]));
  C=JSON.parse(hist[hi]);C.nodes.forEach(n=>{if(n.t==='IN')n.v=old.get(n.id)||0});
- sel=arm=judged=null;store();render();
+ sel=arm=judged=null;log=[];store();render();
 }
 function load(){
  C=works[key()]||(mode==='task'&&task?taskCircuit(task):sample());
- sel=arm=drag=judged=null;hist=[snap()];hi=0;store();render();fit();
+ sel=arm=drag=judged=null;mem=new Map();log=[];hist=[snap()];hi=0;store();render();fit();
 }
 
 /* ---------- 計算 ---------- */
-function solve(set){
- const m=new Map(),src=new Map(C.wires.map(w=>[w.b+':'+w.i,w.a]));
+/* mem は部品ごとの今の値。輪のある回路は、前の値から始めて落ち着くまで計算をくり返す */
+let mem=new Map(),log=[];
+function solve(set,from){
+ const src=new Map(C.wires.map(w=>[w.b+':'+w.i,w.a])),f=(n,get)=>n.t==='IN'?(set?set.get(n.id):n.v):n.t==='OUT'?get(0):G[n.t].f(get(0),nIn(n.t)>1?get(1):0);
+ let m=new Map();const busy=new Set();
  const val=id=>{
-  if(m.has(id))return m.get(id);
-  const n=node(id),get=i=>{const s=src.get(id+':'+i);return s===undefined?0:val(s)};
-  const r=n.t==='IN'?(set?set.get(id):n.v):n.t==='OUT'?get(0):G[n.t].f(get(0),nIn(n.t)>1?get(1):0);
-  m.set(id,r);return r;
+  if(m.has(id))return m.get(id);if(busy.has(id))throw 0;busy.add(id);
+  const r=f(node(id),i=>{const s=src.get(id+':'+i);return s===undefined?0:val(s)});m.set(id,r);return r;
  };
- C.nodes.forEach(n=>val(n.id));return m;
+ try{C.nodes.forEach(n=>val(n.id))}
+ catch{
+  const st=from||mem;m=new Map(C.nodes.map(n=>[n.id,st.get(n.id)||0]));m.loop=m.unstable=true;
+  for(let q=0;q<C.nodes.length*2+8&&m.unstable;q++){
+   m.unstable=false;
+   for(const n of C.nodes){const r=f(n,i=>{const s=src.get(n.id+':'+i);return s===undefined?0:m.get(s)});if(r!==m.get(n.id)){m.set(n.id,r);m.unstable=true}}
+  }
+ }
+ if(!set)mem=m;
+ return m;
 }
+const note=()=>{const m=solve();if(m.loop){log.push({i:ins().map(n=>n.v),o:outs().map(n=>m.get(n.id))});log=log.slice(-8)}};
 const byName=(a,b)=>a.name.localeCompare(b.name,'ja');
 const ins=()=>C.nodes.filter(n=>n.t==='IN').sort(byName), outs=()=>C.nodes.filter(n=>n.t==='OUT').sort(byName);
 function rows(){
@@ -385,7 +431,7 @@ const paren=(p,c)=>!!SG[c.op]&&c.op!==p.op&&!(p.op==='OR'&&c.op==='AND');
 const html=e=>e.op==='v'?esc(e.s):e.op==='not'?`<span class="bar">${html(e.a)}</span>`:[e.a,e.b].map(c=>paren(e,c)?`(${html(c)})`:html(c)).join(SG[e.op]);
 function exprs(){return outs().map(o=>{
  if(!C.wires.some(w=>w.b===o.id))return{o,none:1};
- try{return{o,e:tree(o.id)}}catch{return{o,long:1}}
+ try{return{o,e:tree(o.id)}}catch{return solve().loop?{o,loop:1}:{o,long:1}}
 })}
 
 /* ---------- 描画 ---------- */
@@ -444,7 +490,7 @@ function drawBoard(){
  }
  svg.innerHTML=s;
  if(f)svg.querySelector(`.node[data-id="${f}"]`)?.focus({preventScroll:true});
- const h=$('hint'),msg=picking?'お題を選んでください':arm?(arm.from==='out'?'つなぎ先の、左側の丸をタップ':'つなぐ元の、右側の丸をタップ'):!C.nodes.length?'部品をタップするか、ここへドラッグ':'';
+ const h=$('hint'),msg=picking?'お題を選んでください':arm?(arm.from==='out'?'つなぎ先の、左側の丸をタップ':'つなぐ元の、右側の丸をタップ'):!C.nodes.length?'部品をタップするか、ここへドラッグ':val.unstable?'0と1が行ったり来たりして、値が決まらない回路です':'';
  h.hidden=!msg;h.textContent=msg;
  drawSel();
 }
@@ -486,12 +532,14 @@ function drawSide(){
   const I=[...task.i],O=Object.keys(task.o),R=goal(),cur=ins().map(n=>n.v).join(''),val=solve();
   const now=Object.fromEntries(C.nodes.filter(n=>n.fix).map(n=>[n.name,val.get(n.id)]));
   const say=[...I,...O].map(c=>`${task.n[c]}（${c}）は${now[c]}`).join('、');
+  const table=task.seq?'':`<h2>目標の真理値表</h2><div class="wrap"><table><thead><tr>${I.map(c=>`<th scope="col">${c}</th>`).join('')}${O.map((c,i)=>`<th scope="col"${i?'':' class="o"'}>${c}</th>`).join('')}${judged?'<th scope="col" class="o">判定</th>':''}</tr></thead><tbody>${R.map((r,k)=>
+   `<tr data-row="${r.i.join('')}"${r.i.join('')===cur?' class="now"':''}>${r.i.map(v=>`<td>${v}</td>`).join('')}${r.o.map((v,i)=>`<td class="${i?'':'o '}${v?'one':''}">${v}</td>`).join('')}${judged?`<td class="o${judged[k].ok?'':' bad'}">${judged[k].ok?'○':'×'}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
   st.innerHTML=`<button class="small" id="back">お題の一覧</button><h2 style="margin:12px 0 8px">${j+1}. ${task.t}</h2>${scene(task,now,'いまの様子。'+say)}<p style="margin-top:10px">${task.q}</p>
   <div class="row"><button class="main" id="judge">判定する</button>${ok&&T[j+1]?'<button class="small" id="next">次のお題へ</button>':''}</div>
-  ${judged?`<p class="res${ok?' good':''}" role="status">${ok?'正解！ すべての行が目標と同じです。':`${judged.filter(r=>!r.ok).length}行が目標とちがいます。表の×の行をタップすると、その入力で確かめられます。`}</p>`:''}
+  ${judged?`<p class="res${ok?' good':''}" role="status">${ok?'正解！ すべての行が目標と同じです。':`${judged.filter(r=>!r.ok).length}行が目標とちがいます。表の×の行をタップすると、${task.seq?'そこまでの操作':'その入力'}を確かめられます。`}</p>`:''}
   <details${open.has(task.id)?' open':''}><summary>ヒント</summary><p>${task.h}</p></details>
-  <h2>目標の真理値表</h2><div class="wrap"><table><thead><tr>${I.map(c=>`<th scope="col">${c}</th>`).join('')}${O.map((c,i)=>`<th scope="col"${i?'':' class="o"'}>${c}</th>`).join('')}${judged?'<th scope="col" class="o">判定</th>':''}</tr></thead><tbody>${R.map((r,k)=>
-   `<tr data-row="${r.i.join('')}"${r.i.join('')===cur?' class="now"':''}>${r.i.map(v=>`<td>${v}</td>`).join('')}${r.o.map((v,i)=>`<td class="${i?'':'o '}${v?'one':''}">${v}</td>`).join('')}${judged?`<td class="o${judged[k].ok?'':' bad'}">${judged[k].ok?'○':'×'}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+  ${task.use||''}
+  ${task.seq?seqTable():table}`;
   st.querySelector('details').ontoggle=e=>open[e.target.open?'add':'delete'](task.id);
   $('back').onclick=()=>{store();task=null;load()};
   $('judge').onclick=judge;if($('next'))$('next').onclick=()=>{store();task=T[j+1];load()};
@@ -499,7 +547,8 @@ function drawSide(){
  }
  const I=ins(),O=outs();
  if(!I.length||!O.length){$('table').innerHTML='<h2>真理値表</h2><p class="sub">スイッチとランプを1つ以上置くと、ここに表が出ます。</p>';return}
- if(I.length>5)$('table').innerHTML='<h2>真理値表</h2><p class="sub">スイッチが5個以下のときに表示します。</p>';
+ if(solve().loop)$('table').innerHTML=`<h2>動作の記録</h2><p class="sub">出力が入力へ戻る回路です。前の状態を覚えることがあり、スイッチの組み合わせだけでは出力が決まらないので、真理値表の代わりに操作の記録を出します。</p>`+(log.length?`<div class="wrap"><table><thead><tr><th scope="col">順</th>${I.map(n=>`<th scope="col">${esc(n.name)}</th>`).join('')}${O.map((n,i)=>`<th scope="col"${i?'':' class="o"'}>${esc(n.name)}</th>`).join('')}</tr></thead><tbody>${log.map((l,k)=>`<tr><td>${k+1}</td>${l.i.map(v=>`<td>${v}</td>`).join('')}${l.o.map((v,i)=>`<td class="${i?'':'o '}${v?'one':''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="sub">スイッチを切り替えると、ここに記録されます。</p>');
+ else if(I.length>5)$('table').innerHTML='<h2>真理値表</h2><p class="sub">スイッチが5個以下のときに表示します。</p>';
  else{
   const cur=I.map(n=>n.v).join('');
   $('table').innerHTML=`<div class="head"><h2>真理値表</h2><button class="small" id="hide">${hide?'出力を見せる':'出力をかくす'}</button></div><div class="wrap"><table><thead><tr>${I.map(n=>`<th scope="col">${esc(n.name)}</th>`).join('')}${O.map((n,i)=>`<th scope="col"${i?'':' class="o"'}>${esc(n.name)}</th>`).join('')}</tr></thead><tbody>${rows().map(r=>{const k=r.i.join('');
@@ -509,13 +558,27 @@ function drawSide(){
  drawExpr();
 }
 function drawExpr(){
- $('expr').innerHTML='<h2>論理式</h2><div class="exp">'+exprs().map(x=>`<div>${esc(x.o.name)} ＝ ${x.none?'<span class="sub">まだつながっていません</span>':x.long?'<span class="sub">式が長いため省略</span>':html(x.e)}</div>`).join('')+'</div>';
+ $('expr').innerHTML='<h2>論理式</h2><div class="exp">'+exprs().map(x=>`<div>${esc(x.o.name)} ＝ ${x.none?'<span class="sub">まだつながっていません</span>':x.loop?'<span class="sub">前の状態も使うため、式にできません</span>':x.long?'<span class="sub">式が長いため省略</span>':html(x.e)}</div>`).join('')+'</div>';
 }
 /* 一覧用に、出力がいちばん多くつく場面を選ぶ */
 const pack=(k,i,o)=>Object.fromEntries([...[...k.i].map((c,j)=>[c,i[j]]),...Object.keys(k.o).map((c,j)=>[c,o[j]])]);
-function best(k){const n=k.i.length;let b=null,m=-1;for(let q=0;q<2**n;q++){const i=[...k.i].map((_,j)=>q>>(n-1-j)&1),o=Object.values(k.o).map(f=>f(...i)),c=o.reduce((s,v)=>s+v,0);if(c>m){m=c;b=pack(k,i,o)}}return b}
+function best(k){if(k.th)return k.th;const n=k.i.length;let b=null,m=-1;for(let q=0;q<2**n;q++){const i=[...k.i].map((_,j)=>q>>(n-1-j)&1),o=Object.values(k.o).map(f=>f(...i)),c=o.reduce((s,v)=>s+v,0);if(c>m){m=c;b=pack(k,i,o)}}return b}
 const goal=()=>{const I=[...task.i];return[...Array(2**I.length)].map((_,k)=>{const i=I.map((_,j)=>k>>(I.length-1-j)&1);return{i,o:Object.values(task.o).map(f=>f(...i))}})};
+const seqTable=()=>`<h2>目標の動き</h2><p class="sub">上から順に操作したときの、ランプQの値です。</p><div class="wrap"><table><thead><tr><th scope="col">操作</th><th scope="col">S</th><th scope="col">R</th><th scope="col" class="o">Q</th>${judged?'<th scope="col" class="o">判定</th>':''}</tr></thead><tbody>${task.seq.map(([t,a,b,q],k)=>`<tr data-step="${k}"${k===step?' class="now"':''}><td style="text-align:left;font-size:14px">${k+1}. ${t}</td><td>${a}</td><td>${b}</td><td class="o${q?' one':''}">${q}</td>${judged?`<td class="o${judged[k].ok?'':' bad'}">${judged[k].ok?'○':'×'}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+/* 操作を順に行う。はじめの状態によらず動くか、全部0と全部1の両方から調べる */
+function runSeq(start,upto=task.seq.length-1){
+ const id=c=>C.nodes.find(n=>n.fix&&n.name===c).id,s=id('S'),r=id('R'),q=id('Q');
+ let m=new Map(C.nodes.map(n=>[n.id,start]));
+ return task.seq.slice(0,upto+1).map(([,a,b,want])=>{m=solve(new Map([[s,a],[r,b]]),m);return{ok:!m.unstable&&m.get(q)===want,m}});
+}
+let step=-1;
+function goStep(k){const m=runSeq(0,k).at(-1).m;mem=new Map(m);C.nodes.forEach(n=>{if(n.t==='IN')n.v=m.get(n.id)});step=k;store();render();step=-1}
 function judge(){
+ if(task.seq){
+  const a=runSeq(0),b=runSeq(1);judged=a.map((r,k)=>({ok:r.ok&&b[k].ok}));
+  if(judged.every(r=>r.ok))done[task.id]=1;
+  store();render();return;
+ }
  /* お題のスイッチとランプは名前が固定なので、名前で突き合わせる */
  const I=[...task.i].map(c=>C.nodes.find(n=>n.t==='IN'&&n.name===c)),O=Object.keys(task.o).map(c=>C.nodes.find(n=>n.t==='OUT'&&n.name===c));
  judged=goal().map(r=>{const m=solve(new Map(I.map((n,j)=>[n.id,r.i[j]])));return{ok:O.every((n,j)=>m.get(n.id)===r.o[j])}});
@@ -548,7 +611,8 @@ function addTap(t){
  if(make(t,best.x,best.y)){sel=arm=null;commit();if(out)fit()}
 }
 function connect(a,b,i){
- if(a===b||reaches(C,b,a)){toast('ぐるっと輪になる配線はできません');return false}
+ if(a===b){toast('同じ部品の右と左はつなげません');return false}
+ if(mode==='task'&&!task.loop&&reaches(C,b,a)){toast('このお題では、ぐるっと輪になる配線はできません');return false}
  C.wires=C.wires.filter(w=>!(w.b===b&&w.i===i));C.wires.push({a,b,i});return true;
 }
 function remove(){
@@ -563,8 +627,70 @@ function rename(id,s){
  if(!s||C.nodes.some(m=>m!==n&&m.name===s)){toast(s?`「${s}」はもう使われています`:'名前を入れてください');selShown=null;drawSel();return}
  n.name=s;selShown=null;commit();
 }
-const toggle=n=>{n.v=1-n.v;store();render()};
-function setRow(k){ins().forEach((n,i)=>n.v=+k[i]);store();render()}
+const toggle=n=>{n.v=1-n.v;note();store();render()};
+function setRow(k){ins().forEach((n,i)=>n.v=+k[i]);note();store();render()}
+
+/* 回路の整理：信号の流れる順に列へ分け、線の交差と部品への重なりが減る並びを探す */
+function tidy(){
+ const N=C.nodes,W=C.wires.map(w=>({a:N.findIndex(n=>n.id===w.a),b:N.findIndex(n=>n.id===w.b),i:w.i,s:w.a}));
+ /* 輪になった部品どうしは同じ列に置く */
+ const ring=(a,b)=>loop&&reaches(C,N[a].id,N[b].id)&&reaches(C,N[b].id,N[a].id),loop=solve().loop,fw=W.filter(w=>!ring(w.a,w.b));
+ const pre=N.map((_,j)=>fw.filter(w=>w.b===j).map(w=>w.a)),suc=N.map((_,j)=>fw.filter(w=>w.a===j).map(w=>w.b)),memo=[];
+ const mates=N.map((_,j)=>loop?N.map((_,k)=>k).filter(k=>k===j||ring(j,k)):[j]);
+ const depth=j=>memo[j]??=N[j].t==='IN'?0:Math.max(0,...mates[j].flatMap(k=>pre[k]).map(depth))+1;
+ const col=N.map((_,j)=>depth(j)),last=Math.max(2,...N.map((n,j)=>n.t==='OUT'?col[j]:col[j]+1));
+ N.forEach((n,j)=>{if(n.t==='OUT')col[j]=last});
+ const cap=mode==='task',gap=j=>N[j].t==='OUT'?(cap?130:110):N[j].t==='IN'&&cap?100:90;
+ /* 列の中の順番。スイッチとランプは名前の順を守る */
+ let cols=[...Array(last+1)].map((_,c)=>N.map((_,j)=>j).filter(j=>col[j]===c));
+ for(const c of[0,last])cols[c].sort((a,b)=>N[a].t===N[b].t&&N[a].name?byName(N[a],N[b]):N[a].y-N[b].y);
+ const y=N.map(()=>0),stack=c=>{let t=0;const L=cols[c];L.forEach((j,k)=>{if(k)t+=Math.max(gap(j),gap(L[k-1]));y[j]=t});L.forEach(j=>y[j]-=t/2)};
+ cols.forEach((_,c)=>stack(c));
+ for(let q=0;q<6;q++)for(let c=1;c<last;c++){
+  const b=new Map(cols[c].map(j=>{const v=[...pre[j],...suc[j]].map(k=>y[k]);return[j,v.length?v.reduce((s,t)=>s+t,0)/v.length:0]}));
+  cols[c].sort((p,r)=>b.get(p)-b.get(r));stack(c);
+ }
+ const cost=()=>{
+  let k=(Math.max(...y)-Math.min(...y))*.35;
+  const L=W.map(w=>{
+   const p={x:col[w.a]*180+60,y:y[w.a]},n=N[w.b],q={x:col[w.b]*180-(n.t==='OUT'?50:60),y:y[w.b]+(nIn(n.t)===2?(w.i?20:-20):0)},d=Math.max(36,Math.abs(q.x-p.x)/2),P=[];
+   for(let m=0;m<=12;m++){const t=m/12,u=1-t;P.push([u*u*u*p.x+3*u*u*t*(p.x+d)+3*u*t*t*(q.x-d)+t*t*t*q.x,(u*u*u+3*u*u*t)*p.y+(3*u*t*t+t*t*t)*q.y])}
+   k+=Math.abs(p.y-q.y)*.25;
+   for(let j=0;j<N.length;j++){const own=j===w.a||j===w.b;if(own&&q.x>p.x)continue;for(const[a,b]of P)if(Math.abs(a-col[j]*180)<(own?46:74)&&Math.abs(b-y[j])<(own?34:44))k+=60}
+   return P;
+  });
+  for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){
+   if(W[a].s===W[b].s)continue;
+   for(let i=0;i<12;i++)for(let j=0;j<12;j++){
+    const[p,q,u,v]=[L[a][i],L[a][i+1],L[b][j],L[b][j+1]];
+    if(p[0]>v[0]||u[0]>q[0])continue;
+    const o=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    if(o(p,q,u)*o(p,q,v)<0&&o(u,v,p)*o(u,v,q)<0)k+=45;
+   }
+  }
+  return k;
+ };
+ const fits=()=>cols.every(L=>L.every((j,k)=>!k||y[j]-y[L[k-1]]>=Math.max(gap(j),gap(L[k-1]))));
+ let best=cost();const end=performance.now()+500;
+ const attempt=f=>{
+  const Y=[...y],K=[...col],Q=cols.map(L=>[...L]);
+  if(f()!==false&&fits()){const k=cost();if(k<best-.01){best=k;return true}}
+  Y.forEach((v,j)=>{y[j]=v;col[j]=K[j]});cols=Q;return false;
+ };
+ for(let better=true;better&&performance.now()<end;){
+  better=false;
+  for(let j=0;j<N.length&&performance.now()<end;j++){
+   for(const d of[-180,-90,-50,-20,-10,10,20,50,90,180])if(attempt(()=>{y[j]+=d}))better=true;
+   for(const d of[-50,50])if(attempt(()=>{const L=cols[col[j]];for(const k of d<0?L.slice(0,L.indexOf(j)+1):L.slice(L.indexOf(j)))y[k]+=d}))better=true;
+   if(N[j].t==='IN'||N[j].t==='OUT')continue;
+   for(const k of[...cols[col[j]]])if(k!==j&&attempt(()=>{const L=cols[col[j]],a=L.indexOf(j),b=L.indexOf(k);L[a]=k;L[b]=j;[y[j],y[k]]=[y[k],y[j]]}))better=true;
+   const lo=Math.max(0,...pre[j].map(k=>col[k]))+1,hi=Math.min(last,...suc[j].map(k=>col[k]))-1;
+   for(let c=lo;c<=hi;c++)if(c!==col[j])for(const t of[0,...pre[j],...suc[j]].map((k,i)=>i?y[k]:y[j]))for(const e of[0,-90,90])
+    if(attempt(()=>{cols[col[j]]=cols[col[j]].filter(k=>k!==j);col[j]=c;y[j]=snapG(t+e);cols[c].push(j);cols[c].sort((a,b)=>y[a]-y[b])}))better=true;
+  }
+ }
+ N.forEach((n,j)=>{n.x=col[j]*180;n.y=snapG(y[j])});
+}
 
 /* ---------- 表示位置 ---------- */
 function bounds(){
@@ -694,15 +820,17 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- 上のボタン ---------- */
 $('side').addEventListener('click',e=>{
- const k=e.target.closest('[data-k]'),q=e.target.closest('[data-q]'),r=e.target.closest('[data-row]');
+ const k=e.target.closest('[data-k]'),q=e.target.closest('[data-q]'),r=e.target.closest('[data-row]'),g=e.target.closest('[data-step]');
  if(k){task=T.find(t=>t.id===k.dataset.k);load();$('side').scrollTop=0}
  else if(q){hide.add(q.dataset.q);drawSide()}
  else if(r)setRow(r.dataset.row);
+ else if(g)goStep(+g.dataset.step);
 });
 $('mFree').onclick=()=>{if(mode!=='free'){store();mode='free';load()}};
 $('mTask').onclick=()=>{if(mode!=='task'){store();mode='task';load()}};
 $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1);
 $('clear').onclick=()=>{if(mode==='task'&&!task)return;C=mode==='task'?taskCircuit(task):{nodes:[],wires:[],next:1};sel=arm=null;commit();fit();toast('消しました。「元に戻す」で戻せます')};
+$('tidy').onclick=()=>{if((mode==='task'&&!task)||!C.nodes.length)return;if(drag)return;tidy();sel=arm=null;commit();fit();toast('回路を整理しました。「元に戻す」で戻せます')};
 $('zin').onclick=()=>zoom(1.25);$('zout').onclick=()=>zoom(.8);$('fit').onclick=fit;
 $('showVal').onchange=$('showName').onchange=drawBoard;
 $('help').onclick=()=>$('dlg').showModal();
@@ -735,7 +863,7 @@ $('png').onclick=()=>{
    if(e.op==='not'){const w=ex(e.a,px+2,y)+4;x.fillRect(px+1,y-26-7*depth(e.a),w-2,2.5);return w}
    let w=0;[e.a,e.b].forEach((c,i)=>{if(i)w+=put(SG[e.op],px+w,y);const p=paren(e,c);if(p)w+=put('(',px+w,y);w+=ex(c,px+w,y);if(p)w+=put(')',px+w,y)});return w;
   };
-  const E=exprs().filter(e=>e.e),I=ins(),O=outs(),tab=I.length&&O.length&&I.length<=5&&!hide?rows():null;
+  const E=exprs().filter(e=>e.e),I=ins(),O=outs(),tab=!val.loop&&I.length&&O.length&&I.length<=5&&!hide?rows():null;
   const cw=52,rh=36,tw=tab?cw*(I.length+O.length)+40:0,th=tab?rh*(tab.length+1):0,head=70;
   F(28);const lines=E.map(e=>({e,h:46+7*depth(e.e)})),eh=lines.reduce((s,l)=>s+l.h,0);
   const ew=Math.max(0,...lines.map(l=>put(l.e.o.name+' ＝ ',0,-999)+ex(l.e.e,0,-999)));
