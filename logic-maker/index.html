@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外部との通信をブラウザ側で禁止する設定。このファイル1つで動き、読み込みも送信もしない。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>論理回路メーカー</title>
+<style>
+:root{color-scheme:light;--board:#0e4a3b;--board2:#0a3a2e;--silk:#f3f7ee;--ink:#16201c;--sub:#55625c;--line:#cfd6d1;--on:#e04a00;--off:#6d7a74;--lamp:#ffd21f;--ok:#0b6b4f;
+--font:"BIZ UDPGothic","BIZ UDPゴシック","Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 var(--font);color:var(--ink);background:#fff;display:grid;grid-template:auto minmax(0,1fr)/112px minmax(0,1fr) 340px;grid-template-areas:"top top top" "tray board side";overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1669d6;outline-offset:2px}
+
+header{grid-area:top;background:var(--board);color:var(--silk);display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
+.modes{display:flex;background:var(--board2);border-radius:8px;padding:3px}
+.modes button{border:0;background:none;color:var(--silk);padding:6px 16px;min-height:38px;border-radius:6px}
+.modes button[aria-pressed=true]{background:var(--silk);color:var(--board2);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.tools button{border:1px solid #ffffff55;background:none;color:var(--silk);border-radius:8px;min-height:40px;padding:4px 12px}
+.tools button:hover:not(:disabled){background:#ffffff1f}
+.tools button:disabled{opacity:.4;cursor:default}
+
+#tray{grid-area:tray;background:var(--board);display:flex;flex-direction:column;gap:6px;padding:4px 8px 12px;overflow:auto;border-top:1px solid #ffffff2e}
+#tray button{flex:1 1 58px;max-height:84px;min-height:54px;border:1px solid #ffffff3d;border-radius:8px;background:var(--board2);color:var(--silk);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-size:13px;line-height:1.2;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tray button:hover{border-color:var(--silk)}
+#tray svg{width:62px;height:32px;pointer-events:none}
+#tray svg *{fill:none;stroke:var(--silk);stroke-width:4}
+
+#board{grid-area:board;position:relative;overflow:hidden;background:#fff}
+#svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}
+.zoom button{min-width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 10px}
+.show{position:absolute;left:12px;bottom:12px;display:flex;gap:4px 14px;flex-wrap:wrap;background:#fffffff0;padding:4px 8px;border-radius:8px;font-size:14px;max-width:calc(100% - 200px)}
+.show label{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.show input{width:20px;height:20px;accent-color:var(--board)}
+#hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;font-size:15px;pointer-events:none;width:max-content;max-width:calc(100% - 24px);text-align:center}
+#toast{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font-size:15px;width:max-content;max-width:calc(100% - 24px);z-index:4;pointer-events:none}
+#sel{position:absolute;display:flex;gap:4px;background:#fff;border:1px solid var(--ink);border-radius:10px;padding:4px;transform:translate(-50%,-100%);box-shadow:0 4px 12px #0003;z-index:3}
+#sel button{border:0;background:#eef2ef;border-radius:7px;min-height:44px;padding:0 14px;white-space:nowrap}
+#sel .del{background:#a51d1d;color:#fff}
+#sel label{display:flex;align-items:center;gap:6px;padding-left:8px;white-space:nowrap;font-size:14px}
+#sel input{width:72px;height:44px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font-size:16px}
+
+#side{grid-area:side;border-left:1px solid var(--line);overflow:auto;padding:14px 16px 28px;background:#f5f7f4}
+#side h2{font-size:17px;margin:22px 0 8px;line-height:1.3}
+#side h2:first-child,#task>h2:first-child{margin-top:0}
+#side p{margin:0 0 10px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 8px}
+#side .head h2{margin:0}
+.small{border:1px solid var(--ink);background:#fff;border-radius:8px;min-height:40px;padding:4px 12px;font-size:14px}
+.main{background:var(--board);color:#fff;border:0;border-radius:8px;min-height:48px;padding:8px 20px;font-weight:700}
+.sub{color:var(--sub);font-size:14px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:17px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:4px 6px;text-align:center;height:34px}
+th{background:#e4eae5;font-weight:700}
+.o{border-left:3px solid var(--ink)}
+tbody tr{cursor:pointer}
+tbody tr.now td{background:#fff1b8}
+td.one{color:var(--on);font-weight:700}
+td.q{color:var(--sub);background:#eef2ef}
+td.bad{background:#fbdcd7!important}
+.exp{background:#fff;border:1px solid var(--line);padding:12px;overflow-x:auto;white-space:nowrap;font-size:19px;line-height:1.9}
+.bar{border-top:2px solid currentColor;padding-top:2px;margin:0 1px;display:inline-block;line-height:1.35}
+.res{border-radius:8px;padding:10px 14px;margin:12px 0 0!important;font-weight:700;background:#fff;border:2px solid var(--on)}
+.res.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.list{display:grid;gap:4px;margin:0 0 6px;padding:0;list-style:none}
+.list button{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;display:flex;justify-content:space-between;gap:8px}
+.list button:hover{border-color:var(--ink)}
+.done{color:var(--ok);font-weight:700;white-space:nowrap}
+details{margin:12px 0}summary{cursor:pointer;min-height:32px}
+
+dialog{border:0;border-radius:12px;padding:24px;max-width:560px;width:calc(100% - 32px);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 12px;font-size:22px}dialog li{margin-bottom:8px}dialog ul{padding-left:1.3em}
+
+@media(max-width:1100px){body{grid-template-columns:96px minmax(0,1fr) 290px}}
+@media(max-width:820px){
+ body{grid-template:auto auto minmax(0,3fr) minmax(0,2fr)/minmax(0,1fr);grid-template-areas:"top" "tray" "board" "side"}
+ #tray{flex-direction:row;padding:6px 10px}
+ #tray button{flex:0 0 72px;touch-action:pan-x}
+ #side{border-left:0;border-top:2px solid var(--board)}
+ .tools{margin-left:0}
+ .show{gap:4px 10px}
+ h1{font-size:18px}.tools button{padding:4px 10px;font-size:14px}
+}
+</style>
+<style id="art">
+.dot{fill:#d3dbd6}
+.wire{fill:none;stroke:#6d7a74;stroke-width:3.5;stroke-linecap:round}
+.wire.on{stroke:#e04a00;stroke-width:6}
+.wire.sel{stroke-dasharray:10 7}
+.lead{stroke:#16201c;stroke-width:3;fill:none}
+.body{fill:#fff;stroke:#16201c;stroke-width:3;stroke-linejoin:round}
+.gn{font:700 13px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;text-anchor:middle;fill:#16201c}
+.nm{font:700 20px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;text-anchor:middle;fill:#16201c}
+.val{font:700 17px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;text-anchor:middle;fill:#55625c;stroke:#fff;stroke-width:4;paint-order:stroke}
+.val.on{fill:#e04a00}
+.port{fill:#fff;stroke:#16201c;stroke-width:3}
+.port.on{fill:#e04a00}
+.port.off{fill:#6d7a74}
+.sw{fill:#dfe5e1;stroke:#16201c;stroke-width:3}
+.sw.on{fill:#e04a00}
+.knob{fill:#fff;stroke:#16201c;stroke-width:3}
+.bulb{fill:#eef1ee;stroke:#16201c;stroke-width:3}
+.bulb.on{fill:#ffd21f}
+.ray{stroke:#e0a800;stroke-width:4;stroke-linecap:round}
+</style>
+<style>
+.halo{fill:none;stroke:#1669d6;stroke-width:3;stroke-dasharray:6 5}
+.hit{fill:transparent;stroke:none}
+.phit{fill:transparent;cursor:crosshair}
+.whit{fill:none;stroke:transparent;stroke-width:24;cursor:pointer}
+.node{cursor:move}.toggle{cursor:pointer}
+.ghost{fill:none;stroke:#1669d6;stroke-width:4;stroke-dasharray:4 8;stroke-linecap:round;pointer-events:none}
+.target{fill:#1669d633;stroke:#1669d6;stroke-width:3;pointer-events:none}
+.node:focus{outline:none}.node:focus-visible .hit{stroke:#1669d6;stroke-width:3}
+</style>
+</head>
+<body>
+<header>
+ <h1>論理回路メーカー</h1>
+ <div class="modes" role="group" aria-label="モード">
+  <button id="mFree">自由に作る</button><button id="mTask">お題に挑戦</button>
+ </div>
+ <div class="tools">
+  <button id="undo">元に戻す</button><button id="redo">やり直す</button><button id="clear">全部消す</button>
+  <button id="png">画像で保存</button><button id="save">回路を保存</button><button id="open">開く</button><button id="help">使い方</button>
+ </div>
+ <input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+<nav id="tray" aria-label="部品"></nav>
+<main id="board">
+ <svg id="svg" role="group" aria-label="回路を組み立てる場所"></svg>
+ <div id="hint" hidden></div>
+ <div id="sel" hidden></div>
+ <div class="show"><label><input type="checkbox" id="showVal" checked>0と1</label><label><input type="checkbox" id="showName" checked>名前</label></div>
+ <div class="zoom"><button id="zout" aria-label="縮小">−</button><button id="fit">全体</button><button id="zin" aria-label="拡大">＋</button></div>
+ <div id="toast" role="status" hidden></div>
+</main>
+<aside id="side" aria-label="真理値表とお題">
+ <section id="task" hidden></section>
+ <section id="table"></section>
+ <section id="expr"></section>
+</aside>
+<dialog id="dlg" aria-labelledby="dlgT">
+ <h2 id="dlgT">使い方</h2>
+ <ul>
+  <li><b>部品を置く：</b>部品をタップするか、回路を組む場所までドラッグします。</li>
+  <li><b>つなぐ：</b>部品の右の丸から、別の部品の左の丸へドラッグします。丸を順にタップしてもつながります。</li>
+  <li><b>0と1を切り替える：</b>スイッチの丸いつまみをタップします。</li>
+  <li><b>消す：</b>部品か線をタップして「削除」を押します。</li>
+  <li><b>名前を変える：</b>スイッチの文字やランプをタップします。</li>
+  <li><b>見る場所を動かす：</b>何もない所をドラッグします。2本指で拡大と縮小ができます。</li>
+ </ul>
+ <p class="sub">線がつながっていない入力は0として計算します。作りかけの回路はこのブラウザの中だけに残り、どこにも送信されません。</p>
+ <form method="dialog"><button class="main">閉じる</button></form>
+</dialog>
+
+<script>
+'use strict';
+{
+const $=id=>document.getElementById(id), svg=$('svg'), KEY='logic-maker-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---------- 部品 ---------- */
+const AND='M-32,-30H2A30,30 0 0 1 2,30H-32Z', OR='M-34,-30Q-18,0 -34,30H-16Q16,28 34,0Q16,-28 -16,-30Z';
+const G={
+ AND :{n:2,f:(a,b)=>a&b,    d:AND,lx:-32,rx:32,tx:-3},
+ OR  :{n:2,f:(a,b)=>a|b,    d:OR, lx:-29,rx:34,tx:-2},
+ NOT :{n:1,f:a=>1-a,        d:'M-28,-27L22,0L-28,27Z',lx:-28,rx:34,b:28,tx:-13,ts:10},
+ XOR :{n:2,f:(a,b)=>a^b,    d:OR,x:1,lx:-38,rx:34,tx:-2},
+ NAND:{n:2,f:(a,b)=>1-(a&b),d:AND,lx:-32,rx:44,b:38,tx:-3},
+ NOR :{n:2,f:(a,b)=>1-(a|b),d:OR, lx:-29,rx:46,b:40,tx:-2},
+};
+const TYPES=['IN','OUT',...Object.keys(G)], JP={IN:'スイッチ',OUT:'ランプ'};
+const nIn=t=>t==='IN'?0:t==='OUT'?1:G[t].n;
+const inPos=(n,i)=>({x:n.x-(n.t==='OUT'?50:60),y:n.y+(nIn(n.t)===2?(i?20:-20):0)});
+const outPos=n=>({x:n.x+60,y:n.y});
+const shape=t=>{const g=G[t];return `<path class="body" d="${g.d}"/>`+(g.x?'<path class="lead" d="M-43,-30Q-27,0 -43,30"/>':'')+(g.b?`<circle class="body" cx="${g.b}" cy="0" r="6"/>`:'')};
+
+/* ---------- お題 ---------- */
+const BASIC=['AND','OR','NOT'];
+const T=[
+ {id:'wire',g:'基本',t:'ランプをつける',q:'スイッチAを1にするとランプXがつき、0にすると消える。',i:'A',o:{X:a=>a},p:BASIC,h:'論理回路は使いません。Aの右の丸とXの左の丸をつなぎます。'},
+ {id:'not',g:'基本',t:'暗くなったら点灯',q:'街灯を作る。明るさセンサーAは、明るいと1、暗いと0になる。暗いときだけ街灯Xをつける。',i:'A',o:{X:a=>1-a},p:BASIC,h:'0と1をひっくり返す回路を使います。'},
+ {id:'and',g:'基本',t:'電子レンジ',q:'「ドアが閉まっている（A）」と「スタートを押した（B）」の両方が1のときだけ動く（X）。',i:'AB',o:{X:(a,b)=>a&b},p:BASIC,h:'両方が1のときだけ1になる回路を使います。'},
+ {id:'or',g:'基本',t:'バスの降車ボタン',q:'ボタンAとBのどちらか1つでも押されたら、「とまります」のランプXをつける。',i:'AB',o:{X:(a,b)=>a|b},p:BASIC,h:'少なくとも片方が1なら1になる回路を使います。'},
+ {id:'nand',g:'組み合わせ',t:'両方そろったら消える',q:'AとBの両方が1のときだけXが消える。それ以外はつく。',i:'AB',o:{X:(a,b)=>1-(a&b)},p:BASIC,h:'電子レンジの回路の結果を、最後にひっくり返します。'},
+ {id:'ab',g:'組み合わせ',t:'留守番の防犯ライト',q:'「人を感知した（A）」が1で、「家の人がいる（B）」が0のときだけライトXをつける。',i:'AB',o:{X:(a,b)=>a&(1-b)},p:BASIC,h:'Bだけを先にひっくり返してから、Aと合わせます。'},
+ {id:'and3',g:'組み合わせ',t:'3人の合意',q:'A、B、Cの3人全員が1のときだけXをつける。',i:'ABC',o:{X:(a,b,c)=>a&b&c},p:BASIC,h:'AとBの結果を、もう1つの回路でCと合わせます。'},
+ {id:'xor',g:'組み合わせ',t:'階段の照明',q:'1階のスイッチAと2階のスイッチBの、片方だけが1のとき照明Xがつく。AND・OR・NOTだけで作る。',i:'AB',o:{X:(a,b)=>a^b},p:BASIC,h:'「どちらかが1」と「両方が1、ではない」の2つを同時に満たすときです。'},
+ {id:'maj',g:'組み合わせ',t:'多数決',q:'A、B、Cのうち2人以上が1なら、可決ランプXをつける。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1)},p:BASIC,h:'AとB、BとC、AとCの組を考えます。どれか1組でも両方1なら可決です。'},
+ {id:'half',g:'挑戦',t:'半加算器',q:'1けたの2進数AとBを足す。Cにけた上がり、Sに和の1けた目を出す。',i:'AB',o:{C:(a,b)=>a&b,S:(a,b)=>a^b},p:['AND','OR','NOT','XOR'],h:'真理値表のCの列とSの列を、1列ずつ別々に見ます。'},
+ {id:'n1',g:'挑戦',t:'NANDだけでNOT',q:'NANDだけを使って、Aの反対をXに出す。',i:'A',o:{X:a=>1-a},p:['NAND'],h:'NANDの2つの入力に、同じものをつなぐとどうなるでしょう。'},
+ {id:'n2',g:'挑戦',t:'NANDだけでOR',q:'NANDだけを使って、A OR B をXに出す。',i:'AB',o:{X:(a,b)=>a|b},p:['NAND'],h:'AとBをそれぞれひっくり返してから、もう1つのNANDに入れます。'},
+ {id:'full',g:'挑戦',t:'全加算器',q:'AとBに、下のけたからのけた上がりDも加えて足す。Cにけた上がり、Sに和の1けた目を出す。',i:'ABD',o:{C:(a,b,d)=>+(a+b+d>1),S:(a,b,d)=>a^b^d},p:['AND','OR','NOT','XOR'],h:'半加算器を2つ並べます。けた上がりは、どちらかの半加算器で起きれば1です。'},
+];
+const taskCircuit=k=>{
+ const nodes=[],wires=[],I=[...k.i],O=Object.keys(k.o);let id=1;
+ I.forEach((c,i)=>nodes.push({id:id++,t:'IN',x:0,y:(i-(I.length-1)/2)*120,name:c,v:0,fix:1}));
+ O.forEach((c,i)=>nodes.push({id:id++,t:'OUT',x:560,y:(i-(O.length-1)/2)*140,name:c,fix:1}));
+ return {nodes,wires,next:id};
+};
+const sample=()=>({nodes:[{id:1,t:'IN',x:0,y:-60,name:'A',v:1},{id:2,t:'IN',x:0,y:60,name:'B',v:0},{id:3,t:'AND',x:200,y:0},{id:4,t:'OUT',x:380,y:0,name:'X'}],
+ wires:[{a:1,b:3,i:0},{a:2,b:3,i:1},{a:3,b:4,i:0}],next:5});
+
+/* ---------- 状態 ---------- */
+let works={}, done={}, mode='free', task=null, C, sel=null, view={x:0,y:0,k:1};
+let hist=[], hi=0, drag=null, arm=null, judged=null, hide=false, open=new Set();
+const key=()=>mode==='task'&&task?'t:'+task.id:'free';
+const node=id=>C.nodes.find(n=>n.id===id);
+
+/* 保存ファイルやブラウザ内のデータは、形を確かめてから使う */
+function clean(d){
+ if(!d||!Array.isArray(d.nodes)||!Array.isArray(d.wires)||d.nodes.length>300)return null;
+ const ids=new Set(),names=new Set(),nodes=[];
+ for(const n of d.nodes){
+  if(!n||!Number.isInteger(n.id)||n.id<1||ids.has(n.id)||!TYPES.includes(n.t)||!Number.isFinite(n.x)||!Number.isFinite(n.y))return null;
+  ids.add(n.id);
+  const m={id:n.id,t:n.t,x:Math.max(-1e4,Math.min(1e4,n.x)),y:Math.max(-1e4,Math.min(1e4,n.y))};
+  if(n.t==='IN'||n.t==='OUT'){m.name=String(n.name??'').trim().slice(0,4);if(!m.name||names.has(m.name))return null;names.add(m.name)}
+  if(n.t==='IN')m.v=n.v?1:0;
+  if(n.fix)m.fix=1;
+  nodes.push(m);
+ }
+ if(nodes.filter(n=>n.t==='IN').length>8||nodes.filter(n=>n.t==='OUT').length>8)return null;
+ const c={nodes,wires:[],next:Math.max(0,...ids)+1};
+ for(const w of d.wires){
+  const a=w&&nodes.find(n=>n.id===w.a),b=w&&nodes.find(n=>n.id===w.b);
+  if(!a||!b||a.t==='OUT'||!Number.isInteger(w.i)||w.i<0||w.i>=nIn(b.t)||c.wires.some(v=>v.b===w.b&&v.i===w.i)||reaches(c,w.b,w.a))return null;
+  c.wires.push({a:w.a,b:w.b,i:w.i});
+ }
+ return c;
+}
+function reaches(c,from,to){
+ const seen=new Set(),st=[from];
+ while(st.length){const i=st.pop();if(i===to)return true;if(seen.has(i))continue;seen.add(i);for(const w of c.wires)if(w.a===i)st.push(w.b)}
+ return false;
+}
+function store(){works[key()]=C;try{localStorage.setItem(KEY,JSON.stringify({works,done,mode,task:task&&task.id}))}catch{}}
+const snap=()=>JSON.stringify(C,(k,v)=>k==='v'?undefined:v);
+function commit(){
+ const s=snap();
+ if(s!==hist[hi]){hist=hist.slice(Math.max(0,hi-80),hi+1);hist.push(s);hi=hist.length-1;judged=null}
+ store();render();
+}
+function travel(d){
+ if(hist[hi+d]===undefined)return;
+ hi+=d;const old=new Map(C.nodes.map(n=>[n.id,n.v]));
+ C=JSON.parse(hist[hi]);C.nodes.forEach(n=>{if(n.t==='IN')n.v=old.get(n.id)||0});
+ sel=arm=judged=null;store();render();
+}
+function load(){
+ C=works[key()]||(mode==='task'&&task?taskCircuit(task):sample());
+ sel=arm=drag=judged=null;hist=[snap()];hi=0;store();render();fit();
+}
+
+/* ---------- 計算 ---------- */
+function solve(set){
+ const m=new Map(),src=new Map(C.wires.map(w=>[w.b+':'+w.i,w.a]));
+ const val=id=>{
+  if(m.has(id))return m.get(id);
+  const n=node(id),get=i=>{const s=src.get(id+':'+i);return s===undefined?0:val(s)};
+  const r=n.t==='IN'?(set?set.get(id):n.v):n.t==='OUT'?get(0):G[n.t].f(get(0),nIn(n.t)>1?get(1):0);
+  m.set(id,r);return r;
+ };
+ C.nodes.forEach(n=>val(n.id));return m;
+}
+const byName=(a,b)=>a.name.localeCompare(b.name,'ja');
+const ins=()=>C.nodes.filter(n=>n.t==='IN').sort(byName), outs=()=>C.nodes.filter(n=>n.t==='OUT').sort(byName);
+function rows(){
+ const I=ins(),O=outs(),r=[];
+ for(let k=0;k<2**I.length;k++){
+  const i=I.map((_,j)=>k>>(I.length-1-j)&1),m=solve(new Map(I.map((n,j)=>[n.id,i[j]])));
+  r.push({i,o:O.map(n=>m.get(n.id))});
+ }
+ return r;
+}
+/* 論理式：木にしてから、画面用と画像用に描く */
+function tree(id,cnt={n:0}){
+ if(++cnt.n>40)throw 0;
+ const n=node(id),arg=i=>{const w=C.wires.find(w=>w.b===id&&w.i===i);return w?tree(w.a,cnt):{op:'v',s:'0'}};
+ if(n.t==='IN')return{op:'v',s:n.name};
+ if(n.t==='OUT')return arg(0);
+ if(n.t==='NOT')return{op:'not',a:arg(0)};
+ const base={NAND:'AND',NOR:'OR'}[n.t]||n.t,e={op:base,a:arg(0),b:arg(1)};
+ return base===n.t?e:{op:'not',a:e};
+}
+const SG={AND:'・',OR:'＋',XOR:'⊕'};
+const paren=(p,c)=>!!SG[c.op]&&c.op!==p.op&&!(p.op==='OR'&&c.op==='AND');
+const html=e=>e.op==='v'?esc(e.s):e.op==='not'?`<span class="bar">${html(e.a)}</span>`:[e.a,e.b].map(c=>paren(e,c)?`(${html(c)})`:html(c)).join(SG[e.op]);
+function exprs(){return outs().map(o=>{
+ if(!C.wires.some(w=>w.b===o.id))return{o,none:1};
+ try{return{o,e:tree(o.id)}}catch{return{o,long:1}}
+})}
+
+/* ---------- 描画 ---------- */
+const curve=(p,q)=>{const d=Math.max(36,Math.abs(q.x-p.x)/2);return `M${p.x},${p.y}C${p.x+d},${p.y} ${q.x-d},${q.y} ${q.x},${q.y}`};
+function drawNode(n,val,live){
+ const v=val.get(n.id),on=v?' on':'',k=nIn(n.t);let s='';
+ if(n.t==='IN'){
+  s=`<path class="lead" d="M36,0H60"/><rect class="body" x="-50" y="-24" width="88" height="48" rx="10"/><text class="nm" x="-30" y="7"${n.name.length>2?' textLength="32" lengthAdjust="spacingAndGlyphs"':''}>${esc(n.name)}</text>
+  <rect class="sw${on}" x="-10" y="-13" width="42" height="26" rx="13"/><circle class="knob" cx="${v?19:3}" cy="0" r="13"/><text class="gn" x="${v?19:3}" y="5">${v}</text>`;
+  if(live)s+=`<rect class="hit toggle" data-toggle="1" x="-14" y="-24" width="52" height="48"/>`;
+ }else if(n.t==='OUT'){
+  s='<path class="lead" d="M-50,0H-22"/>';
+  if(v)for(let a=-135;a<=135;a+=45){const r=a*Math.PI/180;s+=`<path class="ray" d="M${28*Math.cos(r)},${28*Math.sin(r)}L${36*Math.cos(r)},${36*Math.sin(r)}"/>`}
+  s+=`<circle class="bulb${on}" r="22"/><text class="nm" y="7">${v}</text><text class="nm" y="-42">${esc(n.name)}</text>`;
+ }else{
+  const g=G[n.t];
+  for(let i=0;i<k;i++){const y=k===2?(i?20:-20):0;s+=`<path class="lead" d="M-60,${y}H${g.lx}"/>`}
+  s+=`<path class="lead" d="M${g.rx},0H60"/>`+shape(n.t);
+  if($('showName').checked)s+=`<text class="gn" x="${g.tx}" y="${g.ts?4:5}"${g.ts?` style="font-size:${g.ts}px"`:''}>${n.t}</text>`;
+ }
+ if($('showVal').checked&&n.t!=='OUT'&&n.t!=='IN')s+=`<text class="val${on}" x="62" y="-13">${v}</text>`;
+ for(let i=0;i<k;i++){const p=inPos(n,i),w=C.wires.find(w=>w.b===n.id&&w.i===i);
+  s+=`<circle class="port ${w?(val.get(w.a)?'on':'off'):''}" cx="${p.x-n.x}" cy="${p.y-n.y}" r="7"/>`}
+ if(n.t!=='OUT')s+=`<circle class="port ${v?'on':'off'}" cx="60" cy="0" r="7"/>`;
+ if(!live)return `<g transform="translate(${n.x},${n.y})">${s}</g>`;
+ const lab=n.t==='IN'?`スイッチ${n.name} いま${v}`:n.t==='OUT'?`ランプ${n.name} いま${v}`:`${n.t} 出力${v}`;
+ const hit=`<rect class="hit" x="-52" y="-34" width="${n.t==='OUT'?88:104}" height="68" rx="10"/>`;
+ let ph='';
+ for(let i=0;i<k;i++){const p=inPos(n,i);ph+=`<circle class="phit" data-in="${i}" cx="${p.x-n.x-6}" cy="${p.y-n.y}" r="20"/>`}
+ if(n.t!=='OUT')ph+='<circle class="phit" data-out="1" cx="66" cy="0" r="22"/>';
+ const halo=sel&&sel.id===n.id?`<rect class="halo" x="-56" y="-38" width="112" height="76" rx="12"/>`:'';
+ return `<g class="node" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(lab)}" transform="translate(${n.x},${n.y})">${halo}${n.t==='IN'?hit+s:s+hit}${ph}</g>`;
+}
+function drawWires(val,live){
+ return C.wires.map((w,j)=>{const d=curve(outPos(node(w.a)),inPos(node(w.b),w.i)),on=val.get(w.a)?' on':'';
+  return `<path class="wire${on}${live&&sel&&sel.w===w?' sel':''}" d="${d}"/>`+(live?`<path class="whit" data-w="${j}" d="${d}"/>`:'')}).join('');
+}
+function render(){drawBoard();drawTray();drawSide();
+ $('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1;
+ $('mFree').setAttribute('aria-pressed',mode==='free');$('mTask').setAttribute('aria-pressed',mode==='task');
+}
+function drawBoard(){
+ const f=document.activeElement?.closest?.('.node')?.dataset.id,val=solve(),picking=mode==='task'&&!task;
+ let s=`<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="translate(${view.x},${view.y}) scale(${view.k})"><circle class="dot" cx="10" cy="10" r="1.4"/></pattern></defs><rect width="100%" height="100%" fill="url(#dots)"/>`;
+ if(!picking){
+  s+=`<g transform="translate(${view.x},${view.y}) scale(${view.k})">${drawWires(val,true)}${C.nodes.map(n=>drawNode(n,val,true)).join('')}`;
+  const g=drag&&drag.kind==='wire'?drag:arm;
+  if(g){
+   const p=g.from==='out'?outPos(node(g.id)):inPos(node(g.id),g.i);
+   if(g.hit){const q=g.hit.p;s+=`<circle class="target" cx="${q.x}" cy="${q.y}" r="18"/>`}
+   if(g===arm)s+=`<circle class="target" cx="${p.x}" cy="${p.y}" r="18"/>`;
+   if(g===drag&&g.at){const q=g.hit?g.hit.p:g.at;s+=`<path class="ghost" d="${g.from==='out'?curve(p,q):curve(q,p)}"/>`}
+  }
+  s+='</g>';
+ }
+ svg.innerHTML=s;
+ if(f)svg.querySelector(`.node[data-id="${f}"]`)?.focus({preventScroll:true});
+ const h=$('hint'),msg=picking?'お題を選んでください':arm?(arm.from==='out'?'つなぎ先の、左側の丸をタップ':'つなぐ元の、右側の丸をタップ'):!C.nodes.length?'部品をタップするか、ここへドラッグ':'';
+ h.hidden=!msg;h.textContent=msg;
+ drawSel();
+}
+let selShown=null;
+function drawSel(){
+ const b=$('sel'),n=sel&&sel.id&&node(sel.id),w=sel&&sel.w;
+ if((!n&&!w)||(drag&&drag.moved)||(n&&n.fix)){b.hidden=true;selShown=null;return}
+ const tag=n?n.id+n.t+(n.name||''):w;
+ if(selShown!==tag){
+  selShown=tag;
+  b.innerHTML=(n&&n.name?`<label>名前<input id="rename" maxlength="4" value="${esc(n.name)}" autocomplete="off"></label>`:'')+'<button class="del" id="del">削除</button>';
+  $('del').onclick=remove;
+  if(n&&n.name){const i=$('rename');i.onchange=()=>rename(n.id,i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)i.blur()}}
+ }
+ b.hidden=false;
+ let p;if(n)p={x:n.x,y:n.y-(n.t==='OUT'?64:44)};else{const a=outPos(node(w.a)),c=inPos(node(w.b),w.i);p={x:(a.x+c.x)/2,y:(a.y+c.y)/2-14}}
+ const W=svg.clientWidth,hw=b.offsetWidth/2+6;
+ b.style.left=Math.max(hw,Math.min(W-hw,p.x*view.k+view.x))+'px';
+ b.style.top=Math.max(b.offsetHeight+6,p.y*view.k+view.y)+'px';
+}
+let trayShown='';
+function drawTray(){
+ const list=mode==='free'?TYPES:task?task.p:[];
+ if(trayShown===list.join())return;trayShown=list.join();
+ $('tray').innerHTML=list.map(t=>{
+  const pic=t==='IN'?'<rect x="-34" y="-18" width="68" height="36" rx="18"/><circle cx="16" cy="0" r="17"/>':t==='OUT'?'<circle r="17"/><path d="M0,-32V-25M27,-18L21,-14M-27,-18L-21,-14M32,8L25,6M-32,8L-25,6"/>'
+   :[...Array(G[t].n)].map((_,i)=>`<path d="M-60,${G[t].n>1?(i?20:-20):0}H${G[t].lx}"/>`).join('')+`<path d="M${G[t].rx},0H60"/>`+shape(t);
+  return `<button data-t="${t}" aria-label="${JP[t]||t}を置く"><svg viewBox="-64 -34 128 68" aria-hidden="true">${pic}</svg>${JP[t]||t}</button>`}).join('');
+}
+function drawSide(){
+ const st=$('task');st.hidden=mode!=='task';$('table').innerHTML=$('expr').innerHTML='';
+ if(mode==='task'){
+  if(!task){
+   const n=T.filter(k=>done[k.id]).length;let g='',s=`<h2>お題</h2><p class="sub">${T.length}問中${n}問クリア</p>`;
+   T.forEach((k,j)=>{if(k.g!==g){if(g)s+='</ul>';g=k.g;s+=`<h2>${g}</h2><ul class="list">`}s+=`<li><button data-k="${k.id}"><span>${j+1}. ${k.t}</span>${done[k.id]?'<span class="done">クリア</span>':''}</button></li>`});
+   st.innerHTML=s+'</ul>';return;
+  }
+  const j=T.indexOf(task),ok=judged&&judged.every(r=>r.ok);
+  const I=[...task.i],O=Object.keys(task.o),R=goal(),cur=ins().map(n=>n.v).join('');
+  st.innerHTML=`<button class="small" id="back">お題の一覧</button><h2 style="margin-top:14px">${j+1}. ${task.t}</h2><p>${task.q}</p>
+  <h2>目標の真理値表</h2><div class="wrap"><table><thead><tr>${I.map(c=>`<th scope="col">${c}</th>`).join('')}${O.map((c,i)=>`<th scope="col"${i?'':' class="o"'}>${c}</th>`).join('')}${judged?'<th scope="col" class="o">判定</th>':''}</tr></thead><tbody>${R.map((r,k)=>
+   `<tr data-row="${r.i.join('')}"${r.i.join('')===cur?' class="now"':''}>${r.i.map(v=>`<td>${v}</td>`).join('')}${r.o.map((v,i)=>`<td class="${i?'':'o '}${v?'one':''}">${v}</td>`).join('')}${judged?`<td class="o${judged[k].ok?'':' bad'}">${judged[k].ok?'○':'×'}</td>`:''}</tr>`).join('')}</tbody></table></div>
+  ${judged?`<p class="res${ok?' good':''}" role="status">${ok?'正解！ すべての行が目標と同じです。':`${judged.filter(r=>!r.ok).length}行が目標とちがいます。×の行をタップすると、その入力で回路を確かめられます。`}</p>`:''}
+  <div class="row"><button class="main" id="judge">判定する</button>${ok&&T[j+1]?'<button class="small" id="next">次のお題へ</button>':''}</div>
+  <details${open.has(task.id)?' open':''}><summary>ヒント</summary><p>${task.h}</p></details>`;
+  st.querySelector('details').ontoggle=e=>open[e.target.open?'add':'delete'](task.id);
+  $('back').onclick=()=>{store();task=null;load()};
+  $('judge').onclick=judge;if($('next'))$('next').onclick=()=>{store();task=T[j+1];load()};
+  drawExpr();return;
+ }
+ const I=ins(),O=outs();
+ if(!I.length||!O.length){$('table').innerHTML='<h2>真理値表</h2><p class="sub">スイッチとランプを1つ以上置くと、ここに表が出ます。</p>';return}
+ if(I.length>5)$('table').innerHTML='<h2>真理値表</h2><p class="sub">スイッチが5個以下のときに表示します。</p>';
+ else{
+  const cur=I.map(n=>n.v).join('');
+  $('table').innerHTML=`<div class="head"><h2>真理値表</h2><button class="small" id="hide">${hide?'出力を見せる':'出力をかくす'}</button></div><div class="wrap"><table><thead><tr>${I.map(n=>`<th scope="col">${esc(n.name)}</th>`).join('')}${O.map((n,i)=>`<th scope="col"${i?'':' class="o"'}>${esc(n.name)}</th>`).join('')}</tr></thead><tbody>${rows().map(r=>{const k=r.i.join('');
+   return `<tr data-row="${k}"${k===cur?' class="now"':''}>${r.i.map(v=>`<td>${v}</td>`).join('')}${r.o.map((v,i)=>{const q=hide&&!hide.has(k+i);return `<td${q?` data-q="${k+i}"`:''} class="${i?'':'o '}${q?'q':v?'one':''}">${q?'？':v}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div><p class="sub" style="margin-top:8px">${hide?'予想してから「？」をタップすると、答えが出ます。':'行をタップすると、スイッチがその組み合わせになります。'}</p>`;
+  $('hide').onclick=()=>{hide=hide?false:new Set();drawSide()};
+ }
+ drawExpr();
+}
+function drawExpr(){
+ $('expr').innerHTML='<h2>論理式</h2><div class="exp">'+exprs().map(x=>`<div>${esc(x.o.name)} ＝ ${x.none?'<span class="sub">まだつながっていません</span>':x.long?'<span class="sub">式が長いため省略</span>':html(x.e)}</div>`).join('')+'</div>';
+}
+const goal=()=>{const I=[...task.i];return[...Array(2**I.length)].map((_,k)=>{const i=I.map((_,j)=>k>>(I.length-1-j)&1);return{i,o:Object.values(task.o).map(f=>f(...i))}})};
+function judge(){
+ /* お題のスイッチとランプは名前が固定なので、名前で突き合わせる */
+ const I=[...task.i].map(c=>C.nodes.find(n=>n.t==='IN'&&n.name===c)),O=Object.keys(task.o).map(c=>C.nodes.find(n=>n.t==='OUT'&&n.name===c));
+ judged=goal().map(r=>{const m=solve(new Map(I.map((n,j)=>[n.id,r.i[j]])));return{ok:O.every((n,j)=>m.get(n.id)===r.o[j])}});
+ if(judged.every(r=>r.ok))done[task.id]=1;
+ store();render();
+}
+
+/* ---------- 編集 ---------- */
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+const snapG=v=>Math.round(v/10)*10;
+function make(t,x,y){
+ const names=C.nodes.map(n=>n.name),pool={IN:'ABCDEFGH',OUT:'XYZWVUTS'}[t];
+ if(pool&&C.nodes.filter(n=>n.t===t).length>=8){toast(`${JP[t]}は8個までです`);return null}
+ if(C.nodes.length>=300){toast('部品は300個までです');return null}
+ const n={id:C.next++,t,x:snapG(x),y:snapG(y)};
+ if(pool){n.name=[...pool].find(c=>!names.includes(c))||[...'KLMNOPQR'].find(c=>!names.includes(c));if(t==='IN')n.v=0}
+ C.nodes.push(n);return n;
+}
+function addTap(t){
+ const W=svg.clientWidth,H=svg.clientHeight,at=(sx,sy)=>({x:(sx-view.x)/view.k,y:(sy-view.y)/view.k});
+ const base=at(W*(t==='IN'?.15:t==='OUT'?.85:.5),H/2),l=at(70,60),r=at(W-70,H-100);
+ const free=(x,y)=>!C.nodes.some(n=>Math.abs(n.x-x)<130&&Math.abs(n.y-y)<84);
+ let best=null;
+ for(let a=0;a<=12;a++)for(let b=0;b<=12;b++)for(const sx of[1,-1])for(const sy of[1,-1]){
+  const x=base.x+a*sx*70,y=base.y+b*sy*45,d=a*3+b;
+  if((!best||d<best.d)&&x>=l.x&&x<=r.x&&y>=l.y&&y<=r.y&&free(x,y))best={x,y,d};
+ }
+ const out=!best;
+ if(out){const ys=C.nodes.map(n=>n.y);best={x:base.x,y:Math.max(...ys)+100}}
+ if(make(t,best.x,best.y)){sel=arm=null;commit();if(out)fit()}
+}
+function connect(a,b,i){
+ if(a===b||reaches(C,b,a)){toast('ぐるっと輪になる配線はできません');return false}
+ C.wires=C.wires.filter(w=>!(w.b===b&&w.i===i));C.wires.push({a,b,i});return true;
+}
+function remove(){
+ if(!sel)return;
+ if(sel.w)C.wires=C.wires.filter(w=>w!==sel.w);
+ else{const n=node(sel.id);if(!n)return;if(n.fix){toast('お題のスイッチとランプは消せません');return}
+  C.nodes=C.nodes.filter(m=>m!==n);C.wires=C.wires.filter(w=>w.a!==n.id&&w.b!==n.id)}
+ sel=arm=null;commit();
+}
+function rename(id,s){
+ const n=node(id);s=s.trim().slice(0,4);if(!n||s===n.name)return;
+ if(!s||C.nodes.some(m=>m!==n&&m.name===s)){toast(s?`「${s}」はもう使われています`:'名前を入れてください');selShown=null;drawSel();return}
+ n.name=s;selShown=null;commit();
+}
+const toggle=n=>{n.v=1-n.v;store();render()};
+function setRow(k){ins().forEach((n,i)=>n.v=+k[i]);store();render()}
+
+/* ---------- 表示位置 ---------- */
+function bounds(){
+ if(!C.nodes.length)return{x:0,y:0,w:400,h:200};
+ const X=C.nodes.map(n=>n.x),Y=C.nodes.map(n=>n.y),x=Math.min(...X)-90,y=Math.min(...Y)-80;
+ return{x,y,w:Math.max(...X)+90-x,h:Math.max(...Y)+60-y};
+}
+function fit(){
+ const W=svg.clientWidth,H=svg.clientHeight-50,b=bounds(),k=Math.max(.3,Math.min(1.3,W/b.w,H/b.h));
+ view={k,x:(W-b.w*k)/2-b.x*k,y:(H-b.h*k)/2-b.y*k};drawBoard();
+}
+function zoom(f,cx=svg.clientWidth/2,cy=svg.clientHeight/2){
+ const k=Math.max(.3,Math.min(2.5,view.k*f)),r=k/view.k;
+ view={k,x:cx-(cx-view.x)*r,y:cy-(cy-view.y)*r};drawBoard();
+}
+
+/* ---------- マウス・指・ペン ---------- */
+const pts=new Map();let pinch=null;
+const loc=e=>{const r=svg.getBoundingClientRect();return{sx:e.clientX-r.left,sy:e.clientY-r.top,x:(e.clientX-r.left-view.x)/view.k,y:(e.clientY-r.top-view.y)/view.k}};
+function nearPort(from,id,p){
+ let best=null;const lim=44/Math.min(1,view.k);
+ const test=(q,o)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<lim&&(!best||d<best.d))best={...o,p:q,d}};
+ for(const n of C.nodes){if(n.id===id)continue;
+  if(from==='out')for(let i=0;i<nIn(n.t);i++)test(inPos(n,i),{id:n.id,i});
+  else if(n.t!=='OUT')test(outPos(n),{id:n.id})}
+ return best;
+}
+const join=(g,h)=>g.from==='out'?connect(g.id,h.id,h.i):connect(h.id,g.id,g.i);
+svg.addEventListener('pointerdown',e=>{
+ if(e.button>0||(mode==='task'&&!task))return;
+ if(document.activeElement?.id==='rename')document.activeElement.blur();
+ const p=loc(e),el=e.target,g=el.closest('.node');
+ pts.set(e.pointerId,p);svg.setPointerCapture(e.pointerId);
+ if(pts.size===2){
+  if(drag&&drag.moved&&drag.kind!=='pan')cancelDrag();
+  drag=null;const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.sx-b.sx,a.sy-b.sy)||1};drawBoard();return;
+ }
+ if(pts.size>2)return;
+ const s={pid:e.pointerId,sx:p.sx,sy:p.sy,moved:false};
+ if(g){
+  const id=+g.dataset.id,n=node(id);
+  if(el.dataset.out)drag={...s,kind:'wire',from:'out',id};
+  else if(el.dataset.in!==undefined)drag={...s,kind:'wire',from:'in',id,i:+el.dataset.in};
+  else drag={...s,kind:'node',id,dx:n.x-p.x,dy:n.y-p.y,ox:n.x,oy:n.y,tog:!!el.dataset.toggle};
+ }else if(el.dataset.w!==undefined)drag={...s,kind:'tapw',w:C.wires[+el.dataset.w],vx:view.x,vy:view.y};
+ else drag={...s,kind:'pan',vx:view.x,vy:view.y};
+});
+svg.addEventListener('pointermove',e=>{
+ if(!pts.has(e.pointerId))return;
+ const p=loc(e);pts.set(e.pointerId,p);
+ if(pinch&&pts.size===2){
+  const[a,b]=[...pts.values()],d=Math.hypot(a.sx-b.sx,a.sy-b.sy)||1;zoom(d/pinch.d,(a.sx+b.sx)/2,(a.sy+b.sy)/2);pinch.d=d;return;
+ }
+ if(!drag||drag.pid!==e.pointerId)return;
+ if(!drag.moved){
+  if(Math.hypot(p.sx-drag.sx,p.sy-drag.sy)<7)return;
+  drag.moved=true;arm=null;
+  /* つながっている入力の丸を引っぱると、その線をつなぎ替える */
+  if(drag.kind==='wire'&&drag.from==='in'){
+   const w=C.wires.find(w=>w.b===drag.id&&w.i===drag.i);
+   if(w){C.wires=C.wires.filter(v=>v!==w);sel=null;Object.assign(drag,{from:'out',id:w.a,pulled:w})}
+  }
+ }
+ if(drag.kind==='node'){const n=node(drag.id);n.x=snapG(p.x+drag.dx);n.y=snapG(p.y+drag.dy)}
+ else if(drag.kind==='wire'){drag.at=p;drag.hit=nearPort(drag.from,drag.id,p)}
+ else{view.x=drag.vx+p.sx-drag.sx;view.y=drag.vy+p.sy-drag.sy}
+ drawBoard();
+});
+function cancelDrag(){
+ if(drag.kind==='node'){const n=node(drag.id);n.x=drag.ox;n.y=drag.oy}
+ if(drag.pulled)C.wires.push(drag.pulled);
+}
+function up(e){
+ if(!pts.delete(e.pointerId))return;
+ if(pinch){if(!pts.size)pinch=null;return}
+ const d=drag;if(!d||d.pid!==e.pointerId)return;
+ if(e.type==='pointercancel'){if(d.moved)cancelDrag();drag=null;render();return}
+ drag=null;
+ if(d.moved){
+  if(d.kind==='wire'&&d.hit&&!join(d,d.hit)&&d.pulled)C.wires.push(d.pulled);
+  commit();return;
+ }
+ if(d.kind==='wire'){
+  sel=null;
+  if(arm&&arm.from!==d.from){const g=arm;arm=null;join(g,d);commit();return}
+  arm=arm&&arm.id===d.id&&arm.i===d.i?null:{from:d.from,id:d.id,i:d.i};
+ }else if(d.kind==='node'){
+  arm=null;const n=node(d.id);
+  if(d.tog){sel=null;toggle(n);return}
+  sel=sel&&sel.id===d.id?null:{id:d.id};
+ }else if(d.kind==='tapw'){arm=null;sel={w:d.w}}
+ else sel=arm=null;
+ drawBoard();
+}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();if(mode==='task'&&!task)return;const p=loc(e);zoom(Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004),p.sx,p.sy)},{passive:false});
+
+/* 部品棚からのドラッグ */
+let pull=null,skip=false;
+const tray=$('tray');
+tray.addEventListener('pointerdown',e=>{const b=e.target.closest('button');skip=false;if(!b||e.button>0)return;b.setPointerCapture(e.pointerId);pull={t:b.dataset.t,x:e.clientX,y:e.clientY,pid:e.pointerId,b}});
+tray.addEventListener('pointermove',e=>{
+ if(!pull||pull.pid!==e.pointerId)return;
+ if(!pull.on){if(Math.hypot(e.clientX-pull.x,e.clientY-pull.y)<8)return;pull.on=true;skip=true;sel=arm=null}
+ const r=svg.getBoundingClientRect(),inside=e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom,p=loc(e);
+ if(inside&&!pull.n&&!pull.full){pull.n=make(pull.t,p.x,p.y);pull.full=!pull.n}
+ if(pull.n){pull.n.x=snapG(p.x);pull.n.y=snapG(p.y);pull.in=inside;drawBoard()}
+});
+const endPull=e=>{if(!pull||pull.pid!==e.pointerId)return;const p=pull;pull=null;
+ if(p.n){if(!p.in||e.type==='pointercancel')C.nodes=C.nodes.filter(n=>n!==p.n);commit()}};
+tray.addEventListener('pointerup',endPull);tray.addEventListener('pointercancel',endPull);
+tray.addEventListener('click',e=>{const b=e.target.closest('button');if(skip){skip=false;return}if(b)addTap(b.dataset.t)});
+tray.addEventListener('dragstart',e=>e.preventDefault());
+
+/* ---------- キーボード ---------- */
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input:not([type=checkbox])')||$('dlg').open)return;
+ const k=e.key.toLowerCase();
+ if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='y')){e.preventDefault();if(!drag)travel(k==='y'||e.shiftKey?1:-1);return}
+ if(k==='escape'){sel=arm=null;drawBoard();return}
+ const f=document.activeElement?.closest?.('.node'),n=f?node(+f.dataset.id):sel&&sel.id&&node(sel.id);
+ if(k==='delete'||k==='backspace'){if(f)sel={id:n.id};if(sel){e.preventDefault();remove()}return}
+ if(f&&(k==='enter'||k===' ')){e.preventDefault();if(n.t==='IN')toggle(n);else{sel={id:n.id};drawBoard()}return}
+ const m={arrowleft:[-10,0],arrowright:[10,0],arrowup:[0,-10],arrowdown:[0,10]}[k];
+ if(m&&n){e.preventDefault();n.x+=m[0];n.y+=m[1];commit()}
+});
+
+/* ---------- 上のボタン ---------- */
+$('side').addEventListener('click',e=>{
+ const k=e.target.closest('[data-k]'),q=e.target.closest('[data-q]'),r=e.target.closest('[data-row]');
+ if(k){task=T.find(t=>t.id===k.dataset.k);load();$('side').scrollTop=0}
+ else if(q){hide.add(q.dataset.q);drawSide()}
+ else if(r)setRow(r.dataset.row);
+});
+$('mFree').onclick=()=>{if(mode!=='free'){store();mode='free';load()}};
+$('mTask').onclick=()=>{if(mode!=='task'){store();mode='task';load()}};
+$('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1);
+$('clear').onclick=()=>{if(mode==='task'&&!task)return;C=mode==='task'?taskCircuit(task):{nodes:[],wires:[],next:1};sel=arm=null;commit();fit();toast('消しました。「元に戻す」で戻せます')};
+$('zin').onclick=()=>zoom(1.25);$('zout').onclick=()=>zoom(.8);$('fit').onclick=fit;
+$('showVal').onchange=$('showName').onchange=drawBoard;
+$('help').onclick=()=>$('dlg').showModal();
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+function down(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3e4)}
+const none=()=>{if((mode==='task'&&!task)||!C.nodes.length){toast('保存する回路がありません');return true}};
+$('save').onclick=()=>{if(none())return;down(new Blob([JSON.stringify({app:'logic-maker',version:1,...C},null,1)],{type:'application/json'}),`論理回路_${stamp()}.json`);toast('回路のファイルを保存しました')};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let c=null;try{if(f.size<1e6)c=clean(JSON.parse(await f.text()))}catch{}
+ if(!c){toast('このファイルは開けませんでした。「回路を保存」で作ったファイルを選んでください');return}
+ c.nodes.forEach(n=>delete n.fix);
+ if(mode!=='free'){store();mode='free';load()}
+ C=c;sel=arm=null;commit();fit();toast('回路を開きました');
+};
+
+/* 画像：回路・論理式・真理値表を1枚にまとめる */
+$('png').onclick=()=>{
+ if(none())return;
+ const b=bounds(),val=solve(),src=`<svg xmlns="http://www.w3.org/2000/svg" width="${b.w*2}" height="${b.h*2}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}"><style>${$('art').textContent}</style>${drawWires(val,false)}${C.nodes.map(n=>drawNode(n,val,false)).join('')}</svg>`;
+ const im=new Image();
+ im.onerror=()=>toast('画像を作れませんでした');
+ im.onload=()=>{
+  const cv=document.createElement('canvas'),x=cv.getContext('2d'),ff=getComputedStyle(document.body).fontFamily,F=(s,w=400)=>x.font=`${w} ${s}px ${ff}`;
+  const depth=e=>e.op==='v'?0:e.op==='not'?1+depth(e.a):Math.max(depth(e.a),depth(e.b));
+  const put=(s,px,y)=>{x.fillText(s,px,y);return x.measureText(s).width};
+  const ex=(e,px,y)=>{
+   if(e.op==='v')return put(e.s,px,y);
+   if(e.op==='not'){const w=ex(e.a,px+2,y)+4;x.fillRect(px+1,y-26-7*depth(e.a),w-2,2.5);return w}
+   let w=0;[e.a,e.b].forEach((c,i)=>{if(i)w+=put(SG[e.op],px+w,y);const p=paren(e,c);if(p)w+=put('(',px+w,y);w+=ex(c,px+w,y);if(p)w+=put(')',px+w,y)});return w;
+  };
+  const E=exprs().filter(e=>e.e),I=ins(),O=outs(),tab=I.length&&O.length&&I.length<=5&&!hide?rows():null;
+  const cw=52,rh=36,tw=tab?cw*(I.length+O.length)+40:0,th=tab?rh*(tab.length+1):0,head=70;
+  F(28);const lines=E.map(e=>({e,h:46+7*depth(e.e)})),eh=lines.reduce((s,l)=>s+l.h,0);
+  const ew=Math.max(0,...lines.map(l=>put(l.e.o.name+' ＝ ',0,-999)+ex(l.e.e,0,-999)));
+  const S=Math.min(1,1400/b.w),iw=b.w*S,ih=b.h*S,W=Math.max(iw+tw,ew,460)+80,H=head+Math.max(ih,th)+eh+60;
+  const q=Math.min(2,4000/Math.max(W,H));cv.width=W*q;cv.height=H*q;x.scale(q,q);
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#16201c';
+  F(24,700);put(mode==='task'?`お題 ${T.indexOf(task)+1}. ${task.t}`:'論理回路',40,46);
+  x.drawImage(im,40,head,iw,ih);
+  if(tab){
+   const L=40+iw+40;x.textAlign='center';x.strokeStyle='#8a958f';x.lineWidth=1;
+   [[...I,...O].map(n=>n.name),...tab.map(r=>[...r.i,...r.o])].forEach((r,j)=>r.forEach((v,i)=>{
+    const px=L+i*cw,y=head+j*rh;x.fillStyle=j?'#fff':'#e4eae5';x.fillRect(px,y,cw,rh);x.strokeRect(px,y,cw,rh);
+    x.fillStyle=j&&i>=I.length&&v?'#e04a00':'#16201c';F(18,!j||(i>=I.length&&v)?700:400);x.fillText(v,px+cw/2,y+25,cw-6)}));
+   x.fillStyle='#16201c';x.fillRect(L+I.length*cw-1.5,head,3,th);x.textAlign='left';
+  }
+  F(28);let y=head+Math.max(ih,th)+20;
+  for(const l of lines){y+=l.h;const w=put(l.e.o.name+' ＝ ',40,y);ex(l.e.e,40+w,y)}
+  cv.toBlob(bl=>{if(bl){down(bl,`論理回路_${stamp()}.png`);toast('画像を保存しました')}else toast('画像を作れませんでした')},'image/png');
+ };
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
+};
+
+/* ---------- 開始 ---------- */
+try{
+ const s=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(s&&s.works){
+  for(const[k,c]of Object.entries(s.works)){
+   const t=T.find(t=>'t:'+t.id===k),ok=clean(c);
+   if(ok&&(k==='free'||(t&&taskCircuit(t).nodes.every(n=>ok.nodes.some(m=>m.fix&&m.t===n.t&&m.name===n.name)))))works[k]=ok;
+  }
+  for(const t of T)if(s.done&&s.done[t.id])done[t.id]=1;
+  mode=s.mode==='task'?'task':'free';task=T.find(t=>t.id===s.task)||null;
+ }
+}catch{}
+load();
+new ResizeObserver(()=>fit()).observe(svg);
+}
+</script>
+</body>
+</html>
