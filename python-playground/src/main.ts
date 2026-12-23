@@ -265,7 +265,6 @@ function receive(message: FromWorker): void {
       finish();
       trace.finish();
       if (message.error) showError(message.error);
-      else append(element("p", "note", "終わりました"));
       break;
   }
 }
