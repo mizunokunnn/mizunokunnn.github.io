@@ -1,0 +1,21 @@
+{
+  "name": "python-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && node build.ts"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@types/node": "^26.6.12",
+    "codemirror": "^6.0.2",
+    "esbuild": "^0.28.2",
+    "pyodide": "^314.0.8",
+    "typescript": "^5.9.3"
+  }
+}

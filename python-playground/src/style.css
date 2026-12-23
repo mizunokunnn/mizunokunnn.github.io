@@ -1,0 +1,66 @@
+:root{color-scheme:light;--ink:#1b2233;--sub:#5b6478;--line:#d5d9e2;--head:#243050;--soft:#f4f5f8;--run:#ffd049;--bad:#b3261e;--size:18px;
+--font:"BIZ UDPGothic","BIZ UDPゴシック","Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+--mono:"BIZ UDGothic","BIZ UDゴシック",Consolas,Menlo,"Noto Sans Mono CJK JP","MS Gothic",monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 var(--font);color:var(--ink);background:#fff;display:flex;flex-direction:column;overflow:hidden}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #2f6fde;outline-offset:2px}
+
+header{background:var(--head);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 16px}
+h1{font-size:20px;line-height:1.3;margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.tools button,.tools select{border:1px solid #ffffff59;background:var(--head);color:#fff;border-radius:8px;min-height:40px;padding:4px 12px}
+.tools button:hover,.tools select:hover{background:#33426b}
+.size{display:flex}
+.size button:first-child{border-radius:8px 0 0 8px}
+.size button:last-child{border-radius:0 8px 8px 0;border-left:0}
+
+#restore{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 16px;background:#fff4d0}
+#restore button,#clear{border:1px solid var(--sub);background:#fff;border-radius:8px;min-height:36px;padding:2px 14px}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+section{display:flex;flex-direction:column;min-height:0}
+#result{border-left:1px solid var(--line);background:var(--soft)}
+.bar{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 16px;border-bottom:1px solid var(--line)}
+h2{font-size:16px;margin:0;white-space:nowrap}
+.run,.stop{margin-left:auto;border:0;border-radius:8px;min-height:46px;min-width:124px;padding:4px 24px;font-size:18px;font-weight:700}
+.run{background:var(--run)}
+.run:hover:not(:disabled){background:#ffc21f}
+.run:disabled{background:#e6e8ee;color:var(--sub);cursor:default}
+.stop{background:var(--bad);color:#fff}
+#status{flex:1;color:var(--sub);font-size:14px}
+
+#editor{flex:1;min-height:0}
+#editor .cm-editor{height:100%;font-size:var(--size)}
+#editor .cm-editor.cm-focused{outline:0}
+#editor .cm-scroller{font-family:var(--mono);line-height:1.6}
+#editor .cm-gutters{background:#fff;color:#6b7488;border:0}
+#editor .cm-wrongLine{background:#fde4e1}
+
+#console{flex:1;min-height:0;overflow:auto;padding:12px 16px 24px;font:var(--size)/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#console:focus-visible{outline-offset:-3px}
+#console .err{color:var(--bad)}
+#console .typed{color:#1c5bb8;font-weight:700}
+#console form{display:inline}
+#console form input{font:inherit;color:#1c5bb8;font-weight:700;width:min(100%,14em);border:0;border-bottom:2px solid #1c5bb8;background:#fff;padding:0 4px;border-radius:0}
+#console .note{font-family:var(--font);color:var(--sub);font-size:15px;margin:8px 0 0}
+.problem{font-family:var(--font);background:#fff;border:1px solid var(--bad);border-radius:8px;padding:12px 14px;margin-top:10px;white-space:normal}
+.problem p{margin:0}
+.problem .where{font-weight:700;color:var(--bad)}
+.problem details{margin-top:8px;font-size:14px}
+.problem summary{cursor:pointer;min-height:28px}
+.problem pre{font:14px/1.5 var(--mono);margin:4px 0 0;white-space:pre-wrap}
+
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 24px);z-index:10}
+#toast button{border:1px solid #ffffff80;background:none;border-radius:6px;padding:4px 12px;min-height:36px;white-space:nowrap}
+
+@media(max-width:760px){
+ main{grid-template:minmax(0,3fr) minmax(0,2fr)/minmax(0,1fr)}
+ #result{border-left:0;border-top:2px solid var(--head)}
+ h1{font-size:18px}
+ .tools{margin-left:0}
+ .tools button,.tools select{padding:4px 9px;font-size:14px}
+ .bar{min-height:50px;padding:4px 12px}
+}

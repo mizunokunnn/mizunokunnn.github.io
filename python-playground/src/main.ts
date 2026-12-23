@@ -1,0 +1,345 @@
+import { indentWithTab } from "@codemirror/commands";
+import { python } from "@codemirror/lang-python";
+import { indentUnit } from "@codemirror/language";
+import { Prec, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
+import { basicSetup, EditorView } from "codemirror";
+import { explain } from "./errors.ts";
+import type { FromWorker, PyError, ToWorker } from "./protocol.ts";
+import { SAMPLES } from "./samples.ts";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const runButton = $<HTMLButtonElement>("run");
+const stopButton = $<HTMLButtonElement>("stop");
+const consoleBox = $("console");
+const status = $("status");
+
+// ---- 端末への保存（使えない設定の端末でも止まらないようにする） ----
+
+const KEY = "python-playground:code";
+const SIZE_KEY = "python-playground:size";
+
+function read(storage: "localStorage" | "sessionStorage", key: string): string | null {
+  try {
+    return window[storage].getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function store(storage: "localStorage" | "sessionStorage", key: string, value: string): void {
+  try {
+    window[storage].setItem(key, value);
+  } catch {
+    // 保存できない端末では、保存なしで使う
+  }
+}
+
+// ---- エディタ ----
+
+const markLine = StateEffect.define<number | null>();
+const wrongLine = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, transaction) {
+    if (transaction.docChanged) marks = Decoration.none;
+    for (const effect of transaction.effects) {
+      if (!effect.is(markLine)) continue;
+      const line = effect.value;
+      marks =
+        line === null || line < 1 || line > transaction.state.doc.lines
+          ? Decoration.none
+          : Decoration.set(
+              Decoration.line({ class: "cm-wrongLine" }).range(transaction.state.doc.line(line).from),
+            );
+    }
+    return marks;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+const draft = read("sessionStorage", KEY);
+const previous = read("localStorage", KEY);
+
+const editor = new EditorView({
+  parent: $("editor"),
+  doc: draft ?? SAMPLES[0].code,
+  extensions: [
+    Prec.highest(
+      keymap.of([
+        { key: "Mod-Enter", run: () => (start(), true) },
+        { key: "Mod-s", run: () => (save(), true) },
+      ]),
+    ),
+    basicSetup,
+    keymap.of([indentWithTab]),
+    python(),
+    indentUnit.of("    "),
+    wrongLine,
+    EditorView.contentAttributes.of({ "aria-label": "Pythonのコード" }),
+    EditorView.updateListener.of((update) => {
+      if (!update.docChanged) return;
+      const code = editor.state.doc.toString();
+      store("sessionStorage", KEY, code);
+      store("localStorage", KEY, code);
+      $("restore").hidden = true;
+    }),
+  ],
+});
+
+function replaceCode(code: string, message: string): void {
+  const before = editor.state.doc.toString();
+  const put = (text: string) =>
+    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text }, selection: { anchor: 0 } });
+  put(code);
+  toast(message, before === code ? undefined : () => put(before));
+}
+
+let toastTimer = 0;
+function toast(message: string, undo?: () => void): void {
+  const box = $("toast");
+  const button = box.querySelector("button")!;
+  box.querySelector("span")!.textContent = message;
+  button.hidden = !undo;
+  button.onclick = () => {
+    undo?.();
+    box.hidden = true;
+  };
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (box.hidden = true), undo ? 10_000 : 4_000);
+}
+
+// ---- 実行結果 ----
+
+function append(node: Node): void {
+  const atEnd = consoleBox.scrollHeight - consoleBox.scrollTop - consoleBox.clientHeight < 60;
+  consoleBox.append(node);
+  if (atEnd) consoleBox.scrollTop = consoleBox.scrollHeight;
+}
+
+function element(tag: string, className: string, text: string): HTMLElement {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function showError(error: PyError): void {
+  const box = element("div", "problem", "");
+  box.append(element("p", "where", error.line ? `${error.line}行目でエラー` : "エラー"));
+  const hint = explain(error);
+  if (hint) box.append(element("p", "", hint));
+  const details = document.createElement("details");
+  details.open = !hint;
+  details.append(element("summary", "", `${error.type}（英語のメッセージ）`), element("pre", "", error.traceback.trimEnd()));
+  box.append(details);
+  append(box);
+  consoleBox.scrollTop = consoleBox.scrollHeight;
+  if (error.line && error.line <= editor.state.doc.lines) {
+    editor.dispatch({
+      effects: [markLine.of(error.line), EditorView.scrollIntoView(editor.state.doc.line(error.line).from)],
+    });
+  }
+}
+
+function askInput(send: (value: string) => void): void {
+  const form = document.createElement("form");
+  const input = document.createElement("input");
+  input.setAttribute("aria-label", "入力");
+  input.autocomplete = "off";
+  input.autocapitalize = "off";
+  input.spellcheck = false;
+  form.append(input);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    form.replaceWith(element("span", "typed", input.value + "\n"));
+    consoleBox.focus({ preventScroll: true });
+    send(input.value);
+  };
+  append(form);
+  consoleBox.scrollTop = consoleBox.scrollHeight;
+  input.focus();
+}
+
+// ---- Pythonの実行（止められるように別スレッドで動かす） ----
+
+interface Program {
+  code: string;
+  inputs: string[];
+  seed: number;
+}
+
+let assets: { script: string; wasm: ArrayBuffer; stdlib: ArrayBuffer } | undefined;
+let worker: Worker | undefined;
+let ready = false;
+let program: Program | null = null;
+let clock = 0;
+
+async function unpack(id: string): Promise<ArrayBuffer> {
+  const holder = $(id);
+  const bytes = Uint8Array.from(atob(holder.textContent!), (char) => char.charCodeAt(0));
+  holder.remove();
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+const send = (message: ToWorker) => worker!.postMessage(message);
+
+async function boot(): Promise<void> {
+  ready = false;
+  update();
+  if (!assets) {
+    const [script, wasm, stdlib] = await Promise.all(["data-worker", "data-wasm", "data-stdlib"].map(unpack));
+    assets = { script: URL.createObjectURL(new Blob([script], { type: "text/javascript" })), wasm, stdlib };
+  }
+  worker = new Worker(assets.script);
+  worker.onmessage = (event: MessageEvent<FromWorker>) => receive(event.data);
+  worker.onerror = (event) => broken(event.message);
+  send({ type: "init", wasm: assets.wasm, stdlib: assets.stdlib });
+}
+
+function broken(message: string): void {
+  finish();
+  ready = false;
+  update();
+  status.textContent = "Pythonを動かせませんでした";
+  append(element("p", "note", `ブラウザを新しい版に更新するか、ChromeかEdgeで開いてください。（${message}）`));
+}
+
+let version = "";
+function update(): void {
+  runButton.disabled = !ready;
+  runButton.hidden = program !== null;
+  stopButton.hidden = program === null;
+  if (!program) status.textContent = ready ? `Python ${version}` : "Pythonを準備しています…";
+}
+
+function receive(message: FromWorker): void {
+  switch (message.type) {
+    case "ready":
+      ready = true;
+      version = message.version;
+      update();
+      break;
+    case "failed":
+      broken(message.message);
+      break;
+    case "out":
+      append(message.err ? element("span", "err", message.text) : document.createTextNode(message.text));
+      break;
+    case "input": {
+      const current = program;
+      if (!current) break;
+      status.textContent = "入力を待っています";
+      askInput((value) => {
+        if (program !== current) return;
+        status.textContent = "実行中";
+        if (message.replay) {
+          current.inputs.push(value);
+          send({ type: "run", ...current, skip: message.emitted });
+        } else {
+          send({ type: "input", value });
+        }
+      });
+      break;
+    }
+    case "flood":
+      halt("表示が多すぎるので止めました。繰り返しが終わらなくなっていないか確かめましょう。");
+      break;
+    case "done":
+      finish();
+      if (message.error) showError(message.error);
+      else append(element("p", "note", "終わりました"));
+      break;
+  }
+}
+
+function start(): void {
+  if (!ready || program) return;
+  consoleBox.replaceChildren();
+  editor.dispatch({ effects: markLine.of(null) });
+  program = { code: editor.state.doc.toString(), inputs: [], seed: Math.floor(Math.random() * 2 ** 31) };
+  update();
+  status.textContent = "実行中";
+  const began = Date.now();
+  clock = window.setInterval(() => {
+    if (status.textContent!.startsWith("実行中")) {
+      status.textContent = `実行中（${Math.floor((Date.now() - began) / 1000)}秒）`;
+    }
+  }, 1000);
+  send({ type: "run", ...program, skip: 0 });
+}
+
+function finish(): void {
+  clearInterval(clock);
+  program = null;
+  consoleBox.querySelector("form")?.replaceWith("\n");
+  update();
+}
+
+function halt(message: string): void {
+  worker?.terminate();
+  finish();
+  append(element("p", "note", message));
+  consoleBox.scrollTop = consoleBox.scrollHeight;
+  boot().catch((error) => broken(String(error)));
+}
+
+// ---- ボタン ----
+
+function save(): void {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([editor.state.doc.toString()], { type: "text/x-python" }));
+  link.download = "main.py";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
+runButton.onclick = start;
+stopButton.onclick = () => halt("停止しました");
+$("clear").onclick = () => {
+  if (!program) consoleBox.replaceChildren();
+};
+$("save").onclick = save;
+
+const fileInput = $<HTMLInputElement>("file");
+$("open").onclick = () => fileInput.click();
+fileInput.onchange = async () => {
+  const file = fileInput.files?.[0];
+  fileInput.value = "";
+  if (file) replaceCode(await file.text(), `${file.name} を開きました`);
+};
+
+const samples = $<HTMLSelectElement>("samples");
+SAMPLES.forEach((sample, index) => samples.add(new Option(`${sample.title}（${sample.topic}）`, String(index))));
+samples.onchange = () => {
+  const sample = SAMPLES[Number(samples.value)];
+  samples.value = "";
+  replaceCode(sample.code, `見本「${sample.title}」を開きました`);
+};
+
+let size = Number(read("localStorage", SIZE_KEY)) || 18;
+function resize(change: number): void {
+  size = Math.min(36, Math.max(12, size + change));
+  document.documentElement.style.setProperty("--size", `${size}px`);
+  editor.requestMeasure();
+  if (change) store("localStorage", SIZE_KEY, String(size));
+}
+resize(0);
+$("smaller").onclick = () => resize(-2);
+$("larger").onclick = () => resize(2);
+
+// 共用の端末で前の人のコードがいきなり出ないよう、開くかどうかを選べるようにする
+if (draft === null && previous && previous !== SAMPLES[0].code) {
+  $("restore").hidden = false;
+  $("restore-open").onclick = () => replaceCode(previous, "前のコードを開きました");
+  $("restore-delete").onclick = () => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // 消すものがない
+    }
+    $("restore").hidden = true;
+  };
+}
+
+boot().catch((error) => broken(String(error)));

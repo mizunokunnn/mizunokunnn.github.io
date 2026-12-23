@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外部との通信をブラウザ側で禁止する設定。Python本体もこのファイルに入っていて、読み込みも送信もしない。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythonプレイグラウンド</title>
+<!-- 自動で作られるファイル。直すときは src/ を直して npm run build -->
+<!-- 同梱: Pyodide (MPL-2.0) https://github.com/pyodide/pyodide / CPython (PSF License) / CodeMirror (MIT) -->
+<style>{{STYLE}}</style>
+</head>
+<body>
+<header>
+  <h1>Pythonプレイグラウンド</h1>
+  <div class="tools">
+    <select id="samples" aria-label="見本を開く"><option value="">見本を開く</option></select>
+    <button id="open">ファイルを開く</button>
+    <button id="save">保存</button>
+    <span class="size" role="group" aria-label="文字の大きさ"><button id="smaller" aria-label="文字を小さく">A−</button><button id="larger" aria-label="文字を大きく">A＋</button></span>
+    <input id="file" type="file" accept=".py,.txt" hidden>
+  </div>
+</header>
+<div id="restore" hidden>
+  <span>前に書いたコードがこの端末に残っています。</span>
+  <button id="restore-open">開く</button>
+  <button id="restore-delete">消す</button>
+</div>
+<main>
+  <section id="edit" aria-label="コード">
+    <div class="bar">
+      <h2>コード</h2>
+      <button id="run" class="run" disabled>実行</button>
+      <button id="stop" class="stop" hidden>停止</button>
+    </div>
+    <div id="editor"></div>
+  </section>
+  <section id="result" aria-label="実行結果">
+    <div class="bar">
+      <h2>実行結果</h2>
+      <span id="status" role="status">Pythonを準備しています…</span>
+      <button id="clear">消す</button>
+    </div>
+    <div id="console" tabindex="0"></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
+<script type="text/plain" id="data-worker">{{WORKER}}</script>
+<script type="text/plain" id="data-wasm">{{WASM}}</script>
+<script type="text/plain" id="data-stdlib">{{STDLIB}}</script>
+<script>{{MAIN}}</script>
+</body>
+</html>
