@@ -37,8 +37,8 @@ header p {
 }
 main {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: clamp(24px, 4vw, 40px);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(20px, 3vw, 32px);
 	margin-top: clamp(32px, 5vw, 56px);
 }
 main a {
@@ -60,6 +60,11 @@ h2 {
 	font-weight: 600;
 	line-height: 1.4;
 }
+main h2,
+main p {
+	word-break: auto-phrase;
+	text-wrap: balance;
+}
 main p {
 	margin: 4px 0 0;
 	font-size: 15px;
@@ -76,7 +81,7 @@ main a:focus-visible {
 	outline-offset: 6px;
 	border-radius: 12px;
 }
-@media (max-width: 600px) {
+@media (max-width: 720px) {
 	main {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 36px;
