@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外部との通信をブラウザ側で禁止する設定。このファイル1つで動き、読み込みも送信もしない。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>パチとPCの大冒険</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="stage"><div id="world"></div><div id="room" hidden></div></div>
+<p id="goal" hidden></p>
+<div id="dialog" hidden><p id="who"></p><p id="line" aria-live="polite"></p><div id="choices"></div><button id="next" hidden aria-label="次へ">▼</button></div>
+<div id="panel" hidden></div>
+<div id="end" hidden></div>
+<main id="title"><div id="titleArt"></div><h1><span>パチと</span><span>PCの大冒険</span></h1><p>ちぢんだ体で、パソコンの中へ。</p><div id="menu"><button id="start" class="big">はじめから</button><button id="choose" class="big sub">章をえらぶ</button></div><div id="pick" hidden><label for="nick0">ニックネーム（6文字まで）</label><input id="nick0" maxlength="6" autocomplete="off"><div id="list"></div><button id="back" class="big sub">戻る</button></div></main>
+<div id="fade"></div>
+<button id="sound" aria-pressed="false">音 オフ</button>
+<script>/*JS*/</script>
+</body>
+</html>
