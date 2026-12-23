@@ -2,6 +2,7 @@ import { loadPyodide } from "pyodide";
 import createPyodideModule from "pyodide/pyodide.asm.mjs";
 import { info } from "pyodide/pyodide-lock.json";
 import runner from "./runner.py";
+import tracer from "./tracer.py";
 import type { FromWorker, RunRequest, ToWorker } from "./protocol.ts";
 
 /** 実際には通信しない目印のアドレス。fetchを差し替えて、同梱したデータを返す */
@@ -68,7 +69,14 @@ async function init(wasm: ArrayBuffer, stdlib: ArrayBuffer): Promise<void> {
     createPyodideModule,
   };
   const pyodide = await loadPyodide(options as Parameters<typeof loadPyodide>[0]);
-  pyodide.registerJsModule("_playground", { write, flush, ask });
+  pyodide.registerJsModule("_playground", {
+    write,
+    flush,
+    ask,
+    trace: (row: string) => post({ type: "trace", row: JSON.parse(row) }),
+    traceFull: () => post({ type: "traceFull" }),
+  });
+  pyodide.FS.writeFile("/home/pyodide/_tracer.py", tracer);
   const scope = pyodide.globals.get("dict")();
   pyodide.runPython(runner, { globals: scope, filename: "<playground>" });
   const pyRun = scope.get("run");

@@ -8,6 +8,13 @@ export interface PyError {
   traceback: string;
 }
 
+/** トレース表の1行。変数名は、関数の中のものだけ「関数名:変数名」 */
+export interface TraceRow {
+  line: number;
+  changed: string[];
+  values: Record<string, string>;
+}
+
 export interface RunRequest {
   type: "run";
   code: string;
@@ -28,5 +35,7 @@ export type FromWorker =
   | { type: "failed"; message: string }
   | { type: "out"; text: string; err: boolean }
   | { type: "input"; replay: boolean; emitted: number }
+  | { type: "trace"; row: TraceRow }
+  | { type: "traceFull" }
   | { type: "flood" }
   | { type: "done"; error: PyError | null };

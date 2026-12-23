@@ -30,6 +30,7 @@
   <section id="edit" aria-label="コード">
     <div class="bar">
       <h2>コード</h2>
+      <button id="new" class="plain">新規（全部消す）</button>
       <button id="run" class="run" disabled>実行</button>
       <button id="stop" class="stop" hidden>停止</button>
     </div>
@@ -39,9 +40,16 @@
     <div class="bar">
       <h2>実行結果</h2>
       <span id="status" role="status">Pythonを準備しています…</span>
-      <button id="clear">消す</button>
+      <button id="clear" class="plain">結果を消す</button>
     </div>
     <div id="console" tabindex="0"></div>
+  </section>
+  <section id="trace" aria-label="変数トレース">
+    <div class="bar">
+      <h2>変数トレース</h2>
+      <span class="sub">何行目で、変数に何が入ったか</span>
+    </div>
+    <div id="trace-table" tabindex="0"></div>
   </section>
 </main>
 <div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>

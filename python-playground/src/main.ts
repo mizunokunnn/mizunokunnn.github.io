@@ -8,6 +8,7 @@ import { explain } from "./errors.ts";
 import type { FromWorker, PyError, ToWorker } from "./protocol.ts";
 import { SAMPLES } from "./samples.ts";
 import { darkTheme } from "./theme.ts";
+import { TraceTable } from "./trace.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const runButton = $<HTMLButtonElement>("run");
@@ -38,19 +39,19 @@ function store(storage: "localStorage" | "sessionStorage", key: string, value: s
 
 // ---- エディタ ----
 
-const markLine = StateEffect.define<number | null>();
-const wrongLine = StateField.define<DecorationSet>({
+const markLine = StateEffect.define<{ line: number; className: string } | null>();
+const markedLine = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(marks, transaction) {
     if (transaction.docChanged) marks = Decoration.none;
     for (const effect of transaction.effects) {
       if (!effect.is(markLine)) continue;
-      const line = effect.value;
+      const mark = effect.value;
       marks =
-        line === null || line < 1 || line > transaction.state.doc.lines
+        mark === null || mark.line > transaction.state.doc.lines
           ? Decoration.none
           : Decoration.set(
-              Decoration.line({ class: "cm-wrongLine" }).range(transaction.state.doc.line(line).from),
+              Decoration.line({ class: mark.className }).range(transaction.state.doc.line(mark.line).from),
             );
     }
     return marks;
@@ -76,7 +77,7 @@ const editor = new EditorView({
     python(),
     indentUnit.of("    "),
     darkTheme,
-    wrongLine,
+    markedLine,
     EditorView.contentAttributes.of({ "aria-label": "Pythonのコード" }),
     EditorView.updateListener.of((update) => {
       if (!update.docChanged) return;
@@ -137,12 +138,17 @@ function showError(error: PyError): void {
   box.append(details);
   append(box);
   consoleBox.scrollTop = consoleBox.scrollHeight;
-  if (error.line && error.line <= editor.state.doc.lines) {
-    editor.dispatch({
-      effects: [markLine.of(error.line), EditorView.scrollIntoView(editor.state.doc.line(error.line).from)],
-    });
-  }
+  if (error.line) pointAt(error.line, "cm-wrongLine");
 }
+
+function pointAt(line: number, className: string): void {
+  if (line > editor.state.doc.lines) return;
+  editor.dispatch({
+    effects: [markLine.of({ line, className }), EditorView.scrollIntoView(editor.state.doc.line(line).from)],
+  });
+}
+
+const trace = new TraceTable($("trace-table"), (line) => pointAt(line, "cm-tracedLine"));
 
 function askInput(send: (value: string) => void): void {
   const form = document.createElement("form");
@@ -228,15 +234,23 @@ function receive(message: FromWorker): void {
     case "out":
       append(message.err ? element("span", "err", message.text) : document.createTextNode(message.text));
       break;
+    case "trace":
+      trace.add(message.row);
+      break;
+    case "traceFull":
+      trace.full();
+      break;
     case "input": {
       const current = program;
       if (!current) break;
       status.textContent = "入力を待っています";
+      trace.showLatest();
       askInput((value) => {
         if (program !== current) return;
         status.textContent = "実行中";
         if (message.replay) {
           current.inputs.push(value);
+          trace.reset(current.code);
           send({ type: "run", ...current, skip: message.emitted });
         } else {
           send({ type: "input", value });
@@ -249,6 +263,7 @@ function receive(message: FromWorker): void {
       break;
     case "done":
       finish();
+      trace.finish();
       if (message.error) showError(message.error);
       else append(element("p", "note", "終わりました"));
       break;
@@ -257,11 +272,14 @@ function receive(message: FromWorker): void {
 
 function start(): void {
   if (!ready || program) return;
+  $("toast").hidden = true;
   consoleBox.replaceChildren();
   editor.dispatch({ effects: markLine.of(null) });
   program = { code: editor.state.doc.toString(), inputs: [], seed: Math.floor(Math.random() * 2 ** 31) };
+  trace.reset(program.code);
   update();
   status.textContent = "実行中";
+  $("result").scrollIntoView({ block: "nearest" });
   const began = Date.now();
   clock = window.setInterval(() => {
     if (status.textContent!.startsWith("実行中")) {
@@ -281,6 +299,7 @@ function finish(): void {
 function halt(message: string): void {
   worker?.terminate();
   finish();
+  trace.finish();
   append(element("p", "note", message));
   consoleBox.scrollTop = consoleBox.scrollHeight;
   boot().catch((error) => broken(String(error)));
@@ -300,6 +319,13 @@ runButton.onclick = start;
 stopButton.onclick = () => halt("停止しました");
 $("clear").onclick = () => {
   if (!program) consoleBox.replaceChildren();
+};
+$("new").onclick = () => {
+  if (program) halt("停止しました");
+  consoleBox.replaceChildren();
+  trace.clear();
+  replaceCode("", "コードと実行結果を消しました");
+  editor.focus();
 };
 $("save").onclick = save;
 

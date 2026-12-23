@@ -14,6 +14,7 @@ const colors = EditorView.theme(
     ".cm-gutters": { backgroundColor: "#121316", color: "#8a90a0", border: "none" },
     ".cm-activeLine": { backgroundColor: "#ffffff0d" },
     ".cm-activeLineGutter": { backgroundColor: "#ffffff0d", color: "#ffffff" },
+    ".cm-tracedLine": { backgroundColor: "#5a4a12" },
     ".cm-wrongLine": { backgroundColor: "#6b1f24" },
     "&.cm-focused .cm-matchingBracket": { backgroundColor: "#ffffff2e", outline: "1px solid #9aa1b2" },
     "&.cm-focused .cm-nonmatchingBracket": { backgroundColor: "#8f2a30" },

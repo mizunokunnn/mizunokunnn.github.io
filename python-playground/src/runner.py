@@ -9,6 +9,7 @@ import time
 import traceback
 
 import _playground as host
+from _tracer import Tracer
 from pyodide.ffi import can_run_sync, run_sync
 
 FILE = "main.py"
@@ -122,7 +123,13 @@ def run(code, inputs, seed):
     main.__dict__.update(scope)
     sys.modules["__main__"] = main
     try:
-        exec(compile(ast.parse(code, FILE), FILE, "exec"), main.__dict__)
+        tree = ast.parse(code, FILE)
+        program = compile(tree, FILE, "exec")
+        sys.settrace(Tracer(FILE, tree))
+        try:
+            exec(program, main.__dict__)
+        finally:
+            sys.settrace(None)
     except _NeedInput:
         return "input"
     except SystemExit as exc:
