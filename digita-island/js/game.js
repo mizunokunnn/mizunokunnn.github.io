@@ -313,7 +313,9 @@ function resize() {
   const w = $("wrap").clientWidth;
   // 画面の下まで使う（ヘッダーの下から、ウィンドウの下端まで）
   const top = $("wrap").getBoundingClientRect().top + window.scrollY;
-  const h = Math.max(320, Math.round(window.innerHeight - top - 8));
+  // iPhoneでは、文字入力のキーボードが出ている間 innerHeight が小さくなる。キーボードに左右されない高さと比べて、大きいほうを使う
+  const winH = Math.max(window.innerHeight, document.documentElement.clientHeight);
+  const h = Math.max(320, Math.round(winH - top - 8));
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   for (const c of [cv, fx]) { c.width = w * DPR; c.height = h * DPR; c.style.height = h + "px"; }
   VW = w; VH = h;
@@ -321,6 +323,7 @@ function resize() {
 }
 const ro = new ResizeObserver(resize);
 window.addEventListener("resize", resize);
+window.visualViewport?.addEventListener("resize", resize);   // iPhoneでキーボードを閉じたときは、こちらにだけ知らせが来る
 ro.observe($("wrap"));
 ro.observe(document.querySelector("header"));   // 「コンボ」が出て上の表示が1段ふえたときも、高さを計算し直す（会話の枠が画面の下に切れないように）
 
