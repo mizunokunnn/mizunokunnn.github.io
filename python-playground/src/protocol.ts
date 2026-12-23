@@ -13,6 +13,9 @@ export interface TraceRow {
   line: number;
   changed: string[];
   values: Record<string, string>;
+  /** その行が表示した文字 */
+  output: string;
+  note: "" | "call" | "loopEnd" | "error";
 }
 
 export interface RunRequest {

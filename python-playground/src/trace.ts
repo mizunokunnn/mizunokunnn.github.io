@@ -1,6 +1,8 @@
 import type { TraceRow } from "./protocol.ts";
 
-/** 変数に値が入るたびに1行増える表 */
+const NOTES = { call: "呼び出された", loopEnd: "くり返し終わり", error: "ここでエラー" };
+
+/** 実行した行が、順に1行ずつ増える表 */
 export class TraceTable {
   private rows: TraceRow[] = [];
   private code: string[] = [];
@@ -16,7 +18,7 @@ export class TraceTable {
 
   clear(): void {
     this.reset("");
-    this.say("実行すると、変数に値が入るたびに1行ずつ増えます。");
+    this.say("実行すると、実行した行が順に並び、変数の中身の変化が分かります。");
   }
 
   reset(code: string): void {
@@ -46,7 +48,7 @@ export class TraceTable {
 
   finish(): void {
     this.draw();
-    if (!this.rows.length) this.say("変数に値を入れた行はありませんでした。");
+    if (!this.rows.length) this.say("実行した行はありませんでした。");
   }
 
   private say(text: string): void {
@@ -67,6 +69,7 @@ export class TraceTable {
 
   private table(): HTMLTableElement {
     const names = [...new Set(this.rows.flatMap((row) => Object.keys(row.values)))];
+    const printed = this.rows.some((row) => row.output);
     const table = document.createElement("table");
 
     const head = table.createTHead().insertRow();
@@ -87,6 +90,7 @@ export class TraceTable {
       const [variable, scope] = name.split(":").reverse();
       heading(variable, scope);
     }
+    if (printed) heading("表示");
 
     const body = table.createTBody();
     for (const row of this.rows) {
@@ -103,6 +107,12 @@ export class TraceTable {
       code.className = "code";
       code.textContent = this.code[row.line - 1]?.trim() ?? "";
       code.title = code.textContent;
+      if (row.note) {
+        const note = document.createElement("small");
+        note.className = row.note;
+        note.textContent = NOTES[row.note];
+        code.append(note);
+      }
 
       for (const name of names) {
         const cell = line.insertCell();
@@ -110,6 +120,12 @@ export class TraceTable {
         cell.textContent = row.values[name] ?? (changed ? "（消えた）" : "");
         cell.title = cell.textContent;
         if (changed) cell.className = "changed";
+      }
+      if (printed) {
+        const cell = line.insertCell();
+        cell.className = "output";
+        cell.textContent = row.output;
+        cell.title = row.output;
       }
     }
     return table;

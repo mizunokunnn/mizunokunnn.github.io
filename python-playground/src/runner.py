@@ -31,6 +31,8 @@ class _Stream:
             raise TypeError(f"write() argument must be str, not {type(text).__name__}")
         if text:
             host.write(text, self._err)
+            if _tracer and not self._err:
+                _tracer.printed(text)
         return len(text)
 
     def writelines(self, lines):
@@ -59,6 +61,7 @@ class _Stdin:
 
 
 _inputs = []
+_tracer = None
 
 
 def _input(prompt="", /):
@@ -109,6 +112,8 @@ def _describe(exc):
 
 def run(code, inputs, seed):
     """エラーの内容（JSON）を返す。正常なら "null"、入力待ちなら "input"。"""
+    global _tracer
+    _tracer = None
     _inputs[:] = json.loads(inputs)
     sys.stdout, sys.stderr = _Stream(False), _Stream(True)
     sys.stdin = _Stdin()
@@ -125,7 +130,8 @@ def run(code, inputs, seed):
     try:
         tree = ast.parse(code, FILE)
         program = compile(tree, FILE, "exec")
-        sys.settrace(Tracer(FILE, tree))
+        _tracer = Tracer(FILE, tree)
+        sys.settrace(_tracer)
         try:
             exec(program, main.__dict__)
         finally:
