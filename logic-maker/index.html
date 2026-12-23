@@ -51,6 +51,7 @@ h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
 #side{grid-area:side;border-left:1px solid var(--line);overflow:auto;padding:14px 16px 28px;background:#f5f7f4}
 #side h2{font-size:17px;margin:22px 0 8px;line-height:1.3}
 #side h2:first-child,#task>h2:first-child{margin-top:0}
+#side #expr h2{margin-top:22px}
 #side p{margin:0 0 10px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 8px}
 #side .head h2{margin:0}
@@ -73,7 +74,10 @@ td.bad{background:#fbdcd7!important}
 .res.good{background:var(--ok);border-color:var(--ok);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .list{display:grid;gap:4px;margin:0 0 6px;padding:0;list-style:none}
-.list button{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;display:flex;justify-content:space-between;gap:8px}
+.list button{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;display:flex;align-items:center;gap:12px}
+.list .scene{width:80px;flex:none;border-radius:5px}.list .done{margin-left:auto}
+.scene{display:block;width:100%;border-radius:10px;font-family:var(--font)}
+#task .main{flex:1 1 130px}
 .list button:hover{border-color:var(--ink)}
 .done{color:var(--ok);font-weight:700;white-space:nowrap}
 details{margin:12px 0}summary{cursor:pointer;min-height:32px}
@@ -112,6 +116,8 @@ dialog h2{margin:0 0 12px;font-size:22px}dialog li{margin-bottom:8px}dialog ul{p
 .knob{fill:#fff;stroke:#16201c;stroke-width:3}
 .bulb{fill:#eef1ee;stroke:#16201c;stroke-width:3}
 .bulb.on{fill:#ffd21f}
+.base{fill:#aab6bd;stroke:#16201c;stroke-width:3;stroke-linejoin:round}
+.cap{font:700 14px "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",sans-serif;text-anchor:middle;fill:#16201c;stroke:#fff;stroke-width:4;paint-order:stroke}
 .ray{stroke:#e0a800;stroke-width:4;stroke-linecap:round}
 </style>
 <style>
@@ -188,26 +194,105 @@ const outPos=n=>({x:n.x+60,y:n.y});
 const shape=t=>{const g=G[t];return `<path class="body" d="${g.d}"/>`+(g.x?'<path class="lead" d="M-43,-30Q-27,0 -43,30"/>':'')+(g.b?`<circle class="body" cx="${g.b}" cy="0" r="6"/>`:'')};
 
 /* ---------- お題 ---------- */
-const BASIC=['AND','OR','NOT'];
+const BASIC=['AND','OR','NOT'],MORE=['AND','OR','NOT','XOR'];
 const T=[
- {id:'wire',g:'基本',t:'ランプをつける',q:'スイッチAを1にするとランプXがつき、0にすると消える。',i:'A',o:{X:a=>a},p:BASIC,h:'論理回路は使いません。Aの右の丸とXの左の丸をつなぎます。'},
- {id:'not',g:'基本',t:'暗くなったら点灯',q:'街灯を作る。明るさセンサーAは、明るいと1、暗いと0になる。暗いときだけ街灯Xをつける。',i:'A',o:{X:a=>1-a},p:BASIC,h:'0と1をひっくり返す回路を使います。'},
- {id:'and',g:'基本',t:'電子レンジ',q:'「ドアが閉まっている（A）」と「スタートを押した（B）」の両方が1のときだけ動く（X）。',i:'AB',o:{X:(a,b)=>a&b},p:BASIC,h:'両方が1のときだけ1になる回路を使います。'},
- {id:'or',g:'基本',t:'バスの降車ボタン',q:'ボタンAとBのどちらか1つでも押されたら、「とまります」のランプXをつける。',i:'AB',o:{X:(a,b)=>a|b},p:BASIC,h:'少なくとも片方が1なら1になる回路を使います。'},
- {id:'nand',g:'組み合わせ',t:'両方そろったら消える',q:'AとBの両方が1のときだけXが消える。それ以外はつく。',i:'AB',o:{X:(a,b)=>1-(a&b)},p:BASIC,h:'電子レンジの回路の結果を、最後にひっくり返します。'},
- {id:'ab',g:'組み合わせ',t:'留守番の防犯ライト',q:'「人を感知した（A）」が1で、「家の人がいる（B）」が0のときだけライトXをつける。',i:'AB',o:{X:(a,b)=>a&(1-b)},p:BASIC,h:'Bだけを先にひっくり返してから、Aと合わせます。'},
- {id:'and3',g:'組み合わせ',t:'3人の合意',q:'A、B、Cの3人全員が1のときだけXをつける。',i:'ABC',o:{X:(a,b,c)=>a&b&c},p:BASIC,h:'AとBの結果を、もう1つの回路でCと合わせます。'},
- {id:'xor',g:'組み合わせ',t:'階段の照明',q:'1階のスイッチAと2階のスイッチBの、片方だけが1のとき照明Xがつく。AND・OR・NOTだけで作る。',i:'AB',o:{X:(a,b)=>a^b},p:BASIC,h:'「どちらかが1」と「両方が1、ではない」の2つを同時に満たすときです。'},
- {id:'maj',g:'組み合わせ',t:'多数決',q:'A、B、Cのうち2人以上が1なら、可決ランプXをつける。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1)},p:BASIC,h:'AとB、BとC、AとCの組を考えます。どれか1組でも両方1なら可決です。'},
- {id:'half',g:'挑戦',t:'半加算器',q:'1けたの2進数AとBを足す。Cにけた上がり、Sに和の1けた目を出す。',i:'AB',o:{C:(a,b)=>a&b,S:(a,b)=>a^b},p:['AND','OR','NOT','XOR'],h:'真理値表のCの列とSの列を、1列ずつ別々に見ます。'},
- {id:'n1',g:'挑戦',t:'NANDだけでNOT',q:'NANDだけを使って、Aの反対をXに出す。',i:'A',o:{X:a=>1-a},p:['NAND'],h:'NANDの2つの入力に、同じものをつなぐとどうなるでしょう。'},
- {id:'n2',g:'挑戦',t:'NANDだけでOR',q:'NANDだけを使って、A OR B をXに出す。',i:'AB',o:{X:(a,b)=>a|b},p:['NAND'],h:'AとBをそれぞれひっくり返してから、もう1つのNANDに入れます。'},
- {id:'full',g:'挑戦',t:'全加算器',q:'AとBに、下のけたからのけた上がりDも加えて足す。Cにけた上がり、Sに和の1けた目を出す。',i:'ABD',o:{C:(a,b,d)=>+(a+b+d>1),S:(a,b,d)=>a^b^d},p:['AND','OR','NOT','XOR'],h:'半加算器を2つ並べます。けた上がりは、どちらかの半加算器で起きれば1です。'},
+ {id:'wire',g:'基本',t:'部屋のランプ',q:'スイッチAを1にするとランプXがつき、0にすると消える。',i:'A',o:{X:a=>a},n:{A:'スイッチ',X:'ランプ'},p:BASIC,h:'論理回路は使いません。Aの右の丸とXの左の丸をつなぎます。'},
+ {id:'not',g:'基本',t:'暗くなったら点灯',q:'街灯を作る。明るさセンサーAは、明るいと1、暗いと0になる。暗いときだけ街灯Xをつける。',i:'A',o:{X:a=>1-a},n:{A:'明るい',X:'街灯'},p:BASIC,h:'0と1をひっくり返す回路を使います。'},
+ {id:'and',g:'基本',t:'電子レンジ',q:'「ドアが閉まっている（A）」と「スタートを押した（B）」の両方が1のときだけ動く（X）。',i:'AB',o:{X:(a,b)=>a&b},n:{A:'ドア閉',B:'スタート',X:'あたため'},p:BASIC,h:'両方が1のときだけ1になる回路を使います。'},
+ {id:'or',g:'基本',t:'バスの降車ボタン',q:'ボタンAとBのどちらか1つでも押されたら、「とまります」のランプXをつける。',i:'AB',o:{X:(a,b)=>a|b},n:{A:'ボタン',B:'ボタン',X:'とまります'},p:BASIC,h:'少なくとも片方が1なら1になる回路を使います。'},
+ {id:'nand',g:'組み合わせ',t:'冷蔵庫の中のライト',q:'左のドアが閉まるとAが1、右のドアが閉まるとBが1になる。両方のドアが閉まったときだけ、中のライトXが消える。',i:'AB',o:{X:(a,b)=>1-(a&b)},n:{A:'左ドア閉',B:'右ドア閉',X:'ライト'},p:BASIC,h:'電子レンジの回路の結果を、最後にひっくり返します。'},
+ {id:'ab',g:'組み合わせ',t:'留守番の防犯ライト',q:'「外に人が来た（A）」が1で、「家の人がいる（B）」が0のときだけライトXをつける。',i:'AB',o:{X:(a,b)=>a&(1-b)},n:{A:'人が来た',B:'家にいる',X:'ライト'},p:BASIC,h:'Bだけを先にひっくり返してから、Aと合わせます。'},
+ {id:'and3',g:'組み合わせ',t:'ジェットコースター',q:'安全バーが下りると1になる。A、B、Cの3席すべてのバーが下りたときだけ出発する（X）。',i:'ABC',o:{X:(a,b,c)=>a&b&c},n:{A:'1席目',B:'2席目',C:'3席目',X:'出発'},p:BASIC,h:'AとBの結果を、もう1つの回路でCと合わせます。'},
+ {id:'xor',g:'組み合わせ',t:'階段の照明',q:'1階のスイッチAと2階のスイッチBの、片方だけが1のとき照明Xがつく。',i:'AB',o:{X:(a,b)=>a^b},n:{A:'1階',B:'2階',X:'照明'},p:BASIC,h:'「どちらかが1」と「両方が1、ではない」の2つを同時に満たすときです。'},
+ {id:'maj',g:'組み合わせ',t:'多数決',q:'賛成なら手を挙げて1にする。A、B、Cのうち2人以上が賛成なら、可決ランプXをつける。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1)},n:{A:'賛成',B:'賛成',C:'賛成',X:'可決'},p:BASIC,h:'AとB、BとC、AとCの組を考えます。どれか1組でも両方1なら可決です。'},
+ {id:'janken',g:'挑戦',t:'グーとパーの勝負',q:'AさんとBさんが、グー（0）かパー（1）を出す。Aの勝ちならX、Bの勝ちならY、あいこならZをつける。',i:'AB',o:{X:(a,b)=>a&(1-b),Y:(a,b)=>b&(1-a),Z:(a,b)=>1-(a^b)},n:{A:'Aの手',B:'Bの手',X:'Aの勝ち',Y:'Bの勝ち',Z:'あいこ'},p:MORE,h:'Aが勝つのは、Aがパーで、Bがグーのときだけです。あいこは、どちらの勝ちでもないときです。'},
+ {id:'vend',g:'挑戦',t:'自動販売機',q:'お金が足りていて（A）、ボタンを押したとき（B）、売り切れ（C）でなければ商品を出す（X）。売り切れならお金を返す（Y）。',i:'ABC',o:{X:(a,b,c)=>a&b&(1-c),Y:(a,b,c)=>a&b&c},n:{A:'お金',B:'ボタン',C:'売り切れ',X:'商品',Y:'返金'},p:MORE,h:'XもYも「AとBの両方が1」が必要です。その結果を2つに分けて使います。'},
+ {id:'code',g:'挑戦',t:'金庫の暗証番号',q:'A、B、C、Dを順に「1・0・1・1」にしたときだけ、金庫が開く（X）。',i:'ABCD',o:{X:(a,b,c,d)=>a&(1-b)&c&d},n:{A:'1けた目',B:'2けた目',C:'3けた目',D:'4けた目',X:'開く'},p:MORE,h:'0であってほしい所だけ、先にひっくり返します。あとは全部が1かどうかを調べます。'},
+ {id:'park',g:'挑戦',t:'駐車場の台数表示',q:'車が止まるとA、B、Cが1になる。止まっている台数を2進数で表す。Xが2の位、Yが1の位。',i:'ABC',o:{X:(a,b,c)=>+(a+b+c>1),Y:(a,b,c)=>a^b^c},n:{A:'1番',B:'2番',C:'3番',X:'2の位',Y:'1の位'},p:MORE,h:'Xが1になるのは2台以上のときで、多数決と同じです。Yは台数が奇数のときに1になります。XORを2つ使ってみましょう。'},
+ {id:'dice',g:'挑戦',t:'電子サイコロ',q:'出したい目を2進数で入力する（Aが4、Bが2、Cが1）。Wは中央の1つ、Xは左上と右下、Yは右上と左下、Zは左右の中段の点をつける。',i:'ABC',o:{W:(a,b,c)=>c,X:(a,b)=>a|b,Y:a=>a,Z:(a,b)=>a&b},n:{A:'4',B:'2',C:'1',W:'中央',X:'左上右下',Y:'右上左下',Z:'中段'},p:MORE,h:'中央の点がつくのは、目が奇数のときです。Xは2以上、Yは4以上、Zは6以上でつきます。入力の7は、点を7つともつけます。'},
 ];
+/* ---------- お題のイラスト（回路の今の値で絵が変わる） ---------- */
+const R=(x,y,w,h,f,r=0,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}/>`;
+const K=(x,y,r,f,e='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const P=(d,f,s='none',w=0,e='')=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const X=(x,y,s,t,f='#16201c',a='middle')=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="700" fill="${f}" text-anchor="${a}">${t}</text>`;
+const glow=(x,y,r)=>K(x,y,r,'#ffd21f','opacity=".18"')+K(x,y,r*.66,'#ffd21f','opacity=".25"')+K(x,y,r*.38,'#fff3b0','opacity=".6"');
+const stars=[[24,22],[70,40],[112,16],[164,34],[206,14],[250,44],[296,20],[140,56]].map(([x,y])=>K(x,y,1.6,'#fff')).join('');
+const guy=(x,y,c,up,hair='#3b2a20')=>(up?P(`M${x+13},${y+34}L${x+24},${y-14}`,'none',c,9)+K(x+25,y-20,6,'#f3c9a4'):P(`M${x+14},${y+34}L${x+20},${y+58}`,'none',c,9))
+ +P(`M${x-14},${y+34}L${x-20},${y+58}`,'none',c,9)+R(x-17,y+22,34,48,c,12)+K(x,y,16,'#f3c9a4')+P(`M${x-16},${y}A16,16 0 0 1 ${x+16},${y}Q${x+4},${y-9} ${x-16},${y}Z`,hair)+K(x-5,y+4,1.8,'#16201c')+K(x+5,y+4,1.8,'#16201c')+P(`M${x-4},${y+9}Q${x},${y+12} ${x+4},${y+9}`,'none','#16201c',1.6);
+const wallSw=(x,y,v,l,f)=>R(x-13,y-20,26,40,'#fff',4,'stroke="#8a958f" stroke-width="2"')+R(x-7,y-13+(v?0:12),14,14,v?'#e04a00':'#6d7a74',2)+X(x,y+34,13,l,f);
+const fist=(x,y)=>R(x-24,y-18,48,40,'#f3c9a4',14)+[-14,-2,10].map(d=>P(`M${x+d+2},${y-16}V${y+2}`,'none','#b97f55',2.4)).join('')+R(x-26,y+2,34,14,'#f3c9a4',7,'stroke="#b97f55" stroke-width="2.4"')+R(x-13,y+22,26,24,'#f3c9a4');
+const palm=(x,y)=>[[-17,-32],[-6,-40],[5,-38],[16,-29]].map(([a,b])=>R(x+a-5,y+b,10.5,44,'#f3c9a4',5)).join('')+P(`M${x-18},${y+12}L${x-31},${y-6}`,'none','#f3c9a4',11)+R(x-22,y-4,43,32,'#f3c9a4',12)+P(`M${x-10},${y+12}Q${x},${y+4} ${x+12},${y+10}`,'none','#b97f55',2)+R(x-13,y+22,26,24,'#f3c9a4');
+const badge=(x,y,w,t,on)=>R(x-w/2,y-15,w,30,on?'#e04a00':'#dfe5e1',15)+X(x,y+6,15,t,on?'#fff':'#7d8a84');
+const car=(x,y,c)=>R(x-22,y-40,44,78,c,13)+R(x-17,y-22,34,17,'#cfe8f5',5)+R(x-17,y+16,34,11,'#cfe8f5',4)+R(x-19,y-39,9,5,'#fff6c9',2)+R(x+10,y-39,9,5,'#fff6c9',2);
+const pip=(x,y,on)=>K(x,y,13,on?'#e04a00':'#eef1ee',on?'':'stroke="#cfd6d1" stroke-width="2"');
+const S={
+ wire:v=>R(0,0,320,180,v.X?'#ffe9b0':'#66707f')+(v.X?glow(196,66,105):'')+R(0,138,320,42,v.X?'#a86f42':'#4e3d35')
+  +R(136,112,150,10,v.X?'#7c4a28':'#39291f',3)+R(148,122,9,58,v.X?'#7c4a28':'#39291f')+R(265,122,9,58,v.X?'#7c4a28':'#39291f')
+  +R(192,72,8,36,'#2b3a4d')+R(176,104,40,8,'#2b3a4d',4)+P('M176,32H216L234,78H158Z',v.X?'#ffd21f':'#a9b0b8','#16201c',3)
+  +R(238,100,34,6,'#b3402e',1)+R(241,94,30,6,'#2d6a8a',1)+wallSw(58,72,v.A,'A',v.X?'#16201c':'#fff'),
+ not:v=>(v.A?R(0,0,320,180,'#aadcf5')+K(56,42,22,'#ff9d2e')+P('M118,40a14,14 0 0 1 27,-5a11,11 0 0 1 17,16H114a9,9 0 0 1 4,-11Z','#fff'):R(0,0,320,180,'#18264a')+stars+P('M66,22A22,22 0 1 0 82,58A18,18 0 0 1 66,22Z','#f6eec2'))
+  +R(18,86,66,66,v.A?'#d9896a':'#3b3f5e')+P('M10,88L51,58L92,88Z',v.A?'#8f3f2c':'#262a45')+R(40,104,22,22,v.A?'#fff3d6':'#59608a')
+  +R(0,150,320,30,v.A?'#8d9994':'#2c3448')
+  +(v.X?P('M206,52L142,154H284L228,52Z','#ffd21f','none',0,'opacity=".42"')+glow(217,50,34):'')
+  +R(270,40,8,112,v.A?'#33413c':'#7c8a94')+P('M274,44Q272,30 252,30H222','none',v.A?'#33413c':'#7c8a94',7)+P('M200,40Q217,24 234,40V46H200Z',v.A?'#33413c':'#7c8a94')+R(205,46,24,8,v.X?'#fff3b0':'#9aa5a0',3),
+ and:v=>R(0,0,320,180,'#e6efe9')+R(0,148,320,32,'#b98a5e')+R(50,34,220,116,'#3a4650',10)
+  +R(64,48,138,88,v.X?'#ffcf5a':'#1b2329',6)+(v.X?glow(133,80,48):'')
+  +P('M96,118H170','none',v.X?'#8a959c':'#4a565e',5)+P('M106,96H160Q158,116 133,116Q108,116 106,96Z','#fff')+P('M106,96Q133,80 160,96Z','#e8a23a')
+  +(v.X?P('M120,74q-6,-8 0,-14M136,72q-6,-8 0,-14M152,74q-6,-8 0,-14','none','#fff',3):'')
+  +(v.A?R(64,48,138,88,'#fff',6,'opacity=".13"')+R(60,44,146,96,'none',8,'stroke="#aab6bd" stroke-width="5"')+R(194,70,6,44,'#dfe6ea',3):P('M62,46L22,30V160L62,140Z','#aab6bd','#26313a',3)+P('M54,58L30,48V144L54,130Z','#5c6b75'))
+  +R(216,50,42,20,'#0f1a14',3)+X(237,66,14,v.X?'2:00':'0:00',v.X?'#7dffa8':'#4d6b58')
+  +K(237,108,16,v.B?'#e04a00':'#dfe6ea','stroke="#16201c" stroke-width="3"')+P('M232,100L245,108L232,116Z',v.B?'#fff':'#3a4650')+X(237,142,11,'スタート','#fff'),
+ or:v=>R(0,0,320,180,'#f2e6cd')+R(0,64,320,64,'#a6d8ee')+P('M0,112Q60,84 120,108T240,104T320,100V128H0Z','#7cb87a')+R(0,60,320,6,'#8a958f')+R(0,126,320,6,'#8a958f')
+  +R(82,10,156,40,'#1c2320',6)+X(160,38,22,'とまります',v.X?'#ff6a3d':'#48534e')+(v.X?R(82,10,156,40,'none',6,'stroke="#ff6a3d" stroke-width="3"'):'')
+  +[['A',74],['B',246]].map(([k,x])=>R(x-6,50,12,130,'#e7b93c')+R(x-24,74,48,54,'#fff',8,'stroke="#8a958f" stroke-width="2"')+K(x,96,15,v[k]?'#e8251a':'#7d2a24')+(v[k]?K(x,96,7,'#ffb3a6'):'')+X(x,124,12,k)).join('')
+  +P('M112,180V152Q112,140 124,140H196Q208,140 208,152V180Z','#3d6fa5')+R(124,132,72,14,'#5b8cc0',7),
+ nand:v=>R(0,0,320,180,'#f0e9dc')+R(0,156,320,24,'#c9a27a')+R(90,12,140,152,'#aab6bd',8)+R(98,20,124,136,v.X?'#fff4c2':'#4d5963',4)+(v.X?glow(160,40,56):'')
+  +R(98,64,124,4,'#8a98a2')+R(98,110,124,4,'#8a98a2')+R(110,38,14,26,'#fff',3)+R(110,38,14,7,'#2d7dd2',2)+K(144,55,9,'#d93a2b')+K(163,55,9,'#d93a2b')+R(186,42,24,22,'#e8a23a',3)+R(112,86,30,24,'#4f9a4b',10)+R(180,82,12,28,'#7a4a2a',4)+R(198,82,12,28,'#7a4a2a',4)+R(116,132,46,24,'#e5745b',4)+K(196,144,12,'#f2c12e')
+  +(v.A?R(91,13,69,150,'#dfe8ec',7,'stroke="#8a98a2" stroke-width="2"')+R(147,60,6,54,'#8a98a2',3)+X(118,94,20,'A','#55625c'):P('M91,14L50,28V178L91,162Z','#dfe8ec','#8a98a2',2)+X(70,106,20,'A','#55625c'))
+  +(v.B?R(160,13,69,150,'#dfe8ec',7,'stroke="#8a98a2" stroke-width="2"')+R(167,60,6,54,'#8a98a2',3)+X(202,94,20,'B','#55625c'):P('M229,14L270,28V178L229,162Z','#dfe8ec','#8a98a2',2)+X(250,106,20,'B','#55625c'))
+  +(v.A&&v.B&&v.X?P('M160,16V160','none','#ffd21f',5):''),
+ ab:v=>R(0,0,320,180,'#18264a')+stars+R(0,150,320,30,'#2c3f38')+P('M10,74L88,24L166,74Z','#3a2f45')+R(24,72,128,82,'#6c5f78')
+  +R(40,90,42,36,v.B?'#ffd97a':'#2b2f4a',2)+(v.B?K(61,108,8,'#7a4a2a')+R(50,115,22,11,'#7a4a2a',5):'')+P('M61,90V126M40,108H82','none','#4a4055',3)+R(108,96,30,58,'#3a2f45',2)+K(132,126,2.5,'#e7b93c')
+  +(v.X?P('M160,72L176,152H316L172,66Z','#ffd21f','none',0,'opacity=".45"')+glow(164,70,26):'')+R(150,62,20,14,'#dfe5e1',3)+K(168,70,5,v.X?'#fff3b0':'#6d7a74')
+  +(v.A?guy(244,88,v.X?'#c2452d':'#4c4560',v.X,v.X?'#3b2a20':'#241d2c')+R(230,156,10,8,'#16201c',3)+R(248,156,10,8,'#16201c',3):''),
+ and3:v=>R(0,0,320,180,'#aadcf5')+P('M0,132Q50,40 104,96T214,60T320,96','none','#e5745b',6)+P('M40,86V180M104,96V180M168,84V180M232,62V180M292,78V180','none','#f0a48f',4)
+  +R(0,150,320,30,'#7cb87a')+P('M0,150H320','none','#55625c',5)
+  +`<g transform="translate(${v.X?26:0},0)">`+(v.X?P('M10,104H34M2,120H30M12,136H34','none','#fff',4):'')
+  +['A','B','C'].map((k,i)=>{const x=80+i*66;return K(x,82,13,'#f3c9a4')+P(`M${x-13},82A13,13 0 0 1 ${x+13},82Z`,['#3b2a20','#8a5a2b','#1f1f2b'][i])+K(x-4,86,1.6,'#16201c')+K(x+5,86,1.6,'#16201c')+R(x-14,95,28,24,['#2d7dd2','#4f9a4b','#8a4fa8'][i],8)
+   +(v[k]?P(`M${x-22},100Q${x},92 ${x+20},106`,'none','#ffd21f',7):P(`M${x-24},112L${x-28},66`,'none','#ffd21f',7))+P(`M${x-32},108H${x+28}Q${x+30},142 ${x+18},142H${x-26}Q${x-32},142 ${x-32},108Z`,'#c2262e')+X(x-2,132,17,k,'#fff')+K(x-16,144,7,'#26313a')+K(x+12,144,7,'#26313a')}).join('')+'</g>'
+  +R(262,10,48,30,'#1c2320',5)+X(286,31,15,v.X?'出発':'待機',v.X?'#7dffa8':'#ff9d2e'),
+ xor:v=>R(0,0,320,180,v.X?'#fbeec4':'#5b6575')+(v.X?glow(160,42,100):'')+P('M160,0V26','none','#26313a',4)+P('M142,42Q142,24 160,24Q178,24 178,42Z','#26313a')+K(160,44,10,v.X?'#ffd21f':'#a9b0b8')
+  +P('M70,180V160H104V138H138V116H172V94H206V72H320V180Z',v.X?'#b77b4a':'#4b3f3c','#26313a',2)+R(0,160,72,20,v.X?'#b77b4a':'#4b3f3c')
+  +wallSw(34,98,v.A,'A',v.X?'#16201c':'#fff')+wallSw(286,24,v.B,'B',v.X?'#16201c':'#fff')+X(34,72,12,'1階',v.X?'#16201c':'#fff')+X(258,30,12,'2階',v.X?'#16201c':'#fff'),
+ maj:v=>R(0,0,320,180,'#e3ece6')+R(100,8,120,38,v.X?'#e04a00':'#cfd6d1',6)+X(160,35,24,'可決',v.X?'#fff':'#8a958f')+(v.X?P('M88,16L74,8M86,28H70M88,40L74,48M232,16L246,8M234,28H250M232,40L246,48','none','#e04a00',4):'')
+  +['A','B','C'].map((k,i)=>guy(60+i*98,86,['#2d7dd2','#4f9a4b','#8a4fa8'][i],v[k],['#3b2a20','#8a5a2b','#1f1f2b'][i])).join('')+R(0,144,320,36,'#a86f42')+['A','B','C'].map((k,i)=>R(42+i*98,150,36,22,'#fff',3)+X(60+i*98,167,16,k)).join(''),
+ janken:v=>R(0,0,320,180,'#ffe3d1')+P('M160,0L320,0V180H160Z','#cfe5f5')+(v.A?palm(80,84):fist(80,78))+(v.B?palm(240,84):fist(240,78))
+  +R(56,122,48,10,'#2d7dd2',3)+R(216,122,48,10,'#4f9a4b',3)+X(20,28,20,'A')+X(300,28,20,'B')+X(80,28,14,v.A?'パー':'グー')+X(240,28,14,v.B?'パー':'グー')+X(160,82,17,'VS','#a51d1d')
+  +badge(62,156,92,'Aの勝ち',v.X)+badge(160,156,76,'あいこ',v.Z)+badge(258,156,92,'Bの勝ち',v.Y),
+ vend:v=>R(0,0,320,180,'#cfe5f5')+R(0,160,320,20,'#8d9994')+R(66,6,188,162,'#c2262e',8)+R(78,16,112,92,'#f5fafc',4)
+  +[0,1,2,3].map(i=>[0,1].map(j=>R(86+i*26,22+j*46,16,30,['#2d7dd2','#e8a23a','#4f9a4b','#8a4fa8'][(i+j)%4],4)+R(86+i*26,30+j*46,16,8,'#fff')).join('')).join('')+R(78,54,112,3,'#aab6bd')+R(78,100,112,3,'#aab6bd')
+  +R(198,16,46,26,'#1c2320',4)+X(221,35,15,v.A?'150円':'0円',v.A?'#7dffa8':'#4d6b58')
+  +R(198,48,46,22,v.C?'#e8251a':'#7d2a24',4)+X(221,64,14,'売切',v.C?'#fff':'#a8645d')
+  +K(221,90,13,v.B?'#ffd21f':'#dfe5e1','stroke="#16201c" stroke-width="3"')+X(221,95,13,'B')
+  +R(78,118,112,38,'#26313a',5)+(v.X?R(108,128,46,19,'#2d7dd2',5)+R(122,128,12,19,'#fff'):'')
+  +R(202,122,38,30,'#26313a',5)+(v.Y?K(213,141,8,'#e7b93c','stroke="#8a6a12" stroke-width="2"')+K(228,141,8,'#e7b93c','stroke="#8a6a12" stroke-width="2"'):'')
+  +X(290,100,13,v.B?'押した':'')+(v.B?P('M268,95H242','none','#16201c',4)+P('M250,88L242,95L250,102','none','#16201c',4):''),
+ code:v=>R(0,0,320,180,'#e0d6c4')+R(0,158,320,22,'#8a6a4c')+R(92,14,190,148,'#5c6b75',8)+R(106,28,120,120,v.X?'#2b2320':'#7f8f99',5)
+  +(v.X?glow(166,104,46)+P('M128,142V112H204V142Z','#a8642b','#5e3513',3)+P('M128,112Q130,88 166,88Q202,88 204,112Z','#c57a36','#5e3513',3)+K(150,108,8,'#ffd21f')+K(166,105,8,'#ffd21f')+K(182,108,8,'#ffd21f')+R(160,114,12,14,'#e7b93c',2)+P('M106,28L48,12V172L106,148Z','#7f8f99','#3a4650',3)+K(66,92,9,'#dfe6ea')
+   :R(110,32,112,112,'none',4,'stroke="#3a4650" stroke-width="2"')+K(166,88,28,'#aab6bd','stroke="#3a4650" stroke-width="3"')+P('M166,66V110M144,88H188','none','#3a4650',5)+K(166,88,8,'#3a4650'))
+  +['A','B','C','D'].map((k,i)=>R(238,30+i*30,32,24,v[k]?'#e04a00':'#26313a',4)+X(254,48+i*30,17,v[k],v[k]?'#fff':'#aab6bd')+X(296,48+i*30,16,k)).join(''),
+ park:v=>R(0,0,320,180,'#68747c')+R(0,0,320,58,'#aadcf5')+R(12,8,72,42,'#1f5fae',6)+X(48,40,30,'P','#fff')+R(100,8,208,42,'#1c2320',6)+X(170,36,17,'駐車中','#ff9d2e')+X(256,41,30,v.X*2+v.Y,'#ffd21f')+X(286,37,17,'台','#ff9d2e')
+  +P('M22,64V176M114,64V176M206,64V176M298,64V176','none','#fff',4)+['A','B','C'].map((k,i)=>{const x=68+i*92;return(v[k]?car(x,116,['#c2262e','#f5f5f0','#2d7dd2'][i]):X(x,128,15,'空き','#cfd6d1'))+X(x-34,82,17,k,'#ffd21f')}).join(''),
+ dice:v=>R(0,0,320,180,'#0e4a3b')+R(146,14,152,152,'#fff',24,'stroke="#16201c" stroke-width="3"')
+  +pip(182,50,v.X)+pip(262,130,v.X)+pip(262,50,v.Y)+pip(182,130,v.Y)+pip(182,90,v.Z)+pip(262,90,v.Z)+pip(222,90,v.W)
+  +X(72,34,14,'出したい目','#f3f7ee')+X(72,92,52,v.A*4+v.B*2+v.C,'#ffd21f')+['A','B','C'].map((k,i)=>R(18+i*38,112,32,30,v[k]?'#e04a00':'#0a3a2e',5)+X(34+i*38,134,19,v[k],'#fff')+X(34+i*38,160,13,k+'('+[4,2,1][i]+')','#f3f7ee')).join(''),
+};
+const scene=(k,v,l)=>`<svg class="scene" viewBox="0 0 320 180" ${l?`role="img" aria-label="${esc(l)}"`:'aria-hidden="true"'}>${S[k.id](v)}</svg>`;
 const taskCircuit=k=>{
  const nodes=[],wires=[],I=[...k.i],O=Object.keys(k.o);let id=1;
  I.forEach((c,i)=>nodes.push({id:id++,t:'IN',x:0,y:(i-(I.length-1)/2)*120,name:c,v:0,fix:1}));
- O.forEach((c,i)=>nodes.push({id:id++,t:'OUT',x:560,y:(i-(O.length-1)/2)*140,name:c,fix:1}));
+ O.forEach((c,i)=>nodes.push({id:id++,t:'OUT',x:560,y:(i-(O.length-1)/2)*(O.length>2?130:140),name:c,fix:1}));
  return {nodes,wires,next:id};
 };
 const sample=()=>({nodes:[{id:1,t:'IN',x:0,y:-60,name:'A',v:1},{id:2,t:'IN',x:0,y:60,name:'B',v:0},{id:3,t:'AND',x:200,y:0},{id:4,t:'OUT',x:380,y:0,name:'X'}],
@@ -314,13 +399,14 @@ function drawNode(n,val,live){
  }else if(n.t==='OUT'){
   s='<path class="lead" d="M-50,0H-22"/>';
   if(v)for(let a=-135;a<=135;a+=45){const r=a*Math.PI/180;s+=`<path class="ray" d="M${28*Math.cos(r)},${28*Math.sin(r)}L${36*Math.cos(r)},${36*Math.sin(r)}"/>`}
-  s+=`<circle class="bulb${on}" r="22"/><text class="nm" y="7">${v}</text><text class="nm" y="-42">${esc(n.name)}</text>`;
+  s+=`<path class="base" d="M-9,20H9V32Q9,36 5,36H-5Q-9,36 -9,32Z"/><path class="lead" d="M-9,27H9"/><circle class="bulb${on}" r="22"/><text class="nm" y="7">${v}</text><text class="nm" y="-42">${esc(n.name)}</text>`;
  }else{
   const g=G[n.t];
   for(let i=0;i<k;i++){const y=k===2?(i?20:-20):0;s+=`<path class="lead" d="M-60,${y}H${g.lx}"/>`}
   s+=`<path class="lead" d="M${g.rx},0H60"/>`+shape(n.t);
   if($('showName').checked)s+=`<text class="gn" x="${g.tx}" y="${g.ts?4:5}"${g.ts?` style="font-size:${g.ts}px"`:''}>${n.t}</text>`;
  }
+ if(mode==='task'&&task&&n.fix)s+=`<text class="cap" x="${n.t==='IN'?-6:0}" y="${n.t==='IN'?44:54}">${task.n[n.name]}</text>`;
  if($('showVal').checked&&n.t!=='OUT'&&n.t!=='IN')s+=`<text class="val${on}" x="62" y="-13">${v}</text>`;
  for(let i=0;i<k;i++){const p=inPos(n,i),w=C.wires.find(w=>w.b===n.id&&w.i===i);
   s+=`<circle class="port ${w?(val.get(w.a)?'on':'off'):''}" cx="${p.x-n.x}" cy="${p.y-n.y}" r="7"/>`}
@@ -384,7 +470,7 @@ function drawTray(){
  const list=mode==='free'?TYPES:task?task.p:[];
  if(trayShown===list.join())return;trayShown=list.join();
  $('tray').innerHTML=list.map(t=>{
-  const pic=t==='IN'?'<rect x="-34" y="-18" width="68" height="36" rx="18"/><circle cx="16" cy="0" r="17"/>':t==='OUT'?'<circle r="17"/><path d="M0,-32V-25M27,-18L21,-14M-27,-18L-21,-14M32,8L25,6M-32,8L-25,6"/>'
+  const pic=t==='IN'?'<rect x="-34" y="-18" width="68" height="36" rx="18"/><circle cx="16" cy="0" r="17"/>':t==='OUT'?'<circle cy="-4" r="15"/><path d="M-6,11V20Q-6,24 0,24Q6,24 6,20V11M-6,17H6M0,-33V-27M26,-20L21,-16M-26,-20L-21,-16M30,2L24,0M-30,2L-24,0"/>'
    :[...Array(G[t].n)].map((_,i)=>`<path d="M-60,${G[t].n>1?(i?20:-20):0}H${G[t].lx}"/>`).join('')+`<path d="M${G[t].rx},0H60"/>`+shape(t);
   return `<button data-t="${t}" aria-label="${JP[t]||t}を置く"><svg viewBox="-64 -34 128 68" aria-hidden="true">${pic}</svg>${JP[t]||t}</button>`}).join('');
 }
@@ -393,17 +479,19 @@ function drawSide(){
  if(mode==='task'){
   if(!task){
    const n=T.filter(k=>done[k.id]).length;let g='',s=`<h2>お題</h2><p class="sub">${T.length}問中${n}問クリア</p>`;
-   T.forEach((k,j)=>{if(k.g!==g){if(g)s+='</ul>';g=k.g;s+=`<h2>${g}</h2><ul class="list">`}s+=`<li><button data-k="${k.id}"><span>${j+1}. ${k.t}</span>${done[k.id]?'<span class="done">クリア</span>':''}</button></li>`});
+   T.forEach((k,j)=>{if(k.g!==g){if(g)s+='</ul>';g=k.g;s+=`<h2>${g}</h2><ul class="list">`}s+=`<li><button data-k="${k.id}">${scene(k,best(k))}<span>${j+1}. ${k.t}</span>${done[k.id]?'<span class="done">クリア</span>':''}</button></li>`});
    st.innerHTML=s+'</ul>';return;
   }
   const j=T.indexOf(task),ok=judged&&judged.every(r=>r.ok);
-  const I=[...task.i],O=Object.keys(task.o),R=goal(),cur=ins().map(n=>n.v).join('');
-  st.innerHTML=`<button class="small" id="back">お題の一覧</button><h2 style="margin-top:14px">${j+1}. ${task.t}</h2><p>${task.q}</p>
-  <h2>目標の真理値表</h2><div class="wrap"><table><thead><tr>${I.map(c=>`<th scope="col">${c}</th>`).join('')}${O.map((c,i)=>`<th scope="col"${i?'':' class="o"'}>${c}</th>`).join('')}${judged?'<th scope="col" class="o">判定</th>':''}</tr></thead><tbody>${R.map((r,k)=>
-   `<tr data-row="${r.i.join('')}"${r.i.join('')===cur?' class="now"':''}>${r.i.map(v=>`<td>${v}</td>`).join('')}${r.o.map((v,i)=>`<td class="${i?'':'o '}${v?'one':''}">${v}</td>`).join('')}${judged?`<td class="o${judged[k].ok?'':' bad'}">${judged[k].ok?'○':'×'}</td>`:''}</tr>`).join('')}</tbody></table></div>
-  ${judged?`<p class="res${ok?' good':''}" role="status">${ok?'正解！ すべての行が目標と同じです。':`${judged.filter(r=>!r.ok).length}行が目標とちがいます。×の行をタップすると、その入力で回路を確かめられます。`}</p>`:''}
+  const I=[...task.i],O=Object.keys(task.o),R=goal(),cur=ins().map(n=>n.v).join(''),val=solve();
+  const now=Object.fromEntries(C.nodes.filter(n=>n.fix).map(n=>[n.name,val.get(n.id)]));
+  const say=[...I,...O].map(c=>`${task.n[c]}（${c}）は${now[c]}`).join('、');
+  st.innerHTML=`<button class="small" id="back">お題の一覧</button><h2 style="margin:12px 0 8px">${j+1}. ${task.t}</h2>${scene(task,now,'いまの様子。'+say)}<p style="margin-top:10px">${task.q}</p>
   <div class="row"><button class="main" id="judge">判定する</button>${ok&&T[j+1]?'<button class="small" id="next">次のお題へ</button>':''}</div>
-  <details${open.has(task.id)?' open':''}><summary>ヒント</summary><p>${task.h}</p></details>`;
+  ${judged?`<p class="res${ok?' good':''}" role="status">${ok?'正解！ すべての行が目標と同じです。':`${judged.filter(r=>!r.ok).length}行が目標とちがいます。表の×の行をタップすると、その入力で確かめられます。`}</p>`:''}
+  <details${open.has(task.id)?' open':''}><summary>ヒント</summary><p>${task.h}</p></details>
+  <h2>目標の真理値表</h2><div class="wrap"><table><thead><tr>${I.map(c=>`<th scope="col">${c}</th>`).join('')}${O.map((c,i)=>`<th scope="col"${i?'':' class="o"'}>${c}</th>`).join('')}${judged?'<th scope="col" class="o">判定</th>':''}</tr></thead><tbody>${R.map((r,k)=>
+   `<tr data-row="${r.i.join('')}"${r.i.join('')===cur?' class="now"':''}>${r.i.map(v=>`<td>${v}</td>`).join('')}${r.o.map((v,i)=>`<td class="${i?'':'o '}${v?'one':''}">${v}</td>`).join('')}${judged?`<td class="o${judged[k].ok?'':' bad'}">${judged[k].ok?'○':'×'}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
   st.querySelector('details').ontoggle=e=>open[e.target.open?'add':'delete'](task.id);
   $('back').onclick=()=>{store();task=null;load()};
   $('judge').onclick=judge;if($('next'))$('next').onclick=()=>{store();task=T[j+1];load()};
@@ -423,6 +511,9 @@ function drawSide(){
 function drawExpr(){
  $('expr').innerHTML='<h2>論理式</h2><div class="exp">'+exprs().map(x=>`<div>${esc(x.o.name)} ＝ ${x.none?'<span class="sub">まだつながっていません</span>':x.long?'<span class="sub">式が長いため省略</span>':html(x.e)}</div>`).join('')+'</div>';
 }
+/* 一覧用に、出力がいちばん多くつく場面を選ぶ */
+const pack=(k,i,o)=>Object.fromEntries([...[...k.i].map((c,j)=>[c,i[j]]),...Object.keys(k.o).map((c,j)=>[c,o[j]])]);
+function best(k){const n=k.i.length;let b=null,m=-1;for(let q=0;q<2**n;q++){const i=[...k.i].map((_,j)=>q>>(n-1-j)&1),o=Object.values(k.o).map(f=>f(...i)),c=o.reduce((s,v)=>s+v,0);if(c>m){m=c;b=pack(k,i,o)}}return b}
 const goal=()=>{const I=[...task.i];return[...Array(2**I.length)].map((_,k)=>{const i=I.map((_,j)=>k>>(I.length-1-j)&1);return{i,o:Object.values(task.o).map(f=>f(...i))}})};
 function judge(){
  /* お題のスイッチとランプは名前が固定なので、名前で突き合わせる */
@@ -479,7 +570,7 @@ function setRow(k){ins().forEach((n,i)=>n.v=+k[i]);store();render()}
 function bounds(){
  if(!C.nodes.length)return{x:0,y:0,w:400,h:200};
  const X=C.nodes.map(n=>n.x),Y=C.nodes.map(n=>n.y),x=Math.min(...X)-90,y=Math.min(...Y)-80;
- return{x,y,w:Math.max(...X)+90-x,h:Math.max(...Y)+60-y};
+ return{x,y,w:Math.max(...X)+90-x,h:Math.max(...Y)+70-y};
 }
 function fit(){
  const W=svg.clientWidth,H=svg.clientHeight-50,b=bounds(),k=Math.max(.3,Math.min(1.3,W/b.w,H/b.h));
