@@ -2,11 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<!-- 外部サイトとは通信しない。部品はすべて lib/ と fonts/ に置く -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>デジタ島ぐらし</title>
 <meta name="claude:search" content="情報Ⅰの全4単元を、島での暮らしを楽しみながら自習できるブラウザゲーム。島を歩いて動物の住民の相談に乗り、あやしい投稿やメールの問題点を見つけ、釣った魚の用語クイズに答えて図鑑を集める。コインでカプセルマシンを回して家具を集められる。どうぶつの森のような、かわいいドット絵の島ぐらしゲーム。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#dff2f5,#14262b);--ink:light-dark(#3b3226,#f3ece0);--card:light-dark(#ffffff,#2a2622);--line:light-dark(#e6dccb,#4a4238);--sub:light-dark(#7a6b57,#c9bba5);--sea:#5fc0d3;--grass:#8ccf6a;--coral:#ff8a65;--gold:#e6b422}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}

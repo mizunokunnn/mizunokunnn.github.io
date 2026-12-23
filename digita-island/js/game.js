@@ -90,7 +90,11 @@ async function readCode(code) {
 // あいことばのQRコード（qrcodejs を必要になったときだけ読みこむ）
 let qrLoading = null;
 function loadQR() {
-  return qrLoading || (qrLoading = new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); }));
+  return qrLoading || (qrLoading = loadLib("lib/qrcode.min.js"));
+}
+// 同じサイトに置いた部品（lib/）を、必要になったときに読みこむ
+function loadLib(src) {
+  return new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); });
 }
 // セーブファイル（あいことばを中に書いたテキストファイル）
 async function saveFile() {
@@ -2264,7 +2268,8 @@ function start(hot) {
 }
 // three.js を読み込めたら3D表示に切り替える。失敗したら2Dのまま遊べる。
 function load3D() {
-  import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js").then(THREE => {
+  loadLib("lib/three.min.js").then(() => {
+    const THREE = window.THREE;
     R3 = window.createRenderer3D(THREE, {
       map, MW, MH, buildings, objects, residents: D.residents, P, fish, DIRS,
       facing, interactable, uiBusy, MARKS, markOf: id => markOf(D.residents.find(r => r.id === id)), facNew,
