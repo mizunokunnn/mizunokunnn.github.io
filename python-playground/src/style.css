@@ -22,11 +22,14 @@ h1{font-size:20px;line-height:1.3;margin:0}
 
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 section{display:flex;flex-direction:column;min-height:0}
-#result{border-left:1px solid var(--line);background:var(--soft)}
+#edit{background:#121316;color:#e3e5ea}
+#edit .bar{border-color:#343843}
+#edit .run:disabled{background:#343843;color:#b4b9c6}
+#result{background:var(--soft)}
 .bar{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 16px;border-bottom:1px solid var(--line)}
 h2{font-size:16px;margin:0;white-space:nowrap}
 .run,.stop{margin-left:auto;border:0;border-radius:8px;min-height:46px;min-width:124px;padding:4px 24px;font-size:18px;font-weight:700}
-.run{background:var(--run)}
+.run{background:var(--run);color:#1b2233}
 .run:hover:not(:disabled){background:#ffc21f}
 .run:disabled{background:#e6e8ee;color:var(--sub);cursor:default}
 .stop{background:var(--bad);color:#fff}
@@ -36,8 +39,6 @@ h2{font-size:16px;margin:0;white-space:nowrap}
 #editor .cm-editor{height:100%;font-size:var(--size)}
 #editor .cm-editor.cm-focused{outline:0}
 #editor .cm-scroller{font-family:var(--mono);line-height:1.6}
-#editor .cm-gutters{background:#fff;color:#6b7488;border:0}
-#editor .cm-wrongLine{background:#fde4e1}
 
 #console{flex:1;min-height:0;overflow:auto;padding:12px 16px 24px;font:var(--size)/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 #console:focus-visible{outline-offset:-3px}
@@ -53,7 +54,7 @@ h2{font-size:16px;margin:0;white-space:nowrap}
 .problem summary{cursor:pointer;min-height:28px}
 .problem pre{font:14px/1.5 var(--mono);margin:4px 0 0;white-space:pre-wrap}
 
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 24px);z-index:10}
+#toast{border:1px solid #7a8296;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:8px 16px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 24px);z-index:10}
 #toast button{border:1px solid #ffffff80;background:none;border-radius:6px;padding:4px 12px;min-height:36px;white-space:nowrap}
 
 @media(max-width:760px){

@@ -7,6 +7,7 @@ import { basicSetup, EditorView } from "codemirror";
 import { explain } from "./errors.ts";
 import type { FromWorker, PyError, ToWorker } from "./protocol.ts";
 import { SAMPLES } from "./samples.ts";
+import { darkTheme } from "./theme.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const runButton = $<HTMLButtonElement>("run");
@@ -74,6 +75,7 @@ const editor = new EditorView({
     keymap.of([indentWithTab]),
     python(),
     indentUnit.of("    "),
+    darkTheme,
     wrongLine,
     EditorView.contentAttributes.of({ "aria-label": "Pythonのコード" }),
     EditorView.updateListener.of((update) => {
