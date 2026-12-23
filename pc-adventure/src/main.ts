@@ -49,7 +49,14 @@ async function play(from: number): Promise<void> {
     await CH[i]!.run(seen);
     await result(i, seen.size);
   }
-  location.reload();
+  // 再読み込みはプレビューの枠で止められることがあるので、記録だけ消してタイトルに戻す
+  first.clear();
+  Object.assign(total, { ok: 0, quiz: 0, found: 0, extra: 0 });
+  game.me = "ななし";
+  pick.hidden = true;
+  $("#menu").hidden = false;
+  $("#title").hidden = false;
+  await fade(false);
 }
 
 // ---- タイトル ----

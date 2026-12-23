@@ -96,6 +96,14 @@ export const setTalking = (on: boolean): void => { talking = on; document.body.c
 let shotX = -60, shotZoom = 1.12;
 export const setShot = (x = -60, z = 1.12): void => { shotX = x; shotZoom = z; };
 
+let atLimit: (() => void) | null = null;
+function arrive(): void {
+  targetX = null;
+  const cb = onArrive;
+  onArrive = null;
+  cb?.();
+}
+
 let last = 0;
 function frame(t: number): void {
   const dt = Math.min(0.05, (t - last) / 1000);
@@ -105,6 +113,8 @@ function frame(t: number): void {
     if (!talking && follow) {
       const key = (held.has("ArrowRight") ? 1 : 0) - (held.has("ArrowLeft") ? 1 : 0);
       if (key) { targetX = null; onArrive = null; }
+      // すでにその場にいるときに押された場合も「着いた」とする
+      if (targetX !== null && Math.abs(targetX - heroA.x) < 1) arrive();
       const dir = key || (targetX === null ? 0 : Math.sign(targetX - heroA.x));
       if (dir) {
         const step = 360 * dt;
@@ -116,12 +126,11 @@ function frame(t: number): void {
         heroA.x = nx;
         heroA.el.classList.toggle("left", dir < 0);
         if (goal !== null && (nx === goal || !walking)) {
-          targetX = null;
-          const cb = onArrive;
-          onArrive = null;
-          cb?.();
+          arrive();
         }
       }
+      // 目標の場所まで歩いたら、ボタンを押さなくても話が始まる
+      if (heroA.x >= limitX - 1) atLimit?.();
       pachiA.x += (heroA.x - 175 - pachiA.x) * Math.min(1, dt * 5);
     }
     heroA.el.classList.toggle("walk", walking);
@@ -144,6 +153,8 @@ function place(snap = false): void {
   camX += (want - camX) * (snap ? 1 : 0.12);
   world.style.transform = `scale(${s.toFixed(4)})`;
   for (const l of layers) l.el.style.transform = `translate3d(${(-camX * l.depth).toFixed(2)}px,${-camY.toFixed(2)}px,0)`;
+  // パチの顔に「調べる」が重なるときは、札を頭の上へよける
+  world.querySelectorAll<HTMLElement>(".spot.opt").forEach((b) => b.classList.toggle("dodge", Math.abs(Number(b.dataset.x) - pachiA.x) < 130 && Number(b.dataset.y) > 300));
   for (const a of [heroA, pachiA]) a.el.style.transform = `translate(${a.x.toFixed(1)}px,${a.y}px)`;
 }
 export const snapCamera = (): void => place(true);
@@ -167,20 +178,28 @@ export function explore(main: HTMLElement, spots: Spot[], limit: number): Promis
   limitX = limit;
   setTalking(false);
   return new Promise((done) => {
+    const finish = (id: string): void => {
+      atLimit = null;
+      onArrive = null;
+      targetX = null;
+      btns.forEach((q) => q.remove());
+      held.clear();
+      heroA.el.classList.remove("left");
+      done(id);
+    };
+    const goalSpot = spots.find((s) => !s.optional);
+    atLimit = goalSpot ? () => finish(goalSpot.id) : null;
     const btns = spots.map((s) => {
       const b = document.createElement("button");
       b.className = `spot${s.optional ? " opt" : ""}`;
       b.innerHTML = `<span></span>`;
       b.firstElementChild!.textContent = s.label;
       b.style.transform = `translate(${s.x}px,${s.y}px)`;
+      b.dataset.x = String(s.x);
+      b.dataset.y = String(s.y);
       b.onclick = () => {
         targetX = s.stop;
-        onArrive = () => {
-          btns.forEach((q) => q.remove());
-          held.clear();
-          heroA.el.classList.remove("left");
-          done(s.id);
-        };
+        onArrive = () => finish(s.id);
       };
       main.append(b);
       return b;
@@ -191,7 +210,7 @@ export function explore(main: HTMLElement, spots: Spot[], limit: number): Promis
 // ---- 会話 ----
 const dlg = $("#dialog"), nameEl = $("#who"), textEl = $("#line"), choices = $("#choices"), next = $("#next");
 let advance: (() => void) | null = null;
-dlg.addEventListener("click", (e) => { if (!(e.target as Element).closest("button.choice, form")) advance?.(); });
+dlg.addEventListener("click", (e) => { if (!(e.target as Element).closest("button.choice, .ask")) advance?.(); });
 stage.addEventListener("click", () => { if (talking) advance?.(); });
 addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && advance && !(e.target as Element).closest("input, button.choice, #sound")) {
@@ -269,13 +288,17 @@ export async function askName(text: string): Promise<string> {
   setTalking(true);
   await type("パチ", text);
   return new Promise((r) => {
-    const f = document.createElement("form");
-    f.innerHTML = `<label for="nick">ニックネーム（6文字まで）</label><input id="nick" maxlength="6" autocomplete="off"><button class="choice">これでいく</button>`;
-    f.onsubmit = (e) => {
-      e.preventDefault();
+    // <form> の送信は、アプリ内プレビューなど制限つきの枠では止められるので使わない
+    const f = document.createElement("div");
+    f.className = "ask";
+    f.innerHTML = `<label for="nick">ニックネーム（6文字まで）</label><input id="nick" maxlength="6" autocomplete="off"><button type="button" class="choice">これでいく</button>`;
+    const ok = (): void => {
+      const name = $<HTMLInputElement>("input", f).value.trim() || "ななし";
       choices.replaceChildren();
-      r($<HTMLInputElement>("input", f).value.trim() || "ななし");
+      r(name);
     };
+    $<HTMLButtonElement>("button", f).onclick = ok;
+    $<HTMLInputElement>("input", f).onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); ok(); } };
     choices.replaceChildren(f);
     $<HTMLInputElement>("input", f).focus({ preventScroll: true });
   });
