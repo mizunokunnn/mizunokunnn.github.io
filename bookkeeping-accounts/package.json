@@ -1,0 +1,1 @@
+{"name":"bookkeeping-accounts","private":true,"type":"module","scripts":{"check":"tsc --noEmit && node tools/check.ts","build":"npm run check && node build.ts"},"devDependencies":{"@types/node":"^26.6.12","esbuild":"^0.28.2","typescript":"^5.9.3"}}
