@@ -390,10 +390,10 @@ function drawBuilding(b) {
   ctx.moveTo(sx - 4, sy + h * 0.42); ctx.lineTo(sx + w / 2, sy - 6); ctx.lineTo(sx + w + 4, sy + h * 0.42); ctx.closePath(); ctx.fill();
   ctx.fillStyle = "#8a5a3b"; ctx.beginPath(); ctx.roundRect(sx + w / 2 - 9, sy + h - 26, 18, 26, [9, 9, 0, 0]); ctx.fill();
   ctx.fillStyle = "#bfe3ee"; ctx.fillRect(sx + 10, sy + h * 0.55, 14, 12); ctx.fillRect(sx + w - 24, sy + h * 0.55, 14, 12);
-  ctx.fillStyle = "#3b3226"; ctx.font = "800 12px 'M PLUS Rounded 1c', sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = "#3b3226"; ctx.font = "800 14px 'M PLUS Rounded 1c', sans-serif"; ctx.textAlign = "center";
   ctx.fillStyle = "rgba(255,255,255,.9)"; const tw = ctx.measureText(b.label).width + 12;
-  ctx.beginPath(); ctx.roundRect(sx + w / 2 - tw / 2, sy + h * 0.4, tw, 17, 8); ctx.fill();
-  ctx.fillStyle = "#3b3226"; ctx.fillText(b.label, sx + w / 2, sy + h * 0.4 + 13);
+  ctx.beginPath(); ctx.roundRect(sx + w / 2 - tw / 2, sy + h * 0.4 - 1, tw, 20, 9); ctx.fill();
+  ctx.fillStyle = "#3b3226"; ctx.fillText(b.label, sx + w / 2, sy + h * 0.4 + 14);
 }
 function drawObject(o) {
   const sx = o.x * TS + 16, sy = o.y * TS + 16;
@@ -444,8 +444,8 @@ function drawPlayer(cx, cy, dir, step) {
 const MARKS = { ask: ["!", "#ffd84d"], wish: ["魚", "#9fdcf5"], play: ["遊", "#a9e59a"] };
 const markOf = r => { const w = wishFrom(r); return w && w.st !== 1 ? "wish" : hasRequest(r) ? "ask" : null; };
 function drawBubble(cx, cy, k) {
-  ctx.fillStyle = MARKS[k][1]; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
-  ctx.fillStyle = "#3b3226"; ctx.font = `800 ${k === "ask" ? 13 : 10}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(MARKS[k][0], cx, cy + (k === "ask" ? 5 : 4));
+  ctx.fillStyle = MARKS[k][1]; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = "#3b3226"; ctx.font = `800 ${k === "ask" ? 16 : 14}px sans-serif`; ctx.textAlign = "center"; ctx.fillText(MARKS[k][0], cx, cy + (k === "ask" ? 6 : 5));
 }
 
 // 島づくりの施設（花だん・街灯・噴水・灯台）。灯台は1マスの上に高くのびる

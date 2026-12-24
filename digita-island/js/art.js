@@ -21,7 +21,7 @@ window.ART = (() => {
         <rect x="215" y="120" width="60" height="45" fill="#cfeefa" stroke="#fff" stroke-width="5"/>
         <rect y="265" width="300" height="35" fill="#cfc7b8"/>
         <rect x="38" y="20" width="16" height="250" fill="#8a8f96"/><rect x="20" y="40" width="52" height="6" fill="#6a6f76"/>
-        <rect x="26" y="110" width="40" height="42" rx="3" fill="#2f5fd0"/><text x="46" y="127" font-size="9" fill="#fff" text-anchor="middle" font-weight="800">みなと町</text><text x="46" y="143" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">3-5</text>
+        <rect x="14" y="106" width="64" height="48" rx="3" fill="#2f5fd0"/><text x="46" y="126" font-size="14" fill="#fff" text-anchor="middle" font-weight="800">みなと町</text><text x="46" y="146" font-size="16" fill="#fff" text-anchor="middle" font-weight="800">3-5</text>
         <ellipse cx="150" cy="235" rx="34" ry="36" fill="#f4b6c2"/><path d="M118 230 q32 30 64 0 v35 q-32 14 -64 0z" fill="#9ad0f5"/>
         <circle cx="150" cy="180" r="32" fill="#f4b6c2"/><ellipse cx="136" cy="130" rx="8" ry="24" fill="#f4b6c2"/><ellipse cx="164" cy="130" rx="8" ry="24" fill="#f4b6c2"/>
         <circle cx="140" cy="178" r="3.5" fill="#3b3226"/><circle cx="160" cy="178" r="3.5" fill="#3b3226"/><path d="M144 190 q6 6 12 0" stroke="#3b3226" stroke-width="2" fill="none"/>
@@ -30,7 +30,7 @@ window.ART = (() => {
         <circle cx="241" cy="213" r="3" fill="#3b3226"/><circle cx="259" cy="213" r="3" fill="#3b3226"/><path d="M244 224 q6 5 12 0" stroke="#3b3226" stroke-width="2" fill="none"/>
         <rect x="224" y="245" width="52" height="40" rx="14" fill="#f2f2ee"/>
       </svg>
-      ${B("pole", { l: 7, t: 35, w: 18, h: 17 })}
+      ${B("pole", { l: 4, t: 35, w: 23, h: 17 })}
       ${B("friend", { l: 72, t: 56, w: 26, h: 42 })}
     </div>
     <div class="sns-acts">${heart}${bubble}${share}${B("likes", null, "いいね 128件")}</div>
@@ -46,19 +46,19 @@ window.ART = (() => {
         <rect y="140" width="320" height="60" fill="#b8b8b0"/><rect y="140" width="320" height="6" fill="#ffd84d"/>
         <rect x="10" y="30" width="120" height="110" fill="#9fc6d8" stroke="#6a7a86" stroke-width="6"/>
         <g opacity=".55" transform="translate(130 0) scale(-1 1)"><rect x="20" y="60" width="100" height="26" fill="#2e9e44"/><text x="70" y="78" font-size="13" fill="#fff" text-anchor="middle" font-weight="800">コンビニ みなと店</text><rect x="20" y="86" width="100" height="40" fill="#f2f2ee"/></g>
-        <rect x="150" y="48" width="70" height="22" rx="3" fill="#2f5d9e"/><text x="185" y="63" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">みなと駅</text>
+        <rect x="150" y="31" width="70" height="22" rx="3" fill="#2f5d9e"/><text x="185" y="47" font-size="15" fill="#fff" text-anchor="middle" font-weight="800">みなと駅</text>
         <ellipse cx="190" cy="140" rx="24" ry="26" fill="#f4b6c2"/><circle cx="190" cy="104" r="22" fill="#f4b6c2"/><ellipse cx="180" cy="72" rx="6" ry="16" fill="#f4b6c2"/><ellipse cx="200" cy="72" rx="6" ry="16" fill="#f4b6c2"/>
         <circle cx="183" cy="102" r="2.6" fill="#3b3226"/><circle cx="197" cy="102" r="2.6" fill="#3b3226"/>
         <circle cx="268" cy="40" r="16" fill="#ff8aa0"/><circle cx="292" cy="52" r="14" fill="#7fd0e8"/><path d="M268 56 v40 M292 66 v30" stroke="#888" stroke-width="1.5"/>
-        <rect x="240" y="86" width="74" height="26" rx="4" fill="#fff"/><text x="277" y="98" font-size="8.5" fill="#e53935" text-anchor="middle" font-weight="800">HAPPY BIRTHDAY</text><text x="277" y="108" font-size="9" fill="#3b3226" text-anchor="middle" font-weight="800">5/3 ミミ</text>
+        <rect x="218" y="80" width="100" height="36" rx="4" fill="#fff"/><text x="268" y="94" font-size="11" fill="#e53935" text-anchor="middle" font-weight="800">HAPPY BIRTHDAY</text><text x="268" y="111" font-size="15" fill="#3b3226" text-anchor="middle" font-weight="800">5/3 ミミ</text>
         <ellipse cx="258" cy="168" rx="22" ry="14" fill="#c98a5a"/><circle cx="236" cy="155" r="12" fill="#c98a5a"/><ellipse cx="228" cy="148" rx="5" ry="9" fill="#8a5a3b"/><circle cx="233" cy="153" r="2" fill="#3b3226"/>
-        <rect x="236" y="164" width="30" height="13" rx="3" fill="#ffd84d"/><text x="251" y="174" font-size="8.5" fill="#3b3226" text-anchor="middle" font-weight="800">ココア</text>
-        <rect x="70" y="6" width="210" height="22" rx="4" fill="rgba(0,0,0,.6)"/><text x="175" y="21" font-size="11" fill="#fff" text-anchor="middle" font-weight="800">毎朝7:40、みなと駅の東口を通るよ！</text>
+        <rect x="229" y="162" width="48" height="19" rx="3" fill="#ffd84d"/><text x="253" y="176" font-size="14" fill="#3b3226" text-anchor="middle" font-weight="800">ココア</text>
+        <rect x="46" y="5" width="258" height="24" rx="4" fill="rgba(0,0,0,.6)"/><text x="175" y="22" font-size="14" fill="#fff" text-anchor="middle" font-weight="800">毎朝7:40、みなと駅の東口を通るよ！</text>
         <circle cx="16" cy="186" r="7" fill="#fff" opacity=".85"/><path d="M13 182 l7 4 -7 4z" fill="#3b3226"/><rect x="30" y="184" width="280" height="4" rx="2" fill="rgba(255,255,255,.6)"/><rect x="30" y="184" width="90" height="4" rx="2" fill="#e53935"/>
       </svg>
-      ${B("time", { l: 21, t: 2, w: 67, h: 13 })}
+      ${B("time", { l: 14, t: 2, w: 82, h: 13 })}
       ${B("reflect", { l: 3, t: 14, w: 38, h: 58 })}
-      ${B("birthday", { l: 74, t: 10, w: 25, h: 48 })}
+      ${B("birthday", { l: 71, t: 10, w: 28, h: 48 })}
       ${B("dog", { l: 69, t: 70, w: 27, h: 22 })}
     </div>
     <p class="sns-cap"><b>mimi_usagi</b> 毎朝の通学ルーティン紹介！ ${B("asagohan", null, "#朝ごはん")}</p>
@@ -92,12 +92,12 @@ window.ART = (() => {
     <div class="scene news-chart">
       <svg viewBox="0 0 300 190" class="scene-svg" aria-hidden="true">
         <rect width="300" height="190" fill="#ffffff"/>
-        <text x="150" y="18" font-size="12" text-anchor="middle" font-weight="800" fill="#3b3226">スマホを使う割合</text>
+        <text x="150" y="19" font-size="16" text-anchor="middle" font-weight="800" fill="#3b3226">スマホを使う割合</text>
         <line x1="60" y1="30" x2="60" y2="160" stroke="#3b3226" stroke-width="2"/><line x1="60" y1="160" x2="280" y2="160" stroke="#3b3226" stroke-width="2"/>
-        <text x="54" y="164" font-size="10" text-anchor="end" fill="#3b3226">45%</text><text x="54" y="99" font-size="10" text-anchor="end" fill="#3b3226">50%</text><text x="54" y="34" font-size="10" text-anchor="end" fill="#3b3226">55%</text>
+        <text x="54" y="164" font-size="15" text-anchor="end" fill="#3b3226">45%</text><text x="54" y="99" font-size="15" text-anchor="end" fill="#3b3226">50%</text><text x="54" y="34" font-size="15" text-anchor="end" fill="#3b3226">55%</text>
         <line x1="60" y1="95" x2="280" y2="95" stroke="#ddd"/><line x1="60" y1="30" x2="280" y2="30" stroke="#ddd"/>
         <rect x="90" y="30" width="60" height="130" fill="#e53935"/><rect x="190" y="156" width="60" height="4" fill="#5c8fbf"/>
-        <text x="120" y="178" font-size="10" text-anchor="middle" fill="#3b3226">よく使う 55%</text><text x="220" y="178" font-size="10" text-anchor="middle" fill="#3b3226">あまり使わない 45%</text>
+        <text x="106" y="178" font-size="14" text-anchor="middle" fill="#3b3226">よく使う 55%</text><text x="222" y="178" font-size="14" text-anchor="middle" fill="#3b3226">あまり使わない 45%</text>
       </svg>
       ${B("graph", { l: 2, t: 8, w: 22, h: 82 })}
     </div>
