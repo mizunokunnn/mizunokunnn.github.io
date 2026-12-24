@@ -1,4 +1,7 @@
+import { hakaru } from "../../digital-adventure/src/chars.ts";
 import { h, pick } from "../../shared/lab/lab.ts";
+import { guide, icon } from "../../shared/lab/stage.ts";
+import { SCENE } from "./art.ts";
 import type { Item } from "../../shared/record.ts";
 import { unit } from "./units.ts";
 
@@ -24,7 +27,9 @@ const same = (x: string, a: string): boolean => { const s = clean(x); return s =
 export const score = { right: 0, all: 0, items: [] as Item[] };
 export function drill(): HTMLElement {
   let kind = "まぜて出す", q: Q, first = true;
-  const ask = h("p", { class: "ask" }), out = h("div", { "aria-live": "polite" }), tally = h("p", { class: "sub" });
+  const ask = h("p", { class: "ask" }), out = h("div", { "aria-live": "polite" }), tally = h("div", { class: "tally" });
+  const teacher = guide(SCENE, hakaru, "ハカルさん", "計算の練習", "はい、次の方どうぞ。データの重さは、計算ではかれますよ。まちがえたら、ヒントを出します。");
+  const marks: boolean[] = [];
   const input = h("input", { class: "field mono", id: "ans", autocomplete: "off", "aria-label": "答え" });
   const kinds = h("select", { class: "field", id: "kind", onchange: () => { kind = kinds.value; next(); } }, ...["まぜて出す", ...Object.keys(MAKERS)].map((k) => h("option", {}, k)));
   const check = h("button", { class: "btn main", onclick: () => judge() }, "答え合わせ"), skip = h("button", { class: "btn", onclick: () => next() }, "次の問題");
@@ -32,11 +37,12 @@ export function drill(): HTMLElement {
     q = MAKERS[kind === "まぜて出す" ? pick(Object.keys(MAKERS)) : kind](); first = true;
     ask.textContent = q.q; input.value = ""; check.disabled = false; out.replaceChildren(); show();
   };
-  const show = (): void => { tally.textContent = score.all ? `1回目で正解 ${score.right} / ${score.all}問` : ""; };
+  const show = (): void => { tally.replaceChildren(...marks.slice(-12).map((x) => icon(x ? '<path d="M24 4 L30 17 L44 19 L34 29 L36 43 L24 36 L12 43 L14 29 L4 19 L18 17Z" fill="#ffd23f"/>' : '<path d="M24 4 L30 17 L44 19 L34 29 L36 43 L24 36 L12 43 L14 29 L4 19 L18 17Z" fill="#ece6ec"/>')), h("span", {}, score.all ? `1回目で正解 ${score.right} / ${score.all}問` : "")); };
   const judge = (): void => {
     if (!input.value.trim()) { out.replaceChildren(h("p", { class: "sub" }, "答えを書いてから押してください。")); return; }
     const good = same(input.value, q.a);
-    if (first) { score.all++; if (good) score.right++; else score.items.push({ q: q.q, mine: input.value.trim(), right: q.a }); }
+    teacher.say(good ? pick(["ぴったりです！", "お見事。1バイトも狂いません。", "正解です。次もどうぞ。"]) : "おや、数字が合いませんね。ヒントを見て、もう一度どうぞ。", good ? "happy" : "think");
+    if (first) { marks.push(good); score.all++; if (good) score.right++; else score.items.push({ q: q.q, mine: input.value.trim(), right: q.a }); }
     else if (good) { const it = score.items[score.items.length - 1]; if (it?.q === q.q) it.again = true; }
     first = false; show();
     if (good) { check.disabled = true; out.replaceChildren(h("div", { class: "say good" }, h("p", {}, h("strong", {}, "正解")), ...q.steps.map((s) => h("p", {}, s)))); skip.focus(); return; }
@@ -47,5 +53,5 @@ export function drill(): HTMLElement {
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && !check.disabled) judge(); });
   document.addEventListener("unit", () => next());
   next();
-  return h("div", { class: "drill" }, h("h2", {}, "計算の練習"), h("div", { class: "row" }, h("label", { for: "kind" }, "問題の種類"), kinds), ask, h("div", { class: "row" }, input, check, skip), out, tally);
+  return h("div", { class: "drill" }, teacher.el, h("div", { class: "panel" }, h("div", { class: "row" }, h("label", { for: "kind" }, "問題の種類"), kinds), h("div", { class: "board" }, ask), h("div", { class: "row" }, input, check, skip), out, tally));
 }

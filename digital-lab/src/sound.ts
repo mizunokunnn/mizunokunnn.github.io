@@ -1,4 +1,8 @@
+import { metro } from "../../digital-adventure/src/chars.ts";
 import { h } from "../../shared/lab/lab.ts";
+import { guide } from "../../shared/lab/stage.ts";
+import { SCENE } from "./art.ts";
+import { tryBox } from "./try.ts";
 import { keep, log, size } from "./units.ts";
 
 const BASE = 44100, SEC = 3;
@@ -39,6 +43,7 @@ export function digitize(rate: number, bits: number): Digital {
 export function soundLab(): HTMLElement {
   const rates = [2000, 4000, 8000, 11025, 22050, 44100], depth = [1, 2, 3, 4, 8, 16];
   let rate = 8000, bits = 4, ctx: AudioContext | undefined, playing: AudioBufferSourceNode | undefined;
+  const teacher = guide(SCENE, metro, "メトロさん", "音を数字にする（標本化・量子化）", "カチ、コチ。決まった間かくで波の高さを読み、近い段の数にします。鳴らして、耳で比べてください。", "happy");
   const cv = h("canvas", { width: 1080, height: 300, class: "wave", role: "img", "aria-label": "波形。なめらかな線が元の音、点が記録した値" });
   const vR = h("b"), vB = h("b"), calc = h("p", { class: "calc" }), note = h("p", { class: "sub", "aria-live": "polite" });
   const bytes = (): number => rate * bits * SEC / 8;
@@ -47,16 +52,16 @@ export function soundLab(): HTMLElement {
     now = digitize(rate, bits);
     const g = cv.getContext("2d")!, w = cv.width, t = cv.height, from = .3, span = .008, y = (v: number): number => t / 2 - v * t * .47;
     g.clearRect(0, 0, w, t);
-    if (bits <= 4) { g.strokeStyle = "#d5dbe6"; g.lineWidth = 1; for (let i = 0; i < 2 ** bits; i++) { const v = i / (2 ** bits - 1) * 2 - 1; g.beginPath(); g.moveTo(0, y(v)); g.lineTo(w, y(v)); g.stroke(); } }
+    if (bits <= 4) { g.strokeStyle = "#ffffff38"; g.lineWidth = 1.5; for (let i = 0; i < 2 ** bits; i++) { const v = i / (2 ** bits - 1) * 2 - 1; g.beginPath(); g.moveTo(0, y(v)); g.lineTo(w, y(v)); g.stroke(); } }
     const src = melody();
-    g.strokeStyle = "#8d97ab"; g.lineWidth = 3; g.beginPath();
+    g.strokeStyle = "#ffffff9c"; g.lineWidth = 4; g.beginPath();
     for (let x = 0; x <= w; x++) g.lineTo(x, y(src[Math.round((from + x / w * span) * BASE)]));
     g.stroke();
-    g.strokeStyle = "#1d5fae"; g.lineWidth = 3; g.beginPath();
+    g.strokeStyle = "#ffd23f"; g.lineWidth = 4; g.beginPath();
     const a = Math.ceil(from * rate), b = Math.floor((from + span) * rate), px = (i: number): number => (i / rate - from) / span * w;
     for (let i = a; i <= b; i++) g.lineTo(px(i), y(now.points[i]));
-    g.stroke(); g.fillStyle = "#1d5fae";
-    if (b - a < 200) for (let i = a; i <= b; i++) { g.beginPath(); g.arc(px(i), y(now.points[i]), 6, 0, 7); g.fill(); }
+    g.stroke(); g.fillStyle = "#ffd23f";
+    if (b - a < 200) for (let i = a; i <= b; i++) { g.beginPath(); g.arc(px(i), y(now.points[i]), 8, 0, 7); g.fill(); }
     vR.textContent = `1秒に ${rate.toLocaleString("ja-JP")}回（${rate / 1000} kHz）`; vB.textContent = `${bits}ビット（${(2 ** bits).toLocaleString("ja-JP")}段階）`;
     calc.replaceChildren(`${rate.toLocaleString("ja-JP")}回 × ${bits}ビット × ${SEC}秒 ÷ 8 ＝ `, h("b", {}, size(bytes())), "（モノラル）");
   };
@@ -69,17 +74,16 @@ export function soundLab(): HTMLElement {
       note.textContent = "鳴らしています。聞こえないときは、端末の音量を確かめてください。";
     } catch { note.textContent = "この端末では音を鳴らせません。波の形で比べてください。"; }
   };
-  const rR = h("input", { type: "range", id: "rate", min: 0, max: rates.length - 1, value: rates.indexOf(rate), oninput: () => { rate = rates[Number(rR.value)]; draw(); } });
-  const rB = h("input", { type: "range", id: "depth", min: 0, max: depth.length - 1, value: depth.indexOf(bits), oninput: () => { bits = depth[Number(rB.value)]; draw(); } });
+  const rR = h("input", { type: "range", id: "rate", min: 0, max: rates.length - 1, value: rates.indexOf(rate), oninput: () => { rate = rates[Number(rR.value)]; draw(); if (rate <= 4000) teacher.say("点と点の間が広いですね。細かい波が、読めていませんよ。", "think"); else if (rate === 44100) teacher.say("CDと同じ細かさです。点がすきまなく並びました。", "happy"); } });
+  const rB = h("input", { type: "range", id: "depth", min: 0, max: depth.length - 1, value: depth.indexOf(bits), oninput: () => { bits = depth[Number(rB.value)]; draw(); if (bits <= 3) teacher.say(`高さが${2 ** bits}段しかありません。ざらざらした音になりますよ。`, "surprise"); } });
   draw();
   document.addEventListener("unit", draw);
-  return h("div", {},
-    h("h2", {}, "音を数字にする（標本化・量子化）"),
-    cv, h("p", { class: "sub" }, "灰色の線が元の音、青い点が記録した値です。0.008秒ぶんを拡大しています。"),
-    h("div", { class: "cols" }, h("div", {},
+  return h("div", {}, teacher.el,
+    cv, h("p", { class: "sub" }, "白い線が元の音、黄色い点が記録した値です。0.008秒ぶんを拡大しています。"),
+    h("div", { class: "panel cols" }, h("div", {},
       h("label", { class: "slide", for: "rate" }, "標本化周波数", vR), rR,
       h("label", { class: "slide", for: "depth" }, "量子化ビット数", vB), rB),
     h("div", {}, h("div", { class: "row" }, h("button", { class: "btn main", onclick: () => play(now) }, "この条件で鳴らす"), h("button", { class: "btn", onclick: () => play(digitize(BASE, 16)) }, "元の音を鳴らす")), calc,
       h("button", { class: "btn", onclick: () => { note.textContent = keep(log.sound, `${rate.toLocaleString("ja-JP")}Hz、${bits}ビット、3秒：${size(bytes())}`); } }, "この条件を記録する"), note)),
-    h("p", { class: "try" }, h("b", {}, "試そう　"), "周波数だけを下げたときと、ビット数だけを下げたときで、音の変わり方はどう違う？　元の音と区別がつかない、いちばん小さいデータ量は？"));
+    tryBox("周波数だけを下げたときと、ビット数だけを下げたときで、音の変わり方はどう違う？", "元の音と区別がつかない、いちばん小さいデータ量は？"));
 }

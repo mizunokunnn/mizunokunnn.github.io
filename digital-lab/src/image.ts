@@ -1,4 +1,8 @@
+import { hogan } from "../../digital-adventure/src/chars.ts";
 import { h } from "../../shared/lab/lab.ts";
+import { guide } from "../../shared/lab/stage.ts";
+import { SCENE } from "./art.ts";
+import { tryBox } from "./try.ts";
 import { keep, log, size } from "./units.ts";
 
 const W = 512, H = 384;
@@ -44,6 +48,7 @@ function paint(kind: Source, own?: ImageBitmap): HTMLCanvasElement {
 export function imageLab(): HTMLElement {
   let kind: Source = "harbor", own: ImageBitmap | undefined, cols = 64, bits = 8;
   const on = [true, true, true];
+  const teacher = guide(SCENE, hogan, "ホーガン先生", "絵を数字にする（標本化・量子化）", "絵をます目に区切って、1ますに1つずつ色を記録します。このますが画素です。細かさを変えてみましょう。", "happy");
   const small = h("canvas"), view = h("canvas", { width: W, height: H, class: "view", role: "img", "aria-label": "デジタル化した絵" });
   const calc = h("p", { class: "calc" }), note = h("p", { class: "sub", "aria-live": "polite" });
   const widths = [8, 16, 32, 64, 128, 256, 512];
@@ -77,7 +82,7 @@ export function imageLab(): HTMLElement {
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     urls.push(URL.createObjectURL(a), URL.createObjectURL(b));
     png.src = urls[0]; jpg.src = urls[1];
-    const before = W * H * 3, row = (n: string, s: number, back: string): HTMLElement => h("tr", {}, h("th", {}, n), h("td", {}, size(s)), h("td", {}, `${(s / before * 100).toFixed(1)}%`), h("td", {}, back));
+    const before = W * H * 3, row = (n: string, s: number, back: string): HTMLElement => h("tr", {}, h("th", {}, n), h("td", {}, size(s)), h("td", {}, h("div", { class: "share" }, h("i", { style: `width:${s / before * 100}%` }), `${(s / before * 100).toFixed(1)}%`)), h("td", {}, back));
     files.replaceChildren(h("thead", {}, h("tr", {}, h("th", {}, "保存のしかた"), h("th", {}, "データ量"), h("th", {}, "圧縮率（後÷前）"), h("th", {}, "元に戻るか"))),
       h("tbody", {}, row("圧縮しない", before, "そのまま"), row("PNG（可逆圧縮）", a.size, "完全に戻る"), row(`JPEG（非可逆圧縮、画質${quality}）`, b.size, "戻らない")));
   };
@@ -88,26 +93,25 @@ export function imageLab(): HTMLElement {
     try { own = await createImageBitmap(f); choose("own"); note.textContent = "自分の画像を開きました。画像はどこにも送られません。"; } catch { note.textContent = "この画像は開けませんでした。PNGかJPEGを選んでください。"; }
   } });
   const choose = (k: Source): void => { kind = k; srcButtons.forEach((b, i) => b.setAttribute("aria-pressed", String((["harbor", "figure"] as Source[])[i] === k))); draw(); };
-  const rCols = h("input", { type: "range", id: "cols", min: 0, max: widths.length - 1, value: widths.indexOf(cols), oninput: () => { cols = widths[Number(rCols.value)]; draw(); } });
-  const rBits = h("input", { type: "range", id: "bits", min: 1, max: 8, value: bits, oninput: () => { bits = Number(rBits.value); draw(); } });
+  const rCols = h("input", { type: "range", id: "cols", min: 0, max: widths.length - 1, value: widths.indexOf(cols), oninput: () => { cols = widths[Number(rCols.value)]; draw(); if (cols <= 16) teacher.say("ずいぶん大きなますですね。何の絵か、まだ分かりますか。", "think"); else if (cols >= 256) teacher.say("なめらかになりました！ でも、データ量も見てください。", "surprise"); } });
+  const rBits = h("input", { type: "range", id: "bits", min: 1, max: 8, value: bits, oninput: () => { bits = Number(rBits.value); draw(); if (bits <= 3) teacher.say(`1色が${2 ** bits}段階しかありません。空のなめらかな所を、よく見てください。`, "think"); } });
   const rQ = h("input", { type: "range", id: "quality", min: 0, max: 100, step: 5, value: quality, oninput: () => { quality = Number(rQ.value); vQ.textContent = String(quality); void compress(); } });
-  const colors = ["赤 R", "緑 G", "青 B"].map((t, i) => h("button", { class: "btn", "aria-pressed": "true", onclick: () => { on[i] = !on[i]; colors[i].setAttribute("aria-pressed", String(on[i])); draw(); } }, t));
+  const colors = ["赤 R", "緑 G", "青 B"].map((t, i) => h("button", { class: `btn rgb${i}`, "aria-pressed": "true", onclick: () => { on[i] = !on[i]; colors[i].setAttribute("aria-pressed", String(on[i])); draw(); } }, t));
   draw();
   document.addEventListener("unit", draw);
-  return h("div", {},
-    h("h2", {}, "絵を数字にする（標本化・量子化）"),
-    h("div", { class: "cols lab" }, view, h("div", {},
-      h("div", { class: "row" }, ...srcButtons, h("button", { class: "btn", onclick: () => file.click() }, "自分の画像"), file),
+  return h("div", {}, teacher.el,
+    h("div", { class: "cols", style: "margin-bottom:22px" }, h("div", { class: "frame" }, view), h("div", {},
+      h("div", { class: "picks" }, ...srcButtons, h("button", { class: "btn", onclick: () => file.click() }, "自分の画像"), file),
       h("label", { class: "slide", for: "cols" }, "画素の数（解像度）", vCols), rCols,
       h("label", { class: "slide", for: "bits" }, "1色あたりの細かさ（階調）", vBits), rBits,
-      h("div", { class: "row", role: "group", "aria-label": "光の三原色" }, h("span", {}, "光らせる色"), ...colors),
+      h("div", { class: "row", style: "margin-top:12px", role: "group", "aria-label": "光の三原色" }, h("span", {}, "光らせる色"), ...colors),
       calc,
       h("button", { class: "btn main", onclick: () => { note.textContent = keep(log.image, `${cols}×${cols * 3 / 4}画素、各色${bits}ビット：${size(raw())}`); } }, "この条件を記録する"), note)),
-    h("p", { class: "try" }, h("b", {}, "試そう　"), "灯台だと分かる、いちばん少ない画素の数は？　空の色に段が見え始めるのは、何ビットから？　赤と緑だけ光らせると、白い帆は何色になる？"),
-    h("h2", { class: "next" }, "保存のしかたで比べる（圧縮）"),
-    h("p", {}, "同じ絵を512×384画素、各色8ビットのまま、2つの方法で圧縮します。"),
-    h("label", { class: "slide half", for: "quality" }, "JPEGの画質", vQ), h("div", { class: "half" }, rQ),
-    h("div", { class: "cols" }, h("figure", {}, png, h("figcaption", {}, "PNG（可逆圧縮）")), h("figure", {}, jpg, h("figcaption", {}, "JPEG（非可逆圧縮）"))),
-    h("div", { class: "scroll" }, files),
-    h("p", { class: "try" }, h("b", {}, "試そう　"), "JPEGの画質を上げ下げして、データ量と見た目がどう変わるか調べよう。「会場案内の図」では、文字のまわりもよく見よう。"));
+    tryBox("灯台だと分かる、いちばん少ない画素の数は？", "空の色に段が見え始めるのは、何ビットから？", "赤と緑だけ光らせると、白い帆は何色になる？"),
+    h("div", { class: "panel" }, h("h2", {}, "保存のしかたで比べる（圧縮）"),
+      h("p", {}, "同じ絵を512×384画素、各色8ビットのまま、2つの方法で圧縮します。"),
+      h("label", { class: "slide half", for: "quality" }, "JPEGの画質", vQ), h("div", { class: "half", style: "margin-bottom:16px" }, rQ),
+      h("div", { class: "cols" }, h("figure", {}, h("div", { class: "frame" }, png), h("figcaption", {}, "PNG（可逆圧縮）")), h("figure", {}, h("div", { class: "frame" }, jpg), h("figcaption", {}, "JPEG（非可逆圧縮）"))),
+      h("div", { class: "scroll" }, files)),
+    tryBox("JPEGの画質を上げ下げして、データ量と見た目がどう変わるか調べよう。", "「会場案内の図」では、文字のまわりもよく見よう。"));
 }

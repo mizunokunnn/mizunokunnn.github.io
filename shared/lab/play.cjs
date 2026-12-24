@@ -12,11 +12,12 @@ const SCRIPTS = {
       const title = await page.locator(".mail h2").textContent();
       const kind = /停止しました|別の端末|お荷物/.test(title) ? "フィッシング詐欺" : /ご請求/.test(title) ? "ワンクリック詐欺" : /90％/.test(title) ? "ショッピング詐欺" : /あした/.test(title) ? "フィッシング詐欺" : "本物";
       await page.getByRole("group", { name: "判定" }).getByText(kind, { exact: true }).click();
+      await page.locator(".stamp").waitFor({ state: "detached" });
     }
     await page.click("#open");
     await shot("2");
     await page.getByRole("tab", { name: "まとめと提出" }).click();
-    ok((await page.locator("#panel-result h2").textContent()) === "10通のうち 9通が正解", "採点");
+    ok((await page.locator("#panel-result .count").getAttribute("aria-label")) === "10通のうち 9通が正解", "採点");
     await page.fill("#r0", "ためし書き");
     await shot("3");
     await page.getByText("記録を提出用に出す").click();
@@ -39,7 +40,7 @@ const SCRIPTS = {
       await page.selectOption("#ken", ken);
       await page.locator("#look").fill(look);
       await page.getByText("10回答えさせる").click();
-      await page.getByText("資料で確かめる").click();
+      await page.getByRole("button", { name: "資料で確かめる" }).click();
       const say = await page.locator("#panel-mistake .say strong").textContent();
       ok(/ 0回/.test(say) === zero, `誤りの数 ken${ken} look${look}`, say);
     }
@@ -107,7 +108,7 @@ const SCRIPTS = {
     ok(/5 \/ 5/.test(await goals()), "見本はCSSの目標を満たす", await goals());
     await shot("1");
     const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "作品を保存" }).click()]);
-    const file = "/tmp/web-studio-test.html"; await d.saveAs(file);
+    const file = `/tmp/web-studio-test-${page.viewportSize().width}.html`; await d.saveAs(file);
     ok(d.suggestedFilename() === "夜の水族館.html", "作品の名前", d.suggestedFilename());
     for (const [k, t, want] of [["HTML", "<h1>あ</h1>\n<p>い", "2行目"], ["HTML", "<h1>あ</p>", "<h1> が閉じて"], ["HTML", "＜h1＞", "全角"], ["HTML", '<img src="a>', "閉じ忘れ"], ["CSS", "h1 {\n  color: red\n  margin: 1px;\n}", "; が抜けて"], ["CSS", "h1 {\n  colr: red;\n}", "colr"], ["CSS", "h1 {\n  color: rad;\n}", "rad"], ["CSS", "h1 {\n  color: red;\nh2 {\n color: red;\n}", "閉じて"]]) {
       if (k === "CSS") await write("HTML", "<h1>あ</h1>");
@@ -144,8 +145,7 @@ const SCRIPTS = {
     await shot("2");
     await tab("公開鍵");
     for (let i = 0; i < 60; i++) {
-      await page.getByText("ソラが新しい鍵を作る").click();
-      const v = await page.evaluate(() => { const t = (l) => [...document.querySelectorAll("#panel-public button")].find((b) => b.textContent === l); const h = document.querySelector("#hour"); h.value = String(8 + Math.floor(Math.random() * 13)); h.dispatchEvent(new Event("change")); t("秘密鍵で開ける").click(); t("公開鍵で開けてみる").click(); return [document.querySelector("#hour").value + "時", document.querySelector("#opened").textContent, document.querySelector("#panel-public .net p:last-child").textContent]; });
+      const v = await page.evaluate(() => { const t = (l) => [...document.querySelectorAll("#panel-public button")].find((b) => b.textContent === l); t("ソラが新しい鍵を作る").click(); const h = document.querySelector("#hour"); h.value = String(8 + Math.floor(Math.random() * 13)); h.dispatchEvent(new Event("change")); t("秘密鍵で開ける").click(); t("公開鍵で開けてみる").click(); return [document.querySelector("#hour").value + "時", document.querySelector("#opened").textContent, document.querySelector("#panel-public .net p:last-child").textContent]; });
       if (v[0] !== v[1] || v[2].includes(` ${parseInt(v[0])}。`)) ok(false, "RSA", v.join(" "));
     }
     ok(true, "RSA 60組");
@@ -164,7 +164,7 @@ const SCRIPTS = {
     await tab("つなげて使う");
     const want = ["ブラウザが、サ", "サーバーが、", "ブラウザが、認", "公開鍵のしくみ", "共通鍵で暗号化"];
     await page.getByText("順番を確かめる").click();
-    for (let i = 0; i < 5; i++) for (;;) { const t = await page.locator(".flow li>span:first-child").allTextContents(); const at = t.findIndex((x) => x.startsWith(want[i])); if (at === i) break; await page.locator(".flow li").nth(at).getByText("上へ").click(); }
+    for (let i = 0; i < 5; i++) for (;;) { const t = await page.locator(".flow li>span:not(.move)").allTextContents(); const at = t.findIndex((x) => x.startsWith(want[i])); if (at === i || at < 0) break; await page.locator(".flow li").nth(at).getByText("上へ").click(); }
     await page.getByText("順番を確かめる").click();
     ok((await page.locator("#panel-tls .say.good").count()) === 1, "順番の正解");
     await shot("6");
@@ -175,7 +175,7 @@ const SCRIPTS = {
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   for (const name of which === "all" ? Object.keys(SCRIPTS) : [which]) {
-    for (const width of [1280, 390]) {
+    await Promise.all([1280, 390].map(async (width) => {
       const page = await browser.newPage({ viewport: { width, height: 800 } });
       page.setDefaultTimeout(8000);
       page.on("pageerror", (e) => ok(false, name, e.message));
@@ -187,9 +187,13 @@ const SCRIPTS = {
         ok(wide <= 0, `${name} ${width} ${n} 横はみ出しなし`, wide > 0 ? wide : "");
         if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-${n}.png`, fullPage: true });
       };
+      if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/${name}-${width}-0.png` }); }
+      const go = page.locator(".go");
+      ok((await go.count()) === 1, "はじめの画面");
+      await go.click(); await page.locator(".opening").waitFor({ state: "detached" });
       try { await SCRIPTS[name](page, shot); } catch (e) { ok(false, name, e.message); if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-error.png` }); }
       await page.close();
-    }
+    }));
   }
   await browser.close();
   process.exit(failed ? 1 : 0);

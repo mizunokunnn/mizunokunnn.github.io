@@ -4,6 +4,10 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { h, save } from "../../shared/lab/lab.ts";
+import { confetti, figure, icon, opening } from "../../shared/lab/stage.ts";
+import { girl, sora } from "../../shared/lab/people.ts";
+import { nejimaru } from "../../pc-adventure/src/chars.ts";
+import { DONE, ICON, SCENE, YET } from "./art.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { cssProblem, htmlProblem, points, type Point } from "./check.ts";
 import { PICTURES } from "./pictures.ts";
@@ -53,14 +57,20 @@ function changed(): void {
   clearTimeout(timer);
   timer = window.setTimeout(() => { render(); try { localStorage.setItem(KEY, JSON.stringify(work)); } catch { /* 画像が大きいと保存できないことがある。「保存」ボタンは使える */ } }, 350);
 }
+const cheered = new Set<string>();
+let ready = false;
 let now: { html: Point[]; css: Point[] } = { html: [], css: [] };
 function drawGoals(): void {
   const doc = frame.contentDocument, view = frame.contentWindow;
   if (!doc?.body || !view) return;
   now = points(doc, view);
   const list = now[side];
-  goals.replaceChildren(h("b", {}, `${side === "html" ? "HTML（構造）" : "CSS（見た目）"}の目標 ${list.filter((p) => p.done).length} / ${list.length}`),
-    h("ul", {}, ...list.map((p) => h("li", { class: p.done ? "done" : "" }, h("span", {}, `${p.done ? "✓" : "○"} ${p.text}`), !p.done && h("small", {}, p.hint)))));
+  const count = list.filter((p) => p.done).length, all = count === list.length, bad = !problem.hidden;
+  if (all && !bad && !cheered.has(side)) { cheered.add(side); if (ready) confetti(); }
+  const talk = bad ? "むむ、どこかに抜けがござる。右の赤い文を見られよ。" : all ? "見事な腕前！ 目標は全部達成でござる。" : list.find((p) => !p.done)!.hint;
+  goals.replaceChildren(h("div", { class: "master" }, figure(nejimaru(bad ? "think" : all ? "happy" : "normal")), h("p", {}, talk)),
+    h("div", {}, h("b", {}, `${side === "html" ? "HTML（構造）" : "CSS（見た目）"}の目標 ${count} / ${list.length}`),
+      h("ul", {}, ...list.map((p) => h("li", { class: p.done ? "done" : "" }, icon(p.done ? DONE : YET), h("span", {}, p.text))))));
 }
 
 // ---------- 書く所
@@ -162,15 +172,17 @@ function submit(): void {
 }
 
 document.querySelector("#tools")!.append(
-  h("button", { onclick: openPictures }, "画像"),
-  h("button", { onclick: () => swap(HTML0, CSS0, "ひな形に戻しました。") }, "ひな形"),
-  h("button", { onclick: () => swap(SAMPLE_HTML, SAMPLE_CSS, "見本を開きました。") }, "見本"),
-  h("button", { onclick: () => opener.click() }, "開く"), opener,
-  h("button", { onclick: exportPage }, "作品を保存"),
-  h("button", { onclick: submit }, "ふり返りを提出"));
+  h("button", { onclick: openPictures }, icon(ICON.picture), "画像"),
+  h("button", { onclick: () => swap(HTML0, CSS0, "ひな形に戻しました。") }, icon(ICON.blank), "ひな形"),
+  h("button", { onclick: () => swap(SAMPLE_HTML, SAMPLE_CSS, "見本を開きました。") }, icon(ICON.sample), "見本"),
+  h("button", { onclick: () => opener.click() }, icon(ICON.open), "開く"), opener,
+  h("button", { onclick: exportPage }, icon(ICON.save), "作品を保存"),
+  h("button", { onclick: submit }, icon(ICON.send), "ふり返りを提出"));
 const pane = h("section", { class: "out", "aria-label": "できあがり" });
 const phone = h("button", { "aria-pressed": "false", onclick: () => { const on = pane.classList.toggle("phone"); phone.setAttribute("aria-pressed", String(on)); } }, "スマホの幅で見る");
-pane.append(h("div", { class: "bar" }, h("h2", {}, "できあがり"), phone), problem, h("div", { class: "stage" }, frame));
+pane.append(h("div", { class: "bar" }, h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i")), h("h2", {}, "できあがり"), phone), problem, h("div", { class: "stage" }, frame));
 app.append(h("section", { class: "write", "aria-label": "書く所" }, h("div", { class: "bar", role: "tablist" }, ...tabButtons), parts, hosts.html, hosts.css, goals), pane);
 document.body.append(dialog, bar);
 choose("html"); render();
+setTimeout(() => { ready = true; }, 1200);
+opening({ title: "Webページ|工房", copy: "HTMLで組み立て、CSSでかざる。自分のページを1枚つくろう。", scene: SCENE, cast: [girl("happy"), nejimaru("proud"), sora("happy")] });

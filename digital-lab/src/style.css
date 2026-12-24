@@ -1,21 +1,28 @@
-.tabs{margin-top:10px}
-h2.next{margin-top:48px}
-.view{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--rule)}
-.wave{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:8px;margin-bottom:6px}
-.calc{background:var(--soft);border-radius:8px;padding:10px 14px;font-variant-numeric:tabular-nums;max-width:none}
-.try{border-left:0;background:#fff6d8;border-radius:10px;padding:12px 16px;margin-top:20px;max-width:none}
+:root{--bg:#dff1f4;--head:#1d6f8d;--key:#1b7396}
+.view{width:100%;height:auto;display:block}
+.frame{border:3px solid var(--ink);border-radius:20px;background:#3a2b3c;padding:14px;box-shadow:0 6px 0 var(--ink)}
+.frame .view{border-radius:8px}
+.wave{width:100%;height:auto;display:block;border:3px solid var(--ink);border-radius:18px;background:#173443;margin-bottom:8px}
+.calc{background:#fff3c4;border-radius:14px;padding:10px 16px;font-variant-numeric:tabular-nums;max-width:none}.calc b{font-size:20px}
+.try{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;background:#ffd23f;border:3px solid var(--ink);border-radius:20px;padding:12px 20px;margin-bottom:20px}
+.try .icon{width:44px;height:44px}.try ul{margin:0;padding:0;list-style:none}.try li{padding:2px 0;word-break:auto-phrase}
 .half{max-width:460px}
-figure{margin:0}figcaption{font-size:15px;color:var(--sub);margin-top:4px}
-.scroll{overflow-x:auto;margin-top:16px}
-.bulbs{display:grid;grid-template-columns:repeat(8,minmax(0,92px));gap:8px;margin:12px 0}
-.bulb{border:2px solid #a9b1c0;border-radius:10px;background:#fff;padding:6px 0 4px;display:grid;justify-items:center;gap:4px}
-.bulb small{color:var(--sub);font-size:15px}.bulb b{font:700 24px/1.2 var(--mono)}
-.lamp{width:34px;height:34px;border-radius:50%;background:#dfe3ea;border:2px solid #a9b1c0}
-.bulb[aria-pressed=true]{border-color:#c79a00;background:#fffbe9}
-.bulb[aria-pressed=true] .lamp{background:#ffd049;border-color:#c79a00;box-shadow:0 0 14px #ffd049}
-code{font:700 19px var(--mono)}
-.chip{height:120px;border-radius:10px;border:1px solid var(--rule);margin-bottom:10px}
-.ask{font-size:20px;font-weight:700;margin:18px 0}
-.drill .field.mono{flex:0 1 280px;font-size:20px}
-@media(max-width:480px){.bulbs{gap:4px}.lamp{width:24px;height:24px}.bulb b{font-size:20px}}
-.scroll th,.scroll td{white-space:nowrap}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.picks .btn{padding:6px 4px;font-size:15px}
+.rgb0[aria-pressed=true]{background:#d8483b}.rgb1[aria-pressed=true]{background:#1d7a4c}.rgb2[aria-pressed=true]{background:#2f63d8}
+figure{margin:0}figcaption{font-weight:800;margin-top:10px;text-align:center}
+.scroll{overflow-x:auto;margin-top:18px}.scroll th,.scroll td{white-space:nowrap}
+.share{display:grid;grid-template-columns:170px auto;gap:10px;align-items:center}.share i{height:18px;border-radius:9px;background:#ef6a5b;min-width:3px}
+.bulbs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;margin:0 0 16px;background:#173443;border:3px solid var(--ink);border-radius:20px;padding:18px 16px 14px}
+.bulb{border:0;background:none;color:#fff;padding:0;display:grid;justify-items:center;border-radius:14px}
+.bulb small{font-size:16px;font-weight:800;color:#a9d6e6}.bulb b{font:800 30px/1.2 var(--font)}
+.lamp{width:min(78px,100%)}.lamp svg{display:block;width:100%}.lamp .glass{fill:#4a6b7b}.lamp .ray{opacity:0}
+.bulb[aria-pressed=true] .glass{fill:#ffd23f}.bulb[aria-pressed=true] .ray{opacity:1}.bulb[aria-pressed=true] b{color:#ffd23f}
+.bulb:hover .glass{fill:#7a98a6}.bulb[aria-pressed=true]:hover .glass{fill:#ffe27d}
+code{font:700 20px var(--mono);background:#dff1f4;border-radius:8px;padding:1px 9px}
+.flip{padding-left:1.4em}.flip li{padding:3px 0}
+.chip{height:150px;border-radius:18px;border:3px solid var(--ink);margin-bottom:12px}
+.board{background:#2d5a4b;border:8px solid #b87a45;border-radius:20px;color:#fff;padding:24px 26px;margin-bottom:18px;outline:3px solid var(--ink)}
+.ask{font-size:23px;font-weight:800;margin:0;max-width:none;line-height:1.6}
+.drill .field.mono{flex:0 1 280px;font-size:22px}
+.tally{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:32px;margin:0 0 6px}.tally .icon{width:32px;height:32px}
+@media(max-width:560px){.bulbs{gap:4px;padding:12px 6px 10px}.bulb b{font-size:22px}.bulb small{font-size:14px}.share{grid-template-columns:90px auto}.try{grid-template-columns:1fr;padding:12px 16px;gap:4px}.board{padding:16px}.ask{font-size:20px}}

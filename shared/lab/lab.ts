@@ -24,13 +24,13 @@ export function art(svg: string, label = ""): HTMLElement {
   return box;
 }
 
-export interface Tab { id: string; title: string; draw: () => Node }
+export interface Tab { id: string; title: string; draw: () => Node; /** タブの小さな絵 */ icon?: Node }
 
 /** タブ。中身は初めて開いたときに作り、あとは残す。#id を付けて開くと、そのタブから始まる */
 export function tabs(app: HTMLElement, list: Tab[], onShow?: (id: string) => void): (id: string) => void {
   const bar = h("div", { class: "tabs", role: "tablist" });
   const panels = new Map<string, HTMLElement>();
-  const buttons = list.map((t) => h("button", { role: "tab", id: `tab-${t.id}`, "aria-controls": t.id, onclick: () => show(t.id) }, t.title));
+  const buttons = list.map((t) => h("button", { role: "tab", id: `tab-${t.id}`, "aria-controls": t.id, onclick: () => show(t.id) }, t.icon, t.title));
   bar.append(...buttons);
   app.append(bar);
   for (const t of list) {
