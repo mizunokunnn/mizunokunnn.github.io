@@ -110,6 +110,15 @@ def _describe(exc):
     }
 
 
+def _prepare(code):
+    """生徒のコードを動かす場所を、毎回新しく作る。"""
+    linecache.cache[FILE] = (len(code), None, code.splitlines(keepends=True), FILE)
+    main = type(sys)("__main__")
+    main.__dict__.update({"__builtins__": builtins, "__file__": FILE})
+    sys.modules["__main__"] = main
+    return main
+
+
 def run(code, inputs, seed):
     """エラーの内容（JSON）を返す。正常なら "null"、入力待ちなら "input"。"""
     global _tracer
@@ -121,12 +130,7 @@ def run(code, inputs, seed):
     builtins.exit = builtins.quit = sys.exit
     time.sleep = _sleep
     random.seed(seed)
-    lines = code.splitlines(keepends=True)
-    linecache.cache[FILE] = (len(code), None, lines, FILE)
-    scope = {"__name__": "__main__", "__builtins__": builtins, "__file__": FILE}
-    main = type(sys)("__main__")
-    main.__dict__.update(scope)
-    sys.modules["__main__"] = main
+    main = _prepare(code)
     try:
         tree = ast.parse(code, FILE)
         program = compile(tree, FILE, "exec")
@@ -144,3 +148,93 @@ def run(code, inputs, seed):
     except BaseException as exc:
         return json.dumps(_describe(exc))
     return "null"
+
+
+class _TooMuch(BaseException):
+    """判定のとき、表示が多すぎる合図。"""
+
+
+class _Capture(_Stream):
+    def __init__(self):
+        super().__init__(False)
+        self.parts = []
+        self._size = 0
+
+    def write(self, text):
+        if not isinstance(text, str):
+            raise TypeError(f"write() argument must be str, not {type(text).__name__}")
+        self.parts.append(text)
+        self._size += len(text)
+        if self._size > 10_000:
+            raise _TooMuch
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def take(self):
+        text = "".join(self.parts)
+        self.parts.clear()
+        return text
+
+
+def _replace_lists(tree, given):
+    """「points = [...]」の右側を、判定用のリストに入れかえる。"""
+    left = dict(given)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            values = left.pop(node.targets[0].id, None)
+            if values is not None:
+                new = ast.parse(repr(values), mode="eval").body
+                for part in ast.walk(new):
+                    ast.copy_location(part, node.value)
+                node.value = new
+    return left
+
+
+def judge(code, test):
+    """課題の判定を1回行う。inputのメッセージは結果に入れない。"""
+    global _tracer
+    _tracer = None
+    test = json.loads(test)
+    inputs = list(test.get("inputs", []))
+    capture = _Capture()
+    sys.stdout, sys.stderr = capture, _Capture()
+    sys.stdin = _Stdin()
+
+    def next_input(prompt="", /):
+        str(prompt)
+        if not inputs:
+            raise _NeedInput
+        return inputs.pop(0)
+
+    builtins.input = next_input
+    builtins.exit = builtins.quit = sys.exit
+    time.sleep = lambda seconds, /: None
+    random.seed(0)
+    main = _prepare(code)
+    error = None
+    problem = ""
+    try:
+        tree = ast.parse(code, FILE)
+        main.__dict__.update(_replace_lists(tree, test.get("given", {})))
+        try:
+            exec(compile(tree, FILE, "exec"), main.__dict__)
+        except SystemExit:
+            pass
+        if call := test.get("call"):
+            capture.take()
+            if not callable(getattr(main, call.partition("(")[0], None)):
+                problem = "missing"
+            else:
+                value = eval(compile(call, "<judge>", "eval"), main.__dict__)
+                capture.take()
+                capture.write(str(value))
+    except _NeedInput:
+        problem = "input"
+    except _TooMuch:
+        problem = "flood"
+    except BaseException as exc:
+        error = _describe(exc)
+    output = "" if problem == "flood" else capture.take()
+    return json.dumps({"output": output, "error": error, "problem": problem})

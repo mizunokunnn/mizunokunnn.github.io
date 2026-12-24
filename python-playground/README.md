@@ -11,6 +11,9 @@ npm run build
 
 - `src/main.ts` 画面、`src/worker.ts` Pythonを動かす側、`src/runner.py` 生徒のコードの実行、`src/tracer.py` と `src/trace.ts` 変数トレース
 - `src/errors.ts` エラーの日本語の説明、`src/samples.ts` 見本のコード、`src/theme.ts` コード欄の配色
+- `src/tasks.ts` 課題の問題・ヒント・答え・判定のデータ、`src/scenes.ts` 課題のイラスト、`src/challenge.ts` 課題モードの画面
+
+課題を足すときは、`src/tasks.ts` に問題を、`src/scenes.ts` に同じ `id` の絵を足す。アドレスの後ろに `#task=menu` のように付けると、その課題が開く。
 
 ## 同梱しているもの
 

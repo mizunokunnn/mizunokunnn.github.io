@@ -4,14 +4,17 @@ import { indentUnit } from "@codemirror/language";
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
+import { Challenge, type Verdict } from "./challenge.ts";
 import { explain } from "./errors.ts";
 import type { FromWorker, PyError, ToWorker } from "./protocol.ts";
 import { SAMPLES } from "./samples.ts";
+import { TASKS, type Task } from "./tasks.ts";
 import { darkTheme } from "./theme.ts";
 import { TraceTable } from "./trace.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const runButton = $<HTMLButtonElement>("run");
+const judgeButton = $<HTMLButtonElement>("judge");
 const stopButton = $<HTMLButtonElement>("stop");
 const consoleBox = $("console");
 const status = $("status");
@@ -59,6 +62,10 @@ const markedLine = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+const challenge = new Challenge((task) => openTask(task));
+/** 課題を開いている間、ふだんのコードをとっておく */
+let freeCode = "";
+
 const draft = read("sessionStorage", KEY);
 const previous = read("localStorage", KEY);
 
@@ -82,12 +89,25 @@ const editor = new EditorView({
     EditorView.updateListener.of((update) => {
       if (!update.docChanged) return;
       const code = editor.state.doc.toString();
+      if (switching) return;
+      if (challenge.current) {
+        challenge.keep(code);
+        return;
+      }
       store("sessionStorage", KEY, code);
       store("localStorage", KEY, code);
       $("restore").hidden = true;
     }),
   ],
 });
+
+/** 課題とふだんのコードを切りかえる間は、書きかけとして保存しない */
+let switching = false;
+function setCode(code: string): void {
+  switching = true;
+  editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: code }, selection: { anchor: 0 } });
+  switching = false;
+}
 
 function replaceCode(code: string, message: string): void {
   const before = editor.state.doc.toString();
@@ -181,6 +201,9 @@ let assets: { script: string; wasm: ArrayBuffer; stdlib: ArrayBuffer } | undefin
 let worker: Worker | undefined;
 let ready = false;
 let program: Program | null = null;
+let judging: { code: string; verdicts: Verdict[]; timer: number } | null = null;
+/** 実行中に表示された文字。課題のイラストに出す */
+let printed = "";
 let clock = 0;
 
 async function unpack(id: string): Promise<ArrayBuffer> {
@@ -216,9 +239,12 @@ function broken(message: string): void {
 let version = "";
 function update(): void {
   runButton.disabled = !ready;
+  judgeButton.disabled = !ready || program !== null || judging !== null;
+  runButton.disabled ||= judging !== null;
   runButton.hidden = program !== null;
   stopButton.hidden = program === null;
-  if (!program) status.textContent = ready ? `Python ${version}` : "Pythonを準備しています…";
+  if (judging) status.textContent = "判定中";
+  else if (!program) status.textContent = ready ? `Python ${version}` : "Pythonを準備しています…";
 }
 
 function receive(message: FromWorker): void {
@@ -232,6 +258,7 @@ function receive(message: FromWorker): void {
       broken(message.message);
       break;
     case "out":
+      if (!message.err) printed += message.text;
       append(message.err ? element("span", "err", message.text) : document.createTextNode(message.text));
       break;
     case "trace":
@@ -264,13 +291,18 @@ function receive(message: FromWorker): void {
     case "done":
       finish();
       trace.finish();
+      challenge.draw(printed);
       if (message.error) showError(message.error);
+      break;
+    case "judged":
+      if (judging) judged(message.result);
       break;
   }
 }
 
 function start(): void {
-  if (!ready || program) return;
+  if (!ready || program || judging) return;
+  printed = "";
   $("toast").hidden = true;
   consoleBox.replaceChildren();
   editor.dispatch({ effects: markLine.of(null) });
@@ -304,6 +336,75 @@ function halt(message: string): void {
   boot().catch((error) => broken(String(error)));
 }
 
+// ---- 課題 ----
+
+function openTask(task: Task | null): void {
+  if (program) halt("停止しました");
+  if (judging) stopJudging();
+  if (!challenge.current) freeCode = editor.state.doc.toString();
+  challenge.show(task);
+  setCode(task ? challenge.code(task) : freeCode);
+  editor.dispatch({ effects: markLine.of(null) });
+  consoleBox.replaceChildren();
+  trace.clear();
+  $("toast").hidden = true;
+  $("restore").hidden = true;
+  document.querySelector("main")!.scrollTop = 0;
+  history.replaceState(null, "", task ? `#task=${task.id}` : location.pathname + location.search);
+}
+
+function startJudge(): void {
+  if (!ready || program || judging || !challenge.current) return;
+  consoleBox.replaceChildren();
+  trace.clear();
+  editor.dispatch({ effects: markLine.of(null) });
+  judging = { code: editor.state.doc.toString(), verdicts: [], timer: 0 };
+  update();
+  judgeNext();
+}
+
+function judgeNext(): void {
+  const tests = challenge.current!.tests;
+  const { inputs, given, call } = tests[judging!.verdicts.length];
+  judging!.timer = window.setTimeout(() => {
+    judging!.verdicts.push("timeout");
+    worker?.terminate();
+    showVerdicts();
+    boot().catch((error) => broken(String(error)));
+  }, 5000);
+  send({ type: "judge", code: judging!.code, test: { inputs, given, call } });
+}
+
+function judged(result: Verdict): void {
+  clearTimeout(judging!.timer);
+  judging!.verdicts.push(result);
+  // エラーは、次を調べても同じことが多いので、そこで止めて見せる
+  const stop = result !== "timeout" && result.error !== null;
+  if (stop || judging!.verdicts.length === challenge.current!.tests.length) showVerdicts();
+  else judgeNext();
+}
+
+function showVerdicts(): void {
+  const { verdicts } = judging!;
+  stopJudging();
+  append(challenge.report(verdicts));
+  consoleBox.scrollTop = 0;
+  $("result").scrollIntoView({ block: "nearest" });
+  const last = verdicts.at(-1)!;
+  if (last !== "timeout" && last.error?.line) pointAt(last.error.line, "cm-wrongLine");
+  const first = verdicts[0];
+  if (first !== "timeout") challenge.draw(first.output);
+}
+
+function stopJudging(): void {
+  clearTimeout(judging?.timer);
+  judging = null;
+  update();
+}
+
+judgeButton.onclick = startJudge;
+$("task-close").onclick = () => openTask(null);
+
 // ---- ボタン ----
 
 function save(): void {
@@ -321,9 +422,13 @@ $("clear").onclick = () => {
 };
 $("new").onclick = () => {
   if (program) halt("停止しました");
+  if (judging) return;
   consoleBox.replaceChildren();
   trace.clear();
-  replaceCode("", "コードと実行結果を消しました");
+  const task = challenge.current;
+  if (task) replaceCode(task.starter, "コードを最初の状態に戻しました");
+  else replaceCode("", "コードと実行結果を消しました");
+  challenge.draw("");
   editor.focus();
 };
 $("save").onclick = save;
@@ -333,6 +438,7 @@ $("open").onclick = () => fileInput.click();
 fileInput.onchange = async () => {
   const file = fileInput.files?.[0];
   fileInput.value = "";
+  if (file && challenge.current) openTask(null);
   if (file) replaceCode(await file.text(), `${file.name} を開きました`);
 };
 
@@ -341,6 +447,7 @@ SAMPLES.forEach((sample, index) => samples.add(new Option(`${sample.title}（${s
 samples.onchange = () => {
   const sample = SAMPLES[Number(samples.value)];
   samples.value = "";
+  if (challenge.current) openTask(null);
   replaceCode(sample.code, `見本「${sample.title}」を開きました`);
 };
 
@@ -368,5 +475,14 @@ if (draft === null && previous && previous !== SAMPLES[0].code) {
     $("restore").hidden = true;
   };
 }
+
+// アドレスの後ろに #task=menu のように付けると、その課題が開く
+function openFromAddress(): void {
+  const id = location.hash.match(/^#task=(\w+)$/)?.[1];
+  const task = TASKS.find((candidate) => candidate.id === id);
+  if (task && task !== challenge.current) openTask(task);
+}
+window.addEventListener("hashchange", openFromAddress);
+openFromAddress();
 
 boot().catch((error) => broken(String(error)));

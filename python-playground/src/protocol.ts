@@ -28,10 +28,28 @@ export interface RunRequest {
   seed: number;
 }
 
+/** 課題の判定1回分 */
+export interface JudgeTest {
+  /** input( ) に順に渡す値 */
+  inputs?: string[];
+  /** 生徒のコードの中のリストを、この中身に入れかえる */
+  given?: Record<string, (number | string)[]>;
+  /** 生徒の関数の呼び出し。これがあるときは、表示ではなく返ってきた値を調べる */
+  call?: string;
+}
+
+export interface JudgeResult {
+  output: string;
+  error: PyError | null;
+  /** 入力が足りない、表示が多すぎる、関数がない */
+  problem: "" | "input" | "flood" | "missing";
+}
+
 export type ToWorker =
   | { type: "init"; wasm: ArrayBuffer; stdlib: ArrayBuffer }
   | RunRequest
-  | { type: "input"; value: string };
+  | { type: "input"; value: string }
+  | { type: "judge"; code: string; test: JudgeTest };
 
 export type FromWorker =
   | { type: "ready"; version: string }
@@ -41,4 +59,5 @@ export type FromWorker =
   | { type: "trace"; row: TraceRow }
   | { type: "traceFull" }
   | { type: "flood" }
-  | { type: "done"; error: PyError | null };
+  | { type: "done"; error: PyError | null }
+  | { type: "judged"; result: JudgeResult };

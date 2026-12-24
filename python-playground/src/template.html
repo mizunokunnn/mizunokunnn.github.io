@@ -14,6 +14,7 @@
 <header>
   <h1>Pythonプレイグラウンド</h1>
   <div class="tools">
+    <button id="tasks" class="go">課題</button>
     <select id="samples" aria-label="見本を開く"><option value="">見本を開く</option></select>
     <button id="open">ファイルを開く</button>
     <button id="save">保存</button>
@@ -27,15 +28,32 @@
   <button id="restore-delete">消す</button>
 </div>
 <main>
+  <div id="left">
+  <section id="task" aria-labelledby="task-title" hidden>
+    <div class="bar">
+      <h2 id="task-title"></h2>
+      <button id="task-hint" class="plain">ヒント</button>
+      <button id="task-fold" class="plain" aria-controls="task-body">たたむ</button>
+      <button id="task-list-button" class="plain">一覧</button>
+      <button id="task-close" class="plain">やめる</button>
+    </div>
+    <div id="task-body">
+      <div id="task-scene"></div>
+      <div id="task-text"></div>
+      <ol id="task-hints" aria-label="ヒント"></ol>
+    </div>
+  </section>
   <section id="edit" aria-label="コード">
     <div class="bar">
       <h2>コード</h2>
       <button id="new" class="plain">新規（全部消す）</button>
       <button id="run" class="run" disabled>実行</button>
       <button id="stop" class="stop" hidden>停止</button>
+      <button id="judge" class="judge" hidden disabled>判定</button>
     </div>
     <div id="editor"></div>
   </section>
+  </div>
   <section id="result" aria-label="実行結果">
     <div class="bar">
       <h2>実行結果</h2>
@@ -52,6 +70,15 @@
     <div id="trace-table" tabindex="0"></div>
   </section>
 </main>
+<dialog id="list" aria-labelledby="list-title">
+  <div class="list-head">
+    <h2 id="list-title">課題</h2>
+    <span id="list-count"></span>
+    <button id="list-close" class="plain">閉じる</button>
+  </div>
+  <div id="list-groups"></div>
+  <p class="list-foot">クリアの記録と書いたコードは、この端末のブラウザに残ります。<button id="list-reset" class="plain">記録とコードを消す</button></p>
+</dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
 <script type="text/plain" id="data-worker">{{WORKER}}</script>
 <script type="text/plain" id="data-wasm">{{WASM}}</script>
