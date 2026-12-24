@@ -51,11 +51,15 @@ export function* selectionSort(data: number[]): Steps {
   }
 }
 
-export function* mergeSort(data: number[], from = 0, to = data.length): Steps {
+export function* mergeSort(data: number[]): Steps {
+  yield* mergePart(data, 0, data.length);
+}
+
+function* mergePart(data: number[], from: number, to: number): Steps {
   if (to - from < 2) return;
   const middle = Math.floor((from + to) / 2);
-  yield* mergeSort(data, from, middle);
-  yield* mergeSort(data, middle, to);
+  yield* mergePart(data, from, middle);
+  yield* mergePart(data, middle, to);
   const merged: number[] = [];
   let a = from;
   let b = middle;
