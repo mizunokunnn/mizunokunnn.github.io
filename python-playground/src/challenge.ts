@@ -1,5 +1,6 @@
 // 課題モード：一覧、問題の表示、判定の結果、クリアの記録。
 import type { JudgeResult } from "./protocol.ts";
+import type { RaceKind } from "./race.ts";
 import { drawScene } from "./scenes.ts";
 import { explain } from "./errors.ts";
 import { GROUPS, nameOf, type Task, TASKS } from "./tasks.ts";
@@ -30,13 +31,18 @@ export class Challenge {
   current: Task | null = null;
   private cleared = new Set<string>();
 
-  constructor(private readonly onPick: (task: Task) => void) {
+  constructor(
+    private readonly onPick: (task: Task) => void,
+    private readonly onRace: (kind: RaceKind) => void,
+    private readonly onMeasure: (task: Task) => void,
+  ) {
     try {
       this.cleared = new Set(JSON.parse(localStorage.getItem(CLEARED) ?? "[]"));
     } catch {
       // 記録を読めない端末では、記録なしで使う
     }
     $("task-hint").onclick = () => this.showHint();
+    $("task-race").onclick = () => this.onRace(this.current!.compare!);
     $("task-fold").onclick = () => this.fold(!$("task-body").hidden);
     $("tasks").onclick = () => this.openList();
     $("task-list-button").onclick = () => this.openList();
@@ -68,6 +74,7 @@ export class Challenge {
     $("judge").hidden = !task;
     $("new").textContent = task ? "最初に戻す" : "新規（全部消す）";
     if (!task) return;
+    $("task-race").hidden = !task.compare;
     $("task-title").textContent = `課題${nameOf(task)}`;
     const text = $("task-text");
     text.replaceChildren(...task.text.map((line) => element("p", "", line)));
@@ -206,6 +213,11 @@ export class Challenge {
     const go = element("button", "run", next ? "次の課題へ" : "課題一覧へ");
     go.onclick = () => (next ? this.onPick(next) : this.openList());
     row.append(go);
+    if (task.compare) {
+      const graph = element("button", "plain", "比べた回数をグラフで見る");
+      graph.onclick = () => this.onMeasure(task);
+      row.append(graph);
+    }
     const details = document.createElement("details");
     details.append(element("summary", "", "答えの例を見る"), element("pre", "", task.answer.trimEnd()));
     box.append(row, details);
@@ -232,7 +244,16 @@ export class Challenge {
           item.append(button);
           list.append(item);
         }
-        section.append(element("h3", "", group.title), list);
+        const heading = element("h3", "", group.title);
+        if (group.race) {
+          const race = element("button", "plain", "計算量の競争を見る");
+          race.onclick = () => {
+            $<HTMLDialogElement>("list").close();
+            this.onRace("search");
+          };
+          heading.append(race);
+        }
+        section.append(heading, list);
         return section;
       }),
     );

@@ -6,8 +6,10 @@ import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { Challenge, type Verdict } from "./challenge.ts";
 import { explain } from "./errors.ts";
-import type { FromWorker, PyError, ToWorker } from "./protocol.ts";
+import type { FromWorker, JudgeTest, MeasureResult, PyError, ToWorker } from "./protocol.ts";
 import { SAMPLES } from "./samples.ts";
+import { Measure } from "./measure.ts";
+import { Race, type RaceKind } from "./race.ts";
 import { TASKS, type Task } from "./tasks.ts";
 import { darkTheme } from "./theme.ts";
 import { TraceTable } from "./trace.ts";
@@ -62,7 +64,11 @@ const markedLine = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-const challenge = new Challenge((task) => openTask(task));
+const challenge = new Challenge(
+  (task) => openTask(task),
+  (kind) => openLab(kind),
+  (task) => openLab("mine", task),
+);
 /** 課題を開いている間、ふだんのコードをとっておく */
 let freeCode = "";
 
@@ -253,6 +259,8 @@ function receive(message: FromWorker): void {
       ready = true;
       version = message.version;
       update();
+      waiting?.();
+      waiting = undefined;
       break;
     case "failed":
       broken(message.message);
@@ -293,6 +301,9 @@ function receive(message: FromWorker): void {
       trace.finish();
       challenge.draw(printed);
       if (message.error) showError(message.error);
+      break;
+    case "measured":
+      measured?.(message.result);
       break;
     case "judged":
       if (judging) judged(message.result);
@@ -402,6 +413,79 @@ function stopJudging(): void {
   update();
 }
 
+// ---- 計算量をくらべる ----
+
+const lab = $<HTMLDialogElement>("lab");
+const race = new Race();
+let measured: ((result: MeasureResult) => void) | undefined;
+/** 回数を調べる課題と、そのときのコード */
+let subject: { task: Task; code: string } | null = null;
+
+const measure = new Measure($("measure"), (code, test: JudgeTest) => {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      measured = undefined;
+      restart();
+      resolve("timeout");
+    }, 20_000);
+    measured = (result) => {
+      clearTimeout(timer);
+      measured = undefined;
+      resolve(result);
+    };
+    send({ type: "measure", code, test });
+  });
+});
+
+function restart(): void {
+  worker?.terminate();
+  boot().catch((error) => broken(String(error)));
+}
+
+function openLab(kind: RaceKind | "mine", task?: Task): void {
+  if (task) {
+    if (!ready || program || judging) return;
+    subject = { task, code: editor.state.doc.toString() };
+  }
+  if (measure.cancel()) {
+    measured = undefined;
+    restart();
+  }
+  race.stop();
+  if (!lab.open) lab.showModal();
+  for (const button of lab.querySelectorAll<HTMLButtonElement>("[data-lab]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.lab === kind));
+    if (button.dataset.lab === "mine") button.hidden = !subject;
+  }
+  $("race").hidden = kind === "mine";
+  $("measure").hidden = kind !== "mine";
+  if (kind === "mine") whenReady(() => measure.show(subject!.task, subject!.code));
+  else race.show(kind);
+}
+
+/** Pythonを立ち上げ直している間は、待ってから始める */
+let waiting: (() => void) | undefined;
+function whenReady(action: () => void): void {
+  waiting = undefined;
+  if (ready) action();
+  else waiting = action;
+}
+
+for (const button of lab.querySelectorAll<HTMLButtonElement>("[data-lab]")) {
+  button.onclick = () => openLab(button.dataset.lab as RaceKind | "mine");
+}
+$("lab-close").onclick = () => lab.close();
+lab.onclose = () => {
+  race.stop();
+  waiting = undefined;
+  subject = null;
+  if (measure.cancel()) {
+    measured = undefined;
+    restart();
+  }
+  if (location.hash.startsWith("#race=")) history.replaceState(null, "", location.pathname + location.search);
+};
+
 judgeButton.onclick = startJudge;
 $("task-close").onclick = () => openTask(null);
 
@@ -476,8 +560,10 @@ if (draft === null && previous && previous !== SAMPLES[0].code) {
   };
 }
 
-// アドレスの後ろに #task=menu のように付けると、その課題が開く
+// アドレスの後ろに #task=menu のように付けると、その課題が開く。#race=search と #race=sort は競争アニメーション
 function openFromAddress(): void {
+  const kind = location.hash.match(/^#race=(search|sort)$/)?.[1];
+  if (kind) return openLab(kind as RaceKind);
   const id = location.hash.match(/^#task=(\w+)$/)?.[1];
   const task = TASKS.find((candidate) => candidate.id === id);
   if (task && task !== challenge.current) openTask(task);

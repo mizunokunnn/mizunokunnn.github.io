@@ -45,11 +45,17 @@ export interface JudgeResult {
   problem: "" | "input" | "flood" | "missing";
 }
 
+/** 比べた回数。動かなかったときは null */
+export interface MeasureResult {
+  count: number | null;
+}
+
 export type ToWorker =
   | { type: "init"; wasm: ArrayBuffer; stdlib: ArrayBuffer }
   | RunRequest
   | { type: "input"; value: string }
-  | { type: "judge"; code: string; test: JudgeTest };
+  | { type: "judge"; code: string; test: JudgeTest }
+  | { type: "measure"; code: string; test: JudgeTest };
 
 export type FromWorker =
   | { type: "ready"; version: string }
@@ -60,4 +66,5 @@ export type FromWorker =
   | { type: "traceFull" }
   | { type: "flood" }
   | { type: "done"; error: PyError | null }
-  | { type: "judged"; result: JudgeResult };
+  | { type: "judged"; result: JudgeResult }
+  | { type: "measured"; result: MeasureResult };

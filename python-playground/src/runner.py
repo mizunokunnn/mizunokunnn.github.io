@@ -179,28 +179,20 @@ class _Capture(_Stream):
 
 
 def _replace_lists(tree, given):
-    """「points = [...]」の右側を、判定用のリストに入れかえる。"""
+    """「points = [...]」の右側を、判定用のリストに入れかえる。main に加える変数を返す。"""
     left = dict(given)
+    hidden = {f"<{name}>": values for name, values in given.items()}
     for node in tree.body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            values = left.pop(node.targets[0].id, None)
-            if values is not None:
-                new = ast.parse(repr(values), mode="eval").body
-                for part in ast.walk(new):
-                    ast.copy_location(part, node.value)
-                node.value = new
-    return left
+            name = node.targets[0].id
+            if left.pop(name, None) is not None:
+                node.value = ast.copy_location(ast.Name(f"<{name}>", ast.Load()), node.value)
+    return hidden | left
 
 
-def judge(code, test):
-    """課題の判定を1回行う。inputのメッセージは結果に入れない。"""
-    global _tracer
-    _tracer = None
-    test = json.loads(test)
+def _set_scene(output, test):
+    """画面の代わりに output へ出し、input には用意した値を渡す。"""
     inputs = list(test.get("inputs", []))
-    capture = _Capture()
-    sys.stdout, sys.stderr = capture, _Capture()
-    sys.stdin = _Stdin()
 
     def next_input(prompt="", /):
         str(prompt)
@@ -208,10 +200,21 @@ def judge(code, test):
             raise _NeedInput
         return inputs.pop(0)
 
+    sys.stdout, sys.stderr = output, _Capture()
+    sys.stdin = _Stdin()
     builtins.input = next_input
     builtins.exit = builtins.quit = sys.exit
     time.sleep = lambda seconds, /: None
     random.seed(0)
+
+
+def judge(code, test):
+    """課題の判定を1回行う。inputのメッセージは結果に入れない。"""
+    global _tracer
+    _tracer = None
+    test = json.loads(test)
+    capture = _Capture()
+    _set_scene(capture, test)
     main = _prepare(code)
     error = None
     problem = ""
@@ -238,3 +241,53 @@ def judge(code, test):
         error = _describe(exc)
     output = "" if problem == "flood" else capture.take()
     return json.dumps({"output": output, "error": error, "problem": problem})
+
+
+def _counted(values):
+    """比べられた回数を数える整数のリストと、回数を返す関数を作る。
+
+    同じ組を続けて比べたとき（if a == b のあとの elif a < b など）は、1回と数える。
+    """
+    count = 0
+    last = None
+
+    def counting(name):
+        compare = getattr(int, name)
+
+        def method(self, other):
+            nonlocal count, last
+            pair = (id(self), id(other) if type(other) is Counted else None)
+            if pair != last:
+                last = pair
+                count += 1
+            return compare(self, other)
+
+        return method
+
+    names = ("__lt__", "__le__", "__gt__", "__ge__", "__eq__", "__ne__")
+    Counted = type("int", (int,), {name: counting(name) for name in names} | {"__hash__": int.__hash__})
+    return [Counted(value) for value in values], lambda: count
+
+
+def measure(code, test):
+    """リストの中の値を比べた回数を数える。表示は時間がかかるので、しない。"""
+    global _tracer
+    _tracer = None
+    test = json.loads(test)
+    _set_scene(_Capture(), test)
+    main = _prepare(code)
+    (name, values), = test["given"].items()
+    counted, total = _counted(values)
+    real_print = builtins.print
+    builtins.print = lambda *args, **options: None
+    try:
+        tree = ast.parse(code, FILE)
+        main.__dict__.update(_replace_lists(tree, {name: counted}))
+        exec(compile(tree, FILE, "exec"), main.__dict__)
+    except SystemExit:
+        pass
+    except BaseException:
+        return json.dumps({"count": None})
+    finally:
+        builtins.print = real_print
+    return json.dumps({"count": total()})

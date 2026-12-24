@@ -33,6 +33,7 @@
     <div class="bar">
       <h2 id="task-title"></h2>
       <button id="task-hint" class="plain">ヒント</button>
+      <button id="task-race" class="plain">競争を見る</button>
       <button id="task-fold" class="plain" aria-controls="task-body">たたむ</button>
       <button id="task-list-button" class="plain">一覧</button>
       <button id="task-close" class="plain">やめる</button>
@@ -78,6 +79,30 @@
   </div>
   <div id="list-groups"></div>
   <p class="list-foot">クリアの記録と書いたコードは、この端末のブラウザに残ります。<button id="list-reset" class="plain">記録とコードを消す</button></p>
+</dialog>
+<dialog id="lab" aria-labelledby="lab-title">
+  <div class="list-head">
+    <h2 id="lab-title">計算量をくらべる</h2>
+    <div class="tabs" role="group" aria-label="くらべるもの">
+      <button data-lab="search">探索</button>
+      <button data-lab="sort">並べかえ</button>
+      <button data-lab="mine" hidden>自分のコード</button>
+    </div>
+    <button id="lab-close" class="plain">閉じる</button>
+  </div>
+  <div id="race">
+    <div class="controls">
+      <label>データの数 <select id="race-size"></select></label>
+      <label id="race-target-box">さがすもの <select id="race-target"><option value="last">いちばん後ろ</option><option value="random">おまかせ</option><option value="none">ない番号</option></select></label>
+      <label>速さ <select id="race-speed"><option value="0.4">ゆっくり</option><option value="1" selected>ふつう</option><option value="4">はやい</option></select></label>
+      <button id="race-start" class="run">スタート</button>
+    </div>
+    <p id="race-summary" class="message" role="status"></p>
+    <div id="race-lanes"></div>
+    <div id="race-history"></div>
+    <p id="race-note" class="sub"></p>
+  </div>
+  <div id="measure" hidden></div>
 </dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
 <script type="text/plain" id="data-worker">{{WORKER}}</script>

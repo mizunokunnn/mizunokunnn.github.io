@@ -1,4 +1,5 @@
 import type { JudgeTest } from "./protocol.ts";
+import type { RaceKind } from "./race.ts";
 
 export interface Task {
   /** アドレスの #task= とクリアの記録に使う。あとから変えない */
@@ -6,6 +7,8 @@ export interface Task {
   title: string;
   /** 学ぶこと。題名の後ろにかっこで出す */
   topic: string;
+  /** 計算量をくらべる課題なら、その種類 */
+  compare?: RaceKind;
   /** 問題文。1つの文字列が1段落 */
   text: string[];
   example: { input?: string; output: string };
@@ -17,6 +20,8 @@ export interface Task {
 
 export interface TaskGroup {
   title: string;
+  /** 競争アニメーションのボタンを出す */
+  race?: boolean;
   tasks: Task[];
 }
 
@@ -308,11 +313,13 @@ export const GROUPS: TaskGroup[] = [
   },
   {
     title: "探索と並べかえ（アルゴリズム）",
+    race: true,
     tasks: [
       {
         id: "locker",
         title: "落とし物のロッカー",
         topic: "線形探索",
+        compare: "search",
         text: ["numbers には、落とし物の受付番号が、ロッカーの1番目から順に入っています。番号を入力すると、前から順に調べて、何番目のロッカーにあるかを表示するプログラムを作りましょう。なければ「ありません」と表示します。", "前から1つずつ調べるこの方法を、線形探索といいます。判定では、numbers の中身も変えます。"],
         example: { input: "27", output: "3番目" },
         starter: `numbers = [41, 18, 27, 63, 9]\ntarget = int(input("受付番号: "))\nplace = 0\n`,
@@ -329,6 +336,7 @@ export const GROUPS: TaskGroup[] = [
         id: "library",
         title: "図書室の本さがし",
         topic: "二分探索",
+        compare: "search",
         text: [
           "books には、本の番号が小さい順に入っています。さがす番号を入力すると、真ん中の本を調べて、残りの半分だけに絞ることをくり返すプログラムを作りましょう。調べた本の番号を1行ずつ表示し、最後に「ありました」か「ありません」を表示します。",
           "この方法を二分探索といいます。真ん中は (left + right) // 2 で決めます。判定では、books の中身も変えます。",
@@ -363,6 +371,7 @@ export const GROUPS: TaskGroup[] = [
         id: "bubble",
         title: "背の順に並ぼう",
         topic: "バブルソート",
+        compare: "sort",
         text: [
           "「背の順の第一歩」で行った、前から最後までの入れかえを、人数より1少ない回数だけくり返すと、背の低い順に並びます。1回終わるごとに heights を表示するプログラムを作りましょう。途中で並び終わっても、決まった回数だけくり返します。",
           "この方法をバブルソートといいます。判定では、heights の中身を変えます。",
@@ -384,6 +393,7 @@ export const GROUPS: TaskGroup[] = [
         id: "select",
         title: "100m走の順位",
         topic: "選択ソート",
+        compare: "sort",
         text: [
           "times には、100m走のタイム（秒）が入っています。まず全体からいちばん小さいタイムを見つけ、先頭と1回入れかえます。次は2番目から後ろで同じことをします。これを、人数より1少ない回数だけくり返し、1回ごとに times を表示するプログラムを作りましょう。",
           "この方法を選択ソートといいます。判定では、times の中身を変えます。",

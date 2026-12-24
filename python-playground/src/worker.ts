@@ -15,6 +15,7 @@ type Run = (code: string, inputs: string, seed: number) => Promise<string>;
 const post = (message: FromWorker) => self.postMessage(message);
 
 let run: Run | undefined;
+let measure: ((code: string, test: string) => string) | undefined;
 let judge: ((code: string, test: string) => string) | undefined;
 let answer: ((value: string) => void) | undefined;
 
@@ -82,6 +83,7 @@ async function init(wasm: ArrayBuffer, stdlib: ArrayBuffer): Promise<void> {
   pyodide.runPython(runner, { globals: scope, filename: "<playground>" });
   const pyRun = scope.get("run");
   judge = scope.get("judge");
+  measure = scope.get("measure");
   // 途中で入力を待つ機能がないブラウザでは、ふつうに呼び出す（入力のたびに最初からやり直す）
   const canWait = await pyRun.callPromising("", "[]", 0).then(() => true, () => false);
   run = async (code, inputs, seed) =>
@@ -103,11 +105,16 @@ function judgeOne(code: string, test: JudgeTest): void {
   post({ type: "judged", result: JSON.parse(judge!(code, JSON.stringify(test))) });
 }
 
+function measureOne(code: string, test: JudgeTest): void {
+  post({ type: "measured", result: JSON.parse(measure!(code, JSON.stringify(test))) });
+}
+
 self.onmessage = (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   const fail = (error: unknown) => post({ type: "failed", message: String(error) });
   if (message.type === "init") init(message.wasm, message.stdlib).catch(fail);
   else if (message.type === "run") start(message).catch(fail);
   else if (message.type === "judge") judgeOne(message.code, message.test);
+  else if (message.type === "measure") measureOne(message.code, message.test);
   else answer?.(message.value);
 };
