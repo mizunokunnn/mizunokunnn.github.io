@@ -14,5 +14,5 @@
     "baseUrl": ".",
     "paths": { "*": ["./node_modules/*", "./node_modules/@types/*"] }
   },
-  "include": ["*.ts", "../../mail-check/src", "../../ai-words/src", "../../digital-lab/src", "../../web-studio/src", "../../cipher-lab/src", "../../data-cleaning/src"]
+  "include": ["*.ts", "../../mail-check/src", "../../ai-words/src", "../../digital-lab/src", "../../web-studio/src", "../../cipher-lab/src", "../../data-cleaning/src", "../../problem-solving/src"]
 }

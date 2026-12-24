@@ -286,6 +286,82 @@ const SCRIPTS = {
     await page.getByText("記録を提出用に出す").click();
     ok(/20 \/ 20か所/.test(await page.locator("#rec").textContent()) && (await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
   },
+  "problem-solving": async (page, shot) => {
+    const press = (sel) => page.locator(sel).click(), next = () => press("#next"), said = () => page.locator("[role=tabpanel]:not([hidden]) .bubble p").textContent();
+    const lunch = async (sel) => { await press(sel); await page.getByRole("button", { name: "結果まで進める" }).click(); };
+    // 1 問題を見つける
+    await press("#watch"); await page.waitForTimeout(1500); await shot("1a");
+    await page.getByRole("button", { name: "結果まで進める" }).click();
+    await press("#v2-true");
+    for (const id of ["v1-true", "v2-false", "v3-true", "v4-false", "v5-true"]) await press(`#${id}`);
+    await press("#goal-tool"); ok(!(await page.locator("#next").count()), "解決策は目標にできない");
+    await press("#goal-good"); await shot("1b"); await next();
+    // 2 ブレインストーミング
+    for (let i = 0; i < 10; i++) {
+      const t = await page.locator(".meeting .speech .words > p").first().textContent();
+      if (!/それはちがう|終わりにしよう/.test(t)) { await press("#write"); continue; }
+      await press("#write"); await press("#halt"); await press("#rule-1"); if (i < 5) await shot("2a");
+      await press(/それはちがう/.test(t) ? "#rule-0" : "#rule-2");
+    }
+    for (const t of ["小銭をさがす人が多い", "友だちの分も買う人がいる"]) { await page.fill("#own", t); await page.keyboard.press("Enter"); }
+    ok((await page.locator(".board .note").count()) === 10, "付せん8まいと自分の2まい"); await shot("2b"); await next();
+    // 3 KJ法：1まい目は引っぱる。残りは押して入れる
+    const put = async (id, k) => { await press(`#card-${id}`); await page.locator(`[data-bin='${k}'] .put`).click(); };
+    if (page.viewportSize().width > 600) {
+      const c = await page.locator("#card-n1").boundingBox(), b = await page.locator("[data-bin='0']").boundingBox();
+      await page.mouse.move(c.x + 30, c.y + 30); await page.mouse.down(); await page.mouse.move(c.x + 60, c.y + 60, { steps: 3 }); await page.mouse.move(b.x + b.width / 2, Math.min(790, b.y + b.height / 2), { steps: 5 });
+      await page.mouse.up();
+      ok((await page.locator("[data-bin='0'] #card-n1").count()) === 1, "引っぱって入れる");
+    } else await put("n1", 0);
+    for (const [id, k] of [["n2", 0], ["n3", 0], ["own0", 0], ["own1", 0], ["n4", 1], ["n5", 1], ["n6", 2], ["n7", 2]]) await put(id, k);
+    await press("#check"); ok(/まだ1まい/.test(await said()), "残りを知らせる");
+    await put("n8", 2); await press("#check"); ok(/名前のない箱/.test(await said()), "名前を求める"); await shot("3a");
+    for (const [i, t] of ["時間がかかる", "たりない", "集まる"].entries()) await page.fill(`#name-${i}`, t);
+    await press("#check"); await shot("3b"); await next();
+    // 4 ロジックツリー
+    await press("#branch-two"); ok(/解決策/.test(await said()), "解決策は原因ではない");
+    for (const id of ["time", "desk", "rush"]) await press(`#branch-${id}`);
+    for (const id of ["time", "desk", "rush"]) await press(`#look-${id}`);
+    await press("#cause-take"); await press("#cause-pay"); await shot("4"); await next();
+    // 5 評価表
+    for (const id of ["menu", "stagger", "window"]) await press(`#plan-${id}`);
+    ok(await page.locator("#plan-money").isDisabled(), "選べるのは3つまで");
+    const score = async (id, l) => { for (let i = 0; i < 3; i++) await press(`#s-${id}-${i}-${l[i]}`); };
+    await score("menu", [2, 3, 3]); await score("stagger", [1, 2, 3]); await score("window", [3, 1, 3]);
+    ok((await page.locator(".mark.bad").count()) === 1, "資料と合わない点数を知らせる");
+    await press("#s-window-2-1"); await press("#w0"); ok((await page.locator(".sum").allTextContents()).join() === "10,7,8", "2倍の合計");
+    await press("#take-window"); ok(!(await page.locator("#next").count()), "条件に合わない案は選べない"); await shot("5a");
+    await press("#plan-window"); await press("#plan-stagger"); await press("#plan-call"); await press("#plan-money");
+    await score("call", [1, 3, 3]); await score("money", [3, 3, 3]);
+    await press("#take-call"); await page.fill("#why", "すぐできるから"); await shot("5b"); await next();
+    // 6 ガントチャート
+    await press("#check"); ok(/終わった次の日/.test(await said()), "順番のまちがいを知らせる");
+    const lane = await page.locator(".gantt .lane").nth(2).boundingBox(), bar = await page.locator("#bar-b").boundingBox();
+    await page.mouse.move(bar.x + 15, bar.y + 10); await page.mouse.down(); await page.mouse.move(bar.x + 15 + lane.width * .2, bar.y + 10, { steps: 4 }); await page.mouse.up();
+    ok(/3日目から/.test(await page.locator("#bar-b").getAttribute("aria-label")), "棒を引っぱる");
+    for (const [id, n] of [["c", 4], ["d", 5], ["e", 7], ["f", 8]]) { await page.locator(`#bar-${id}`).focus(); for (let i = 0; i < n; i++) await page.keyboard.press("ArrowRight"); }
+    await press("#check"); await press("#late-d"); await press("#late-c"); await shot("6"); await next();
+    // 7 PDCA：効かない対策から始めて、2つ足して目標にとどく
+    const again = async () => { await lunch("#start"); };
+    await again(); await press("#yes"); ok(/くらべて/.test(await said()), "読みまちがいを直す"); await press("#no");
+    ok(/変わらない/.test(await page.locator(".say.bad").textContent()), "放送だけでは変わらない", await page.locator(".say.bad").textContent()); await shot("7a");
+    await press("#change-money"); await again(); await press("#no"); await press("#change-menu"); await again(); await press("#yes");
+    ok(/目標達成/.test(await page.locator(".say.good").textContent()), "目標達成"); await shot("7b");
+    // 読みこみ直しても続きから
+    await page.reload(); await page.locator(".opening .go").click(); await page.locator(".opening").waitFor({ state: "detached" });
+    ok((await page.locator("[role=tab][aria-selected=true]").getAttribute("id")) === "tab-end", "続きから開く");
+    for (let i = 0; i < 6; i++) await page.locator(".quiz > li").nth(i).getByRole("button").first().click();
+    await page.fill("#r1", "ためし書き"); await shot("8a");
+    await press("#record"); const rec = await page.locator("#rec").textContent();
+    ok(/放送/.test(rec) && /3回目/.test(rec) && /すぐできる/.test(rec), "記録に移る"); await shot("8b");
+    await page.locator("#rec textarea").first().fill("直した"); await page.getByText("教材にもどる").click();
+    ok((await page.inputValue("#r0")) === "直した" && (await page.inputValue("#r1")) === "ためし書き", "記録で直した文がもどる");
+    // はじめから。途中の手順は、見本で埋めて始められる
+    await page.getByRole("button", { name: "はじめから" }).click(); await page.getByRole("button", { name: "本当に消して" }).click();
+    await page.locator(".opening .go").click(); await page.locator(".opening").waitFor({ state: "detached" });
+    ok((await page.locator("#watch").textContent()) === "昼休みを始める", "はじめにもどる");
+    for (const [id, want] of [["group", "#check"], ["pick", "#plan-menu"], ["act", "#start"], ["end", "#record"]]) { await press(`#tab-${id}`); await press("#fill"); ok((await page.locator(want).count()) === 1, `見本で埋めて始める ${id}`); if (id === "act") await shot("9"); }
+  },
 };
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -300,7 +376,7 @@ const SCRIPTS = {
       const shot = async (n) => {
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         ok(wide <= 0, `${name} ${width} ${n} 横はみ出しなし`, wide > 0 ? wide : "");
-        if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-${n}.png`, fullPage: true });
+        if (shots) { await page.waitForTimeout(name === "problem-solving" ? 800 : 0); await page.screenshot({ path: `${shots}/${name}-${width}-${n}.png`, fullPage: true }); }
       };
       if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/${name}-${width}-0.png` }); }
       const go = page.locator(".opening .go");

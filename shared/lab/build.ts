@@ -14,6 +14,7 @@ const APPS: Record<string, { title: string; /** プレイグラウンドと同�
   "web-studio": { title: "Webページ工房", plain: true },
   "cipher-lab": { title: "暗号の工房" },
   "data-cleaning": { title: "データの大そうじ" },
+  "problem-solving": { title: "売店の行列をなくせ！" },
 };
 const only = process.argv.slice(2);
 const root = new URL("../../", import.meta.url).pathname;

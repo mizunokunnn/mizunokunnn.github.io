@@ -14,6 +14,7 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - 案内役は冒険ゲームの `*-adventure/src/chars.ts` を使う（書きかえない）。各教材の舞台と小さな絵は `src/art.ts`
 - `web-studio` だけは、PythonとSQLのプレイグラウンドに見た目をそろえる（表紙とキャラなし、`lab.css` は使わない）
 - `web-studio/src/tasks.ts` が課題（16問）。`play.cjs` が、最初は未クリアで答えの例だとクリアになることを全問確かめる。課題の `id` は記録に使うので変えない
+- `problem-solving`（売店の行列をなくせ！）も同じビルドで作る。列の計算は `src/sim.ts`、せりふと問題は `src/data.ts`。対策の秒数を変えたら、1つだけでは目標にとどかず、2つでとどくことを確かめる。途中の答えは端末の localStorage にだけ残す
 - `card.ts` トップページのカードの絵（`photo/`）を、`web-studio` を除く各教材の舞台から作る
 - `data-cleaning/src/data.ts` が架空のアンケートと、直す20か所の答え。値を変えたら `play.cjs` の度数と平均も合わせる
 - 提出用の記録は `../record.ts`（冒険ゲームと共通）
