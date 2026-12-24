@@ -35,11 +35,19 @@ header p {
 	margin: 12px 0 0;
 	color: var(--sub);
 }
-main {
+section {
+	margin-top: clamp(48px, 7vw, 76px);
+}
+h2 {
+	margin: 0 0 20px;
+	font-size: 24px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+.cards {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: clamp(20px, 3vw, 32px);
-	margin-top: clamp(32px, 5vw, 56px);
 }
 main a {
 	color: inherit;
@@ -54,13 +62,13 @@ main img {
 	border-radius: 12px;
 	transition: opacity .15s;
 }
-h2 {
-	margin: 18px 0 0;
-	font-size: 20px;
+h3 {
+	margin: 16px 0 0;
+	font-size: 18px;
 	font-weight: 600;
 	line-height: 1.4;
 }
-main h2,
+main h3,
 main p {
 	word-break: auto-phrase;
 	text-wrap: balance;
@@ -73,7 +81,7 @@ main p {
 main a:hover img {
 	opacity: .88;
 }
-main a:hover h2 {
+main a:hover h3 {
 	color: var(--brand);
 }
 main a:focus-visible {
@@ -82,7 +90,7 @@ main a:focus-visible {
 	border-radius: 12px;
 }
 @media (max-width: 720px) {
-	main {
+	.cards {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 36px;
 	}
