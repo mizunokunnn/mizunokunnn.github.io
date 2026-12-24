@@ -50,7 +50,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 
 // ================= 状態とセーブ =================
 const fresh = () => ({ v: 1, started: false, name: "", coins: 0, combo: 0, best: 0,
-  dex: {}, miss: {}, kyu: 0, quests: {}, items: {}, pity: 0, pulls: 0, px: 35, py: 12, dir: "down", sound: true, bgm: true, fac: {},
+  dex: {}, miss: {}, kyu: 0, quests: {}, items: {}, pity: 0, pulls: 0, px: 35, py: 12, dir: "down", sound: true, bgm: true, fac: {}, rec: {}, tally: {}, think: {},
   arrived: [], built: [], room: [], deco: [], decoHave: {}, look: { hat: "cap_orange", top: "tee_blue" }, clothes: ["hat_none", "cap_orange", "tee_blue"] });
 const WR = window.WARDROBE, wear = id => WR.find(w => w.id === id) || WR[0];
 let S = fresh();
@@ -70,9 +70,12 @@ function tidy(o) {
 }
 
 function save() {
+  if (lesson) return false;   // 授業モードでは、ふだんの島のセーブに触らない
   // 書きこめたかどうかを返す（保存できない環境でも遊べる）
   try { const t = JSON.stringify(S); localStorage.setItem(SAVE_KEY, t); return localStorage.getItem(SAVE_KEY) === t; } catch (e) { return false; }
 }
+// 授業モード：単元の相談や用語クイズを、島の進みぐあいに関係なく選んで解く。done は、終わったもの
+let lesson = null;
 function load() {
   try { const t = localStorage.getItem(SAVE_KEY); if (t) return tidy(JSON.parse(t)); } catch (e) {}
   return null;
@@ -84,8 +87,9 @@ const unb64u = str => { const t = atob(str.replace(/-/g, "+").replace(/_/g, "/")
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 async function makeCode() {
   const o = Object.assign({}, S, { dex: Object.fromEntries(Object.entries(S.dex).map(([k, d]) => [k, Math.round((d.last || 0) / 60000)])) });
+  delete o.rec; delete o.tally; delete o.think;   // 学習の記録は長いので、あいことばには入れない
   const raw = new TextEncoder().encode(JSON.stringify(o));
-  if (!window.CompressionStream) return "DGT1-" + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  if (!window.CompressionStream) return "DGT1-" + btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({}, S, { rec: {}, tally: {}, think: {} })))));
   return "DGT2-" + b64u(await pipe(raw, new CompressionStream("deflate")));
 }
 async function readCode(code) {
@@ -505,7 +509,7 @@ function confetti(n, gold) {
     c: gold ? ["#ffd84d", "#e6b422", "#fff3b0"][i % 3] : ["#ff8a65", "#ffd84d", "#7fd0e8", "#8ccf6a", "#ff8aa0"][i % 5], r: Math.random() * 6 });
 }
 const floats = [];
-function floatText(txt, color) { floats.push({ txt, color: color || "#ff8a65", life: 1.2 }); }
+function floatText(txt, color) { if (!lesson) floats.push({ txt, color: color || "#ff8a65", life: 1.2 }); }
 function drawFx(dt) {
   fctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.clearRect(0, 0, VW, VH);
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -762,6 +766,7 @@ function hud() {
   if (S.started && lv > (S.lastLevel || 1)) { S.lastLevel = lv; save(); setTimeout(() => { toast("島レベルが Lv." + lv + " に上がった！"); confetti(70, true); SND.rare(); }, 600); }
   $("comboN").textContent = S.combo; $("combo").classList.toggle("on", S.combo >= 2);
   document.body.classList.toggle("playing", S.started);
+  document.body.classList.toggle("lessonmode", !!lesson);   // コインや島レベルは、授業モードでは出さない
   if (S.started) checkArrivals();
 }
 
@@ -878,7 +883,7 @@ function onCorrect(termId, firstCoins) {
   hud(); save();
   return { coins, label };
 }
-function onWrong() { S.combo = 0; missed(); hud(); save(); }
+function onWrong(q, mine, right) { S.combo = 0; missed(q, mine, right); hud(); save(); }
 
 // ================= 入力と移動 =================
 const keys = new Set();
@@ -1072,7 +1077,8 @@ const dlg = {
 let panelClosable = true;
 function openPanel(html, closable = true) {
   panelClosable = closable;
-  $("pcard").innerHTML = (closable ? '<button class="x" data-close aria-label="閉じる">×</button>' : "") + html;
+  $("pcard").innerHTML = (closable ? '<button class="x" data-close aria-label="閉じる">×</button>' : "") + (lesson && lesson.back && !closable ? '<button class="lback" id="lback">◀ 一覧にもどる</button>' : "") + html;
+  if ($("lback")) $("lback").onclick = () => openLesson(lesson.ch);
   $("panel").classList.add("on");
   $("pcard").scrollTop = 0;
   const c = $("pcard").querySelector("[data-close]"); if (c) c.onclick = closePanel;
@@ -1392,6 +1398,7 @@ function openHouse(tab = "room") {
     <h3>島のあいことば（ほかの端末で続きから遊ぶ）</h3>
     <p class="note">進み具合は、この端末のブラウザに自動で保存されています。ほかの端末で続きから遊ぶときは、下のどれかを使ってください。</p>
     <div class="row"><button class="btn" id="mk">あいことばを発行</button><button class="btn sub" id="cp" hidden>コピー</button><button class="btn sub" id="sf" hidden>セーブファイルを保存</button></div>
+    <p class="note">「けいじばん」の学習の記録は、あいことばには入りません。端末を替える前に提出しよう。</p>
     <textarea id="code" rows="3" readonly hidden></textarea>
     <div id="qrbox" class="qrbox" hidden><div id="qr"></div><p class="note">ほかの端末のカメラでこのQRコードを読みとると、あいことばが表示されます。それをコピーして、タイトル画面の「あいことばで再開」に貼りつけてください。</p></div>
     <h3>設定</h3>
@@ -1443,7 +1450,7 @@ function openHouse(tab = "room") {
 // ---- けいじばん（お願い一覧・島レベル・引っ越し予告）----
 function openBoard(tab = "news") {
   const s = level();
-  const tabs = `<div class="tabs"><button class="tab ${tab === "news" ? "on" : ""}" data-t="news">おしらせ</button><button class="tab ${tab === "build" ? "on" : ""}" data-t="build">島づくり</button><button class="tab ${tab === "story" ? "on" : ""}" data-t="story">ものがたり</button></div>`;
+  const tabs = `<div class="tabs"><button class="tab ${tab === "news" ? "on" : ""}" data-t="news">おしらせ</button><button class="tab ${tab === "build" ? "on" : ""}" data-t="build">島づくり</button><button class="tab ${tab === "story" ? "on" : ""}" data-t="story">ものがたり</button><button class="tab" data-t="rec">学習の記録</button></div>`;
   let body;
   if (tab === "story") {
     const got = S.pieces || [];
@@ -1485,7 +1492,7 @@ function openBoard(tab = "news") {
       <h3>あそびかた</h3><ul><li>頭に「！」がある住民をクリックすると、相談に乗れます。</li><li>海をクリック（タップ）すると釣り。「！」が出たらすぐに画面をクリック！</li><li>コインで「島づくり」をすると、島が発展して新しい場所に行けるようになります。</li></ul>`;
   }
   openPanel(`<h2>けいじばん</h2>${tabs}${body}`);
-  $("pcard").querySelectorAll(".tab").forEach(b => b.onclick = () => openBoard(b.dataset.t));
+  $("pcard").querySelectorAll(".tab").forEach(b => b.onclick = () => b.dataset.t === "rec" ? openRecord() : openBoard(b.dataset.t));
   if ($("reLetter")) $("reLetter").onclick = () => showLetter(() => openBoard("story"));
   if ($("reCert")) $("reCert").onclick = () => showCert(() => openBoard("story"));
   $("pcard").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { closePanel(); playKyu(+b.dataset.k, () => openBoard("story")); });
@@ -1648,7 +1655,39 @@ function talkTo(r) {
 }
 // 相談の「1回でできた数」。q.ok / q.n に、いまの回の分をためる。お礼が増えるだけで、まちがえても減らない
 let stepMiss = 0;
-const missed = () => { stepMiss++; SND.bad(); };
+const missed = (q, mine, right, sub) => { stepMiss++; SND.bad(); if (q) keepMiss(q, mine, right, sub); };
+
+// ---- 学習の記録（shared/record.ts）：まちがえた問題の最初の答えと、単元ごとの一発正解の数 ----
+// S.rec：{ 鍵: { c 単元, q 問題, m 最初の答え, r 正しい答え, a もう一度といて正解したか } }、S.tally：{ 単元: [一発正解, 全部] }、S.think：{ 単元: ふり返りの文 }
+let recNow = null;   // いま解いている問題 { ch, who, key }
+function keepMiss(q, mine, right, sub) {
+  if (!recNow) return;
+  const key = recNow.key + (sub == null ? "" : "_" + sub);
+  if (!S.rec[key]) S.rec[key] = { c: recNow.ch, q: recNow.who + "：" + q, m: String(mine), r: right == null ? "" : String(right), a: false };
+}
+function keepDone(ok, n, solved = true) {
+  if (!recNow) return;
+  if (solved) for (const k in S.rec) if (k === recNow.key || k.startsWith(recNow.key + "_")) S.rec[k].a = true;
+  const t = S.tally[recNow.ch] || (S.tally[recNow.ch] = [0, 0]); t[0] += ok; t[1] += n;
+  recNow = null;
+}
+const THINK = {
+  1: "問題を解決したあとに、結果をふり返る（評価する）のは、なぜ？",
+  2: "音や絵を細かく記録するほど、データの量が大きくなるのは、なぜ？",
+  3: "二分探索だと、はじから順に調べるより早く見つかるのは、なぜ？",
+  4: "通信の途中で線が1本切れても、データが届くのは、なぜ？"
+};
+const REC_MAX = 20;   // 1つの単元で、記録にのせる問題の数（新しいものから）
+function openRecord() {
+  const chs = [1, 2, 3, 4].filter(ch => S.tally[ch] || Object.values(S.rec).some(e => e.c === ch));
+  if (!chs.length) return toast("まだ記録がないよ。相談か釣りのクイズに答えると、ここにたまります");
+  const parts = chs.map(ch => {
+    const all = Object.values(S.rec).filter(e => e.c === ch), t = S.tally[ch] || [0, 0];
+    return { title: `単元${ch} ${CH_NAME[ch]}`, score: `一発正解 ${t[0]} / ${t[1]}` + (all.length > REC_MAX ? `　（まちがえた問題は、新しい${REC_MAX}問だけのせています）` : ""),
+      items: all.slice(-REC_MAX).map(e => ({ q: e.q, mine: e.m, right: e.r, again: e.a })), ask: THINK[ch], text: S.think[ch] || "" };
+  });
+  window.RECORD.openRecord(lesson ? "デジタ島ぐらし（授業モード）" : "デジタ島ぐらし", lesson ? "" : S.name, parts, () => { chs.forEach((ch, i) => { S.think[ch] = parts[i].text; }); save(); });
+}
 const starOf = q => { const k = q.n ? q.ok / q.n : 0; return k >= 0.9 ? 3 : k >= 0.6 ? 2 : 1; };
 const STAR_BONUS = { 1: 0, 2: 0.15, 3: 0.3 };
 // 相談のないときの会話：1回目は「今日のひとこと」。続けて話しかけると、相談のあとの話と順番に出る
@@ -1664,10 +1703,10 @@ function runSteps(r, q) {
   const steps = roundsOf(r)[roundNo(r) - 1];
   const st = steps[q.step];
   if (!st) return;
-  stepMiss = 0;
+  stepMiss = 0; recNow = { ch: r.chapter, who: r.name, key: `${r.id}_${roundNo(r)}_${q.step}` };
   // ok / n：この問題で、1回でできた数と全体の数。わたされなければ、1問として数える
   const nxt = (ok, n) => {
-    if (st.t !== "sim") { q.n = (q.n || 0) + (n || 1); q.ok = (q.ok || 0) + (n ? ok : stepMiss ? 0 : 1); }
+    if (st.t !== "sim") { const all = n || 1, good = n ? ok : stepMiss ? 0 : 1; q.n = (q.n || 0) + all; q.ok = (q.ok || 0) + good; keepDone(good, all, !(recNow && recNow.gave)); }
     q.step++; save(); runSteps(r, q);
   };
   if (st.t === "say") {
@@ -1691,6 +1730,7 @@ function runSteps(r, q) {
     const term = st.q ? { id: r.id + "_r" + roundNo(r) + "_" + q.step, q: st.q } : termById(st.term);
     return openQuiz(term, { who: r.name, hint: st.hint, retry: true, first: st.q ? 80 : 50 }, nxt);
   }
+  if (st.t === "end" && lesson) return dlg.start([{ who: r.name, text: st.text }], () => lessonEnd(`${r.id}_${roundNo(r)}`, `${r.name}の${roundNo(r)}回目の相談`, q.ok || 0, q.n || 0));
   if (st.t === "end") {
     return dlg.start([{ who: r.name, text: st.text }], () => {
       const star = starOf(q), bonus = Math.round(st.coins * STAR_BONUS[star] / 10) * 10;
@@ -1782,6 +1822,7 @@ function openSpot(r, st, next) {
     if (!p) { b.classList.add("safe"); clean = false; SND.talk(); return toast("ここは、あやしくないみたい"); }
     if (b.classList.contains("found")) return why(b, "good", "見つけた所", p.why);
     if (b.classList.contains("safe")) return why(b, "safe", "ここは大丈夫", p.why);
+    if (!p.bad) keepMiss(st.title + "で、あやしい所や直したい所を探す", p.text, null);
     if (p.bad) {
       b.classList.add("found"); found++; if (clean) first++; clean = true; SND.ok(); confetti(16);
       msg.innerHTML = `見つけた数 <b>${found}</b> / ${st.need}`;
@@ -1817,7 +1858,7 @@ function openJudge(r, st, next) {
       <div class="jbtns ${L.length > 2 ? "many" : L.some(l => l.length > 6) ? "long" : ""}">${L.map((l, k) => `<button class="jb ${L.length > 2 ? "jm" : k ? "ng" : "ok"}" data-k="${k}">${esc(l)}</button>`).join("")}</div>`, false);
     $("pcard").querySelectorAll(".jb").forEach(b => b.onclick = () => {
       const good = +b.dataset.k === answerOf(c);
-      if (good) { if (!again) right++; SND.ok(); confetti(14); } else { queue.push(c); missed(); }
+      if (good) { if (!again) right++; SND.ok(); confetti(14); } else { queue.push(c); missed(st.title + "「" + c.text + "」", L[+b.dataset.k], L[answerOf(c)], st.cards.indexOf(c)); }
       const last = i === queue.length - 1;
       popup(good ? "good" : "bad", (good ? "正解！" : "ざんねん…") + "　答えは「" + L[answerOf(c)] + "」", esc(c.why) + (good ? "" : "<br><b>このカードは、あとでもう一度出るよ。</b>") + (last ? `<br><br><b>${N}問中 ${right}問、1回で正解！</b>` : ""), last ? "次へ" : "次のカード", () => { i++; if (last) { closePanel(); next(right, N); } else show(); });
     });
@@ -1838,7 +1879,7 @@ function openOrder(r, st, next) {
       n++; b.remove(); SND.ok();
       const li = document.createElement("li"); li.textContent = st.items[i]; $("olist").appendChild(li);
       if (n === st.items.length) { confetti(60); popup("good", "正しい順番になった！", esc(st.done || "ふり返り（評価）で見つかった課題が、次の問題発見につながります。手順はくり返し回していくものです。"), "次へ", () => { closePanel(); next(); }); }
-    } else { missed(); popup("bad", "その前に来るものがあるよ", n === 0 ? esc(st.first || "いちばん最初に来るのはどれかな？") : "「" + esc(st.items[n - 1]) + "」の次に来るのはどれかな？"); }
+    } else { missed(st.title, `${n + 1}番目に「${st.items[i]}」を選んだ`, `${n + 1}番目は「${st.items[n]}」`); popup("bad", "その前に来るものがあるよ", n === 0 ? esc(st.first || "いちばん最初に来るのはどれかな？") : "「" + esc(st.items[n - 1]) + "」の次に来るのはどれかな？"); }
   });
 }
 
@@ -1861,7 +1902,7 @@ function openBits(r, st, next) {
     $("bhint").onclick = () => { let rest = target; const use = W.filter(w => rest >= w && (rest -= w, true)); popup("safe", "ヒント", `大きいカードから順に、目標をこえないように選ぼう。<br>${target} ＝ ${use.join(" ＋ ")}`); };
     $("bok").onclick = () => {
       const v = W.reduce((a, w, i) => a + w * on[i], 0);
-      if (v !== target) { missed(); return popup("bad", "まだちがうみたい", `いまは ${v}。目標は ${target} だよ。${v > target ? "大きすぎるね。" : "まだ足りないね。"}`); }
+      if (v !== target) { missed(`${target} を2進数で表す`, on.join(""), target.toString(2).padStart(8, "0"), ti); return popup("bad", "まだちがうみたい", `いまは ${v}。目標は ${target} だよ。${v > target ? "大きすぎるね。" : "まだ足りないね。"}`); }
       SND.ok(); confetti(30);
       const last = ti === st.targets.length - 1;
       popup("good", "正解！", `${target} を2進数で表すと <b>${on.join("").replace(/^0+(?=.)/, "")}</b>（8ビットでは ${on.join("")}）`, last ? "次へ" : "次の数", () => { ti++; if (last) { closePanel(); next(); } else show(); });
@@ -1888,7 +1929,7 @@ function openRGB(r, st, next) {
     };
     $("pcard").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { on[b.dataset.c] = 1 - on[b.dataset.c]; SND.talk(); upd(); });
     $("cok").onclick = () => {
-      if (on.r !== tg.r || on.g !== tg.g || on.b !== tg.b) { missed(); return popup("bad", "ちがう色になったみたい", `いまは「${NAME["" + on.r + on.g + on.b]}」。光を重ねると明るい色になるよ（加法混色）。`); }
+      if (on.r !== tg.r || on.g !== tg.g || on.b !== tg.b) { missed(`光を重ねて「${tg.name}」を作る`, NAME["" + on.r + on.g + on.b], [tg.r && "赤", tg.g && "緑", tg.b && "青"].filter(Boolean).join("＋") + "の光", ti); return popup("bad", "ちがう色になったみたい", `いまは「${NAME["" + on.r + on.g + on.b]}」。光を重ねると明るい色になるよ（加法混色）。`); }
       SND.ok(); confetti(30);
       const last = ti === st.targets.length - 1;
       const used = [tg.r && "赤", tg.g && "緑", tg.b && "青"].filter(Boolean).join("＋");
@@ -1915,7 +1956,8 @@ function openCalc(r, st, next) {
     const v = norm($("cin").value);
     if (!v) { $("cmsg").textContent = "答えを入力してね。"; return; }
     if (v === norm(st.answer)) { SND.ok(); confetti(40); return popup("good", "正解！", esc(st.exp), "次へ", () => { closePanel(); next(); }); }
-    miss++; missed();
+    miss++; missed(st.text + (st.code ? "\n" + st.code : ""), $("cin").value.trim() + (st.unit || ""), st.answer + (st.unit || ""));
+    if (miss >= 3) recNow.gave = true;
     if (miss >= 3) return popup("bad", "答えを見てみよう", `正解は「${esc(st.answer)}${esc(st.unit || "")}」。<br>${esc(st.exp)}`, "次へ", () => { closePanel(); next(); });
     popup("bad", "ちがうみたい…", "ヒント：" + esc(st.hint) + `<br>（あと${3 - miss}回まちがえると、答えが表示されます）`, "もう一度");
   };
@@ -1958,7 +2000,7 @@ function openLogic(r, st, next) {
     $("lok").onclick = () => {
       if (val.some(v => v === null)) return popup("bad", "まだ空いている所があるよ", "出力の「？」を全部タップして、0か1を選ぼう。", "OK");
       const wrong = rows.filter((rw, k) => G.f(...rw) !== val[k]).length;
-      if (wrong) { missed(); return popup("bad", "ちがう所が " + wrong + " か所あるよ", "ヒント：" + esc(c.hint), "もう一度"); }
+      if (wrong) { missed(c.name + "の真理値表をうめる", `出力の列を上から ${val.join("、")} にした`, `上から ${rows.map(rw => G.f(...rw)).join("、")}`, ci); return popup("bad", "ちがう所が " + wrong + " か所あるよ", "ヒント：" + esc(c.hint), "もう一度"); }
       SND.ok(); confetti(30);
       const last = ci === st.circuits.length - 1;
       popup("good", "正解！", esc(c.name) + "の真理値表が完成しました。" + (c.gate === "nand" ? "<br>NAND回路を組み合わせると、ほかのどんな論理回路も作れます。" : ""), last ? "次へ" : "次の回路", () => { ci++; if (last) { closePanel(); next(); } else show(); });
@@ -1994,7 +2036,7 @@ function openGuess(r, st, next) {
       if (v < target) lo = Math.max(lo, v + 1); else hi = Math.min(hi, v - 1);
       li.textContent = v + " → もっと" + (v < target ? "大きい" : "小さい"); $("glog").appendChild(li); SND.talk(); upd();
       $("gmsg").textContent = "次は、" + lo + "〜" + hi + " のまん中あたり（" + Math.floor((lo + hi) / 2) + "）を調べてみよう。";
-      if (used >= st.tries) { missed(); popup("bad", st.tries + "回では見つからなかった…", `答えは ${target} でした。いつも範囲の「まん中」を調べると、${st.tries}回以内で必ず見つかります。もう一度やってみよう。`, "もう一度", start); }
+      if (used >= st.tries) { missed(st.title, `${st.tries}回以内に見つけられなかった`, "いつも範囲のまん中を調べる"); popup("bad", st.tries + "回では見つからなかった…", `答えは ${target} でした。いつも範囲の「まん中」を調べると、${st.tries}回以内で必ず見つかります。もう一度やってみよう。`, "もう一度", start); }
     };
   };
   start();
@@ -2057,7 +2099,7 @@ function openRoute(r, st, next) {
     const tap = k => {
       const last = path[path.length - 1];
       if (path.includes(k)) return;
-      if (!linked(last, k)) { missed(); return popup("bad", "そこには直接つながっていないよ", isBroken(last, k) ? "その線は切れています。別の中継所を通ろう。" : "いまいる「" + NET.nodes[last][2] + "」と線でつながっている所を選ぼう。"); }
+      if (!linked(last, k)) { missed(st.title, `「${NET.nodes[last][2]}」から「${NET.nodes[k][2]}」へ進もうとした`, "線でつながっている、切れていない所へ進む", ti); return popup("bad", "そこには直接つながっていないよ", isBroken(last, k) ? "その線は切れています。別の中継所を通ろう。" : "いまいる「" + NET.nodes[last][2] + "」と線でつながっている所を選ぼう。"); }
       path.push(k); SND.talk(); draw();
       if (k === "F") {
         SND.ok(); confetti(40);
@@ -2085,7 +2127,7 @@ function openCipher(r, st, next) {
   $("ckm").onclick = () => { k = (k + 25) % 26; upd(); };
   $("ckp").onclick = () => { k = (k + 1) % 26; upd(); };
   $("cdo").onclick = () => {
-    if (dec(k) !== st.plain) { missed(); return popup("bad", "まだ読めないみたい", "ローマ字で読める言葉になるまで、ずらす数を変えてみよう。"); }
+    if (dec(k) !== st.plain) { missed("暗号文 " + st.cipher + " を読む", `鍵を ${k} にした（${dec(k)}）`, st.plain); return popup("bad", "まだ読めないみたい", "ローマ字で読める言葉になるまで、ずらす数を変えてみよう。"); }
     SND.ok(); confetti(40);
     popup("good", "解読できた！", `鍵は <b>${k}</b>。「${esc(st.plain)}」＝「${esc(st.meaning)}」でした。<br>このような暗号は鍵が26通りしかないので、全部ためせばすぐ解けてしまいます。今の暗号は、鍵の種類がとても多く、総当たりでは解けないようになっています。`, "次へ", () => { closePanel(); next(); });
   };
@@ -2101,7 +2143,7 @@ function openQuiz(term, opt, next) {
   const hint = opt.hint && (q === q2 ? q2.hint : opt.hint);
   let order = shuffle(q.choices.map((c, i) => i));
   if (opt.easy) { const no = order.find(i => i !== q.ans); order = order.filter(i => i === q.ans || i === no); }   // 前にまちがえた魚は、2つから選ぶ
-  openPanel(`<h2>${opt.fishName ? esc(opt.fishName) + "のクイズ" : esc(opt.who) + "からの質問"}</h2>
+  openPanel(`<h2>${opt.title ? esc(opt.title) : opt.fishName ? esc(opt.fishName) + "のクイズ" : esc(opt.who) + "からの質問"}</h2>
     <p class="qtext">${esc(q.text)}</p>
     <div class="choices">${order.map(i => `<button class="choice" data-i="${i}">${esc(q.choices[i])}</button>`).join("")}</div>
     <div class="row">${hint ? '<button class="btn sub" id="qhint">ヒント</button>' : ""}</div>`, false);
@@ -2116,10 +2158,10 @@ function openQuiz(term, opt, next) {
       $("pcard").querySelectorAll(".choice").forEach(x => x.disabled = true);
       const res = wrongOnce ? (S.combo = 0, hud(), { coins: 0 }) : onCorrect(term.id, opt.first);
       if (wrongOnce) { if (termById(term.id)) S.dex[term.id] = S.dex[term.id] || { first: Date.now(), last: 0 }; save(); SND.ok(); }
-      const sub = res.coins ? `<b class="gain">+${res.coins} コイン</b>${res.label ? "　" + esc(res.label) : ""}<br>` : (termById(term.id) ? "（2回目で正解：コインはなし。図鑑には登録されたよ）<br>" : "（2回目で正解：コインはなし）<br>");
+      const sub = lesson ? "" : res.coins ? `<b class="gain">+${res.coins} コイン</b>${res.label ? "　" + esc(res.label) : ""}<br>` : (termById(term.id) ? "（2回目で正解：コインはなし。図鑑には登録されたよ）<br>" : "（2回目で正解：コインはなし）<br>");
       popup("good", "正解！", sub + esc(q.exp), "次へ", finish);
     } else {
-      b.classList.add("wrong"); b.disabled = true; wrongOnce = true; onWrong(); if (opt.onMiss) opt.onMiss(q === q2 ? 2 : 1);
+      b.classList.add("wrong"); b.disabled = true; wrongOnce = true; onWrong(q.text, q.choices[i], q.choices[q.ans]); if (opt.onMiss) opt.onMiss(q === q2 ? 2 : 1);
       if (opt.retry) popup("bad", "ちがうみたい…", (hint ? "ヒント：" + esc(hint) : "") + "<br>もう一度えらんでみよう。", "もう一度");
       else {
         $("pcard").querySelectorAll(".choice").forEach(x => { x.disabled = true; if (+x.dataset.i === q.ans) x.classList.add("right"); });
@@ -2207,9 +2249,10 @@ function catchFish(t) {
     <div class="catch"><span id="fpic"></span><div><b>${"★".repeat(t.rarity)}${t.rarity === 3 ? " レア！" : ""}</b><p>${S.dex[t.id] ? "図鑑に登録ずみの魚。正解すると復習になるよ。" : easy ? "前に会った魚だ！今度は、選択肢が2つだけ。" : "まだ図鑑にない魚！クイズに正解すると登録できるよ。"}</p>${w ? `<p class="gain">${esc(fan.name)}が見たがっていた魚だ！</p>` : ""}</div></div>
     <div class="row"><button class="btn" id="fq">クイズに挑戦</button></div>`, false);
   $("fpic").appendChild(fishCanvas(t, 120));
-  $("fq").onclick = () => openQuiz(t, { fishName: t.fish, retry: false, first: 100, easy, again: !S.dex[t.id], onRight: () => { right = true; delete S.miss[t.id]; }, onMiss: n => { if (!S.dex[t.id]) { S.miss[t.id] = n; save(); } } }, () => {
+  $("fq").onclick = () => { recNow = { ch: t.ch, who: "釣り", key: "fish_" + t.id }; openQuiz(t, { fishName: t.fish, retry: false, first: 100, easy, again: !S.dex[t.id], onRight: () => { right = true; delete S.miss[t.id]; }, onMiss: n => { if (!S.dex[t.id]) { S.miss[t.id] = n; save(); } } }, () => {
+    keepDone(right ? 1 : 0, 1, right); save();
     if (w && right) { w.st = 2; save(); goalT = 0; toast(fan.name + "に見せに行こう！"); }   // 会話の枠は出さず、すぐ「ほかに」を押せるようにする
-  });
+  }); };
 }
 
 // ================= 休けいの声かけ（30分）=================
@@ -2222,6 +2265,54 @@ function checkBreak(dt) {
     dlg.start([{ who: "島内放送", text: "30分たったよ。今日はこのへんで休むのもいいね。続きはいつでもできるよ。" },
       { who: "島内放送", text: "今日の成果：図鑑 " + Object.keys(S.dex).length + " 種類、コイン " + S.coins + " 枚。おつかれさま！" }]);
   }
+}
+
+// ================= 授業モード =================
+// 授業でその単元だけを使うための入り口。島のセーブとは別の、その場かぎりの S で動かす（save() は何もしない）
+const LESSON_TERMS = 10;
+function openLesson(ch = 1) {
+  if (!lesson) { S = fresh(); lesson = { ch, done: {}, back: false }; hud(); }
+  lesson.ch = ch; lesson.back = false; recNow = null;
+  dlg.on = false; dlg.done = null; $("dialog").classList.remove("on");
+  const pop = $("pop"); if (pop) pop.remove();
+  const mark = id => lesson.done[id] ? `<small>${lesson.done[id]}</small>` : "";
+  openPanel(`<h2>授業モード</h2>
+    <div class="tabs">${[1, 2, 3, 4].map(c => `<button class="tab ${c === ch ? "on" : ""}" data-c="${c}">単元${c}</button>`).join("")}</div>
+    <h3>${esc(CH_NAME[ch])}</h3>
+    <ul class="lesson">${D.residents.filter(r => r.chapter === ch).map(r => `<li><b>${esc(r.topic)}</b><span class="note">${esc(r.name)}の相談</span><div class="row">${roundsOf(r).map((x, i) => `<button class="btn sub" data-r="${r.id}" data-n="${i + 1}">${["基本", "むずかしい", "応用"][i] || i + 1 + "回目"}${mark(r.id + "_" + (i + 1))}</button>`).join("")}</div></li>`).join("")}
+      <li><b>用語クイズ</b><span class="note">この単元の用語から${LESSON_TERMS}問</span><div class="row"><button class="btn sub" id="lterm">はじめる${mark("term" + ch)}</button></div></li></ul>
+    <p class="note">この端末にある島のセーブは変わりません。記録は、このページを閉じるかタイトルにもどると消えます。提出する人は、その前に保存しよう。</p>
+    <div class="row"><button class="btn" id="lrec">記録を見る・提出する</button><button class="btn sub" id="lend">タイトルにもどる</button></div>`, false);
+  const pc = $("pcard");
+  pc.querySelectorAll("[data-c]").forEach(b => b.onclick = () => openLesson(+b.dataset.c));
+  pc.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+    const r = D.residents.find(x => x.id === b.dataset.r), q = S.quests[r.id] = { round: +b.dataset.n, step: 0, done: false };
+    lesson.back = true; closePanel(); runSteps(r, q);
+  });
+  $("lterm").onclick = () => { lesson.back = true; lessonTerms(ch); };
+  $("lrec").onclick = openRecord;
+  let armed = false;
+  $("lend").onclick = () => {
+    if (!armed && Object.keys(S.tally).length) { armed = true; $("lend").textContent = "記録が消えます。もどる"; return; }
+    lesson = null; S = fresh(); closePanel(); boot();
+  };
+}
+function lessonTerms(ch) {
+  const list = shuffle(D.terms.filter(t => t.ch === ch)).slice(0, LESSON_TERMS); let i = 0, ok = 0;
+  const show = () => {
+    const t = list[i];
+    if (!t) return lessonEnd("term" + ch, `単元${ch}の用語クイズ`, ok, list.length);
+    stepMiss = 0; recNow = { ch, who: "用語", key: "term_" + t.id };
+    openQuiz(t, { title: `用語クイズ ${i + 1} / ${list.length}`, retry: true, first: 0 }, () => { const good = stepMiss ? 0 : 1; ok += good; keepDone(good, 1); i++; show(); });
+  };
+  show();
+}
+function lessonEnd(id, title, ok, n) {
+  const ch = lesson.ch;
+  lesson.done[id] = `${ok}/${n}`; lesson.back = false; SND.rare();
+  openPanel(`<h2>${esc(title)}、おわり！</h2><p>1回でできた数 <b>${ok} / ${n}</b></p><p>まちがえた問題と最初の答えは、「記録を見る・提出する」に残っています。</p>
+    <div class="row"><button class="btn" id="lnext">一覧にもどる</button></div>`, false);
+  $("lnext").onclick = () => openLesson(ch);
 }
 
 // ================= タイトル画面 =================
@@ -2243,7 +2334,9 @@ function boot() {
     ${saved && saved.started ? `<div class="row"><button class="btn" id="cont">つづきから（${esc(saved.name)}）</button></div><hr>` : ""}
     <label for="nm">名前</label><div class="row"><input id="nm" maxlength="8" placeholder="8文字まで" autocomplete="off"><button class="btn ${saved && saved.started ? "sub" : ""}" id="go">はじめから</button></div>
     <details><summary>島のあいことば・セーブファイルで再開</summary><textarea id="incode" rows="3" placeholder="DGT2- または DGT1- から始まる文字を貼りつけ"></textarea><div class="row"><button class="btn sub" id="usecode">このあいことばで再開</button><label class="btn sub filebtn">セーブファイルを読みこむ<input type="file" id="infile" accept=".txt,text/plain" hidden></label></div><p class="note" id="codemsg"></p></details>
-    <p class="note">情報Ⅰの全4単元を、島でくらしながら自習できます。</p></div>`, false);
+    <p class="note">情報Ⅰの全4単元を、島でくらしながら自習できます。</p>
+    <hr><div class="row"><button class="btn sub" id="lesson">授業モード</button><span class="note">単元の問題を、直接選んで解く</span></div></div>`, false);
+  $("lesson").onclick = () => openLesson();
   if ($("cont")) $("cont").onclick = () => { S = saved; closePanel(); boot(); toast("おかえりなさい、" + S.name + "さん"); };
   $("go").onclick = () => {
     const nm = $("nm").value.trim() || "あなた";
@@ -2280,6 +2373,8 @@ function start(hot) {
   genMap(); resize();
   if (hot && hot.S) S = Object.assign(fresh(), hot.S);
   boot();
+  const unit = location.hash.match(/^#lesson([1-4])?$/);   // digita-island/#lesson2 のように開くと、単元2の授業モードから始まる
+  if (unit) openLesson(+(unit[1] || 1));
   requestAnimationFrame(loop);
   load3D();
 }

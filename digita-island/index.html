@@ -26,6 +26,7 @@ header h1{margin:0;font-size:24px;line-height:1.05;font-weight:800;color:var(--i
 .hud{display:flex;gap:8px;flex-wrap:wrap}
 .pill{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:2px 12px;font-weight:700;font-size:15px;white-space:nowrap}
 .pill b{color:var(--coral)}
+body.lessonmode .hud{display:none}
 @media(max-width:600px){ /* スマホで遊んでいる間は、題名を消して上の表示を1段にする */
   body.playing header{padding:6px 8px}body.playing header h1{display:none}
   body.playing .hud{gap:5px;width:100%}body.playing .pill{font-size:13px;padding:2px 8px;flex:1 0 auto;text-align:center}
@@ -141,6 +142,8 @@ hr{border:0;border-top:2px dashed var(--line);margin:12px 0}
 .count{font-weight:700;margin:4px 0}.count b{color:var(--coral);font-size:20px}
 .tabs{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
 .tab{min-height:40px;padding:4px 16px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:700}
+.lesson{list-style:none}.card ul.lesson{padding-left:0}.lesson li{padding:8px 0;border-top:2px solid var(--line)}.lesson li .note{margin-left:8px}.lesson .row{margin-top:4px}.lesson small{margin-left:6px;color:var(--sub)}
+.lback{display:block;min-height:36px;margin:-6px 0 4px;padding:0;border:0;background:transparent;color:var(--sub);font-size:14px;font-weight:700}
 .tab.on{background:var(--coral);border-color:var(--coral);color:#fff}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
 .ware{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px;border-radius:14px;border:2px solid var(--line);text-align:center;font-size:14px}
@@ -329,6 +332,7 @@ svg.net{display:block;width:100%;max-width:420px;margin:4px auto;background:ligh
 <script src="js/life.js"></script>
 <script src="js/bgm.js"></script>
 <script src="js/render3d.js"></script>
+<script src="js/record.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

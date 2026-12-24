@@ -1,5 +1,10 @@
+import type { Item } from "../../shared/record.ts";
+
 /** 進みぐあい。ブラウザには残さず、続きは「再開コード」で始める */
 export type Stars = [find: boolean, fix: boolean, report: boolean];
+/** 提出用の記録。依頼ごとに、このページを開いてから最初に解いたときのものだけを残す（再開コードには入らない） */
+export interface Log { hints: number; items: Item[]; stars: Stars; text: string }
+export const logs: (Log | undefined)[] = Array(6).fill(undefined);
 export const state = { name: "", done: Array<Stars | null>(6).fill(null) };
 
 const ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

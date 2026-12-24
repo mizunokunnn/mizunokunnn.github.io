@@ -7,7 +7,8 @@ import { m3 } from "./missions/m3.ts";
 import { m4 } from "./missions/m4.ts";
 import { m5 } from "./missions/m5.ts";
 import { m6 } from "./missions/m6.ts";
-import { fromCode, state, toCode, type Stars } from "./save.ts";
+import { openRecord, type Part } from "../../shared/record.ts";
+import { fromCode, logs, state, toCode, type Log, type Stars } from "./save.ts";
 import type { Mission } from "./types.ts";
 
 const ALL: Mission[] = [m1, m2, m3, m4, m5, m6];
@@ -52,6 +53,7 @@ function hub(): void {
     finished() ? h("button", { class: "go wide", onclick: ending }, "認定証を受け取る") : null,
     h("div", { class: "cards" }, ...ALL.map((m, i) => h("button", { class: "card" + (i === next ? " next" : "") + (state.done[i] ? " done" : ""), onclick: () => contract(m) },
       face(m.who), h("span", { class: "no" }, `依頼${m.no}`), h("b", {}, m.name), h("span", {}, m.client), h("small", {}, `約${m.minutes}分`), starRow(state.done[i]!)))),
+    logs.some(Boolean) ? h("button", { class: "rec hubrec", onclick: () => record() }, "記録を見る・提出する") : null,
     h("div", { class: "foot" },
       state.done.some(Boolean) ? h("section", { class: "resume" }, h("h2", {}, "再開コード"), h("p", { class: "codebig" }, toCode(state.done)), h("p", {}, "ノートに書いておくと、次の時間に続きから始められます。このパソコンには、何も保存されません。")) : null,
       words.length ? h("section", { class: "words" }, h("h2", {}, `用語ノート（${words.length}）`), wordList(words)) : null)));
@@ -59,7 +61,7 @@ function hub(): void {
 const wordList = (w: [string, string][]): HTMLElement => h("dl", {}, ...w.flatMap(([a, b]) => { const d = h("dd"); d.append(rich(b)); return [h("dt", {}, a), d]; }));
 
 function contract(m: Mission): void {
-  const go = h("button", { class: "go", onclick: () => openMission(m, app, hub, (s) => debrief(m, s)) }, "サインして引き受ける");
+  const go = h("button", { class: "go", onclick: () => openMission(m, app, hub, (s, log) => debrief(m, s, log)) }, "サインして引き受ける");
   put(h("div", { class: "brief" }, h("article", { class: "paper" },
     h("p", { class: "no" }, `依頼書 ${m.no}`), h("h1", {}, m.name),
     h("div", { class: "from" }, face(m.who), h("div", {}, h("b", {}, m.client), h("p", {}, `「${m.request}」`))),
@@ -71,7 +73,20 @@ function contract(m: Mission): void {
   go.focus({ preventScroll: true });
 }
 
-function debrief(m: Mission, s: Stars): void {
+/** 提出用の記録を開く。書いたふり返りは logs にもどす */
+function record(after?: () => void): void {
+  const nos = logs.flatMap((l, i) => (l ? [i] : []));
+  const parts: Part[] = nos.map((i) => {
+    const l = logs[i]!, m = ALL[i]!, s = l.stars;
+    return { title: `依頼${m.no} ${m.name}`, score: `最初に解いたとき：見つける ${s[0] ? "★" : "☆"}　直す ${s[1] ? "★" : "☆"}　報告する ${s[2] ? "★" : "☆"}　（使ったヒント ${l.hints}回）`, items: l.items, ask: m.ask, text: l.text };
+  });
+  openRecord("ホワイトハッカー", state.name === "新人" ? "" : state.name, parts, () => { nos.forEach((i, k) => { logs[i]!.text = parts[k]!.text; }); after?.(); });
+}
+
+function debrief(m: Mission, s: Stars, got: Pick<Log, "hints" | "items">): void {
+  const log = (logs[m.no - 1] ??= { ...got, stars: [...s], text: "" });
+  const why = h("textarea", { id: "why", maxlength: "300", oninput: () => { log.text = why.value; } });
+  why.value = log.text;
   const old = state.done[m.no - 1];
   state.done[m.no - 1] = old ? (s.map((v, i) => v || old[i]) as Stars) : s;
   const end = m.open({ done() {}, say() {}, fix: null }).end;
@@ -83,6 +98,7 @@ function debrief(m: Mission, s: Stars): void {
     ...end.map(([who, t]) => { const p = h("p"); p.append(rich(t)); return h("div", { class: "msg" }, face(who), h("div", {}, h("b", {}, who), p)); }),
     h("section", {}, h("h2", {}, "今回の用語"), wordList(m.words)),
     h("section", { class: "real" }, h("h2", {}, "本当の世界では"), real),
+    h("section", { class: "think" }, h("h2", {}, "ふり返り"), h("label", { for: "why" }, m.ask), why, h("p", {}, "この記録は、ページを閉じると消えます。提出する人は、その前に保存しよう。"), h("button", { class: "rec", onclick: () => record(() => { why.value = log.text; }) }, "記録を見る・提出する")),
     h("div", { class: "signrow" }, h("p", { class: "signature" }, h("small", {}, "再開コード"), toCode(state.done)), h("button", { class: "go", onclick: last ? ending : hub }, last ? "事務所へもどる" : "街へもどる")))));
 }
 

@@ -42,6 +42,8 @@ export interface Mission {
   client: string;
   who: string;
   minutes: number;
+  /** 終わったあとに、自分の言葉で書く問い */
+  ask: string;
   request: string;
   may: string[];
   mayNot: string[];

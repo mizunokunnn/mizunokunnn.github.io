@@ -149,3 +149,7 @@ dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:10px}.goal{font-size:15px}.g
 .map{overflow:hidden}.map svg{width:150%;margin-left:-20%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ふり返りと、提出用の記録 */
+.think label{display:block;font-weight:700}.think textarea{display:block;width:100%;min-height:84px;margin:6px 0;padding:8px 10px;border:2px solid var(--sub);border-radius:6px;background:#fff;resize:vertical}
+.think p{font-size:14px}.rec{display:block;margin-top:10px;padding:.6em 1.2em;font-weight:700;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink)}.hubrec{margin:14px auto}

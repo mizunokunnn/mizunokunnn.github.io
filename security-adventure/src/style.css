@@ -4,7 +4,7 @@
 html,body{height:100%;overflow:hidden}
 body{color:var(--ink);background:#2a2447;font-size:18px;line-height:1.6;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 b{font-weight:700}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:4px solid #1669d6;outline-offset:3px}
 .big,.choice{background:var(--sun);border:4px solid var(--ink);border-radius:18px;padding:8px 26px;min-height:52px;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
@@ -197,3 +197,7 @@ span.tile{font-size:20px}
 .pair.wrap.three{grid-template-columns:repeat(3,1fr)}
 @media (orientation:portrait){.pair.wrap.three{gap:8px}.pair.three .big{padding:6px 4px;font-size:16px}}
 .row,.fact,.big-card{word-break:auto-phrase}
+/* 結果の画面の、ふり返りと記録 */
+.think{margin:18px 0;padding:12px 16px 16px;border:3px solid #c9bfae;border-radius:16px;background:#fff;text-align:left}
+.think label{display:block}.think textarea{display:block;width:100%;min-height:78px;margin:6px 0;padding:8px 10px;border:3px solid var(--ink);border-radius:10px;background:#fff;resize:vertical;user-select:text;-webkit-user-select:text}
+.think p{font-size:15px}.think .rec{display:block;margin:8px auto 0;min-height:46px;font-size:17px;padding:5px 18px}

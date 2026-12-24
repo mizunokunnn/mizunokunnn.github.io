@@ -2,7 +2,7 @@
 import { FACES } from "./art.ts";
 import { esc, h, RAW, rich, straight, wait } from "./dom.ts";
 import { COOKIE } from "./missions/m4.ts";
-import { state, type Stars } from "./save.ts";
+import { state, type Log, type Stars } from "./save.ts";
 import type { Ctx, Line, Mission, Req } from "./types.ts";
 import { alertText, autoScripts, render } from "./web.ts";
 
@@ -27,8 +27,8 @@ export function modal(kind: "stop" | "alert", title: string, body: string, who =
 
 type Tab = { id: string; label: string; el: HTMLElement; lock?: () => string; show?: () => void; btn?: HTMLButtonElement };
 
-export function openMission(m: Mission, root: HTMLElement, leave: () => void, finish: (s: Stars) => void): void {
-  const stars: Stars = [true, true, true];
+export function openMission(m: Mission, root: HTMLElement, leave: () => void, finish: (s: Stars, log: Pick<Log, "hints" | "items">) => void): void {
+  const stars: Stars = [true, true, true], items: Log["items"] = [];
   refresh = null;
   let cur = 0, hintNo = 0, hintsUsed = 0, alive = true;
 
@@ -246,7 +246,8 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
 
   /* ---- 修理 ---- */
   function repair(): HTMLElement {
-    const r = live.repair!, pick = r.slots.map(() => -1);
+    const r = live.repair!, pick = r.slots.map(() => -1), fixAsk = `修理：${r.lead}`;
+    const choice = (): string => r.slots.map((s, i) => s.options[pick[i]!]!.label).join(" ／ ");
     const code = h("pre", { class: "code" }), list = h("ol", { class: "tests" });
     const drawCode = (): void => {
       code.replaceChildren(r.before, ...r.slots.map((s, i) => (pick[i]! < 0 ? h("span", { class: "slot" }, `  ${r.slots.length > 1 ? s.title : "ここに直し方が入る"}`) : h("span", { class: "slot in" }, s.options[pick[i]!]!.code))), r.after);
@@ -263,6 +264,7 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
       if (!alive) return;
       if (all) {
         ctx.fix = [...pick];
+        for (const it of items) if (it.q === fixAsk) it.right = choice();
         el.querySelectorAll("input").forEach((i) => (i.disabled = true));
         list.append(h("li", { class: "all" }, r.done));
         list.lastElementChild!.scrollIntoView({ block: "nearest" });
@@ -270,6 +272,7 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
         ctx.done("fix");
       } else {
         stars[1] = false;
+        items.push({ q: fixAsk, mine: choice() });
         const bad = res.find((t) => !t.ok)!;
         list.append(h("li", { class: "again" }, bad.attack ? "まだ攻撃が通ります。別の直し方をためそう。" : "攻撃は止まっても、ふつうの人が困っています。別の直し方をためそう。"));
         list.lastElementChild!.scrollIntoView({ block: "nearest" });
@@ -321,7 +324,7 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
       // 切りはなす前にしてよいのは、報告だけ（先に知らせるのは正しい動き方なので、星を減らさない）
       if (r.ok && id !== "cut" && id !== "tell" && !did.includes("cut")) stars[1] = false;
       t += r.min ?? x.min;
-      if (r.ok) did.push(id); else stars[1] = false;
+      if (r.ok) did.push(id); else { stars[1] = false; items.push({ q: `初動：${a.lead}`, mine: `${x.label}（うまくいかなかった）` }); }
       const n = h("p"); n.append(rich(r.note));
       notes.prepend(h("li", { class: r.ok ? "ok" : "ng" }, h("b", {}, hm(t)), h("span", {}, x.label), n));
       if (t >= a.end && !did.includes("cut") && !did.includes("cancel")) {
@@ -339,14 +342,15 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
   /* ---- 報告書 ---- */
   function report(): HTMLElement {
     const good = live.report.map(() => false);
-    const send = h("button", { class: "go", disabled: true, onclick: () => { ctx.done("report"); alive = false; finish(stars); } }, "報告書をわたす");
+    const send = h("button", { class: "go", disabled: true, onclick: () => { ctx.done("report"); alive = false; finish(stars, { hints: hintsUsed, items }); } }, "報告書をわたす");
     return h("div", { class: "report" }, h("div", { class: "paper" }, h("h2", {}, "調査報告書"), h("p", { class: "to" }, `${m.client} 御中　　担当：しろぼうし ${state.name}`),
       ...live.report.map((q, i) => {
+        let miss = false;
         const why = h("p", { class: "note", "aria-live": "polite" });
         const opts = q.opts.map((o, k) => h("button", { onclick: () => {
           if (good[i]) return;
           const ok = k === q.a;
-          if (!ok) { stars[2] = false; opts[k]!.classList.add("ng"); opts[k]!.disabled = true; why.textContent = "ここは書き直そう。" + (live.goals[at("report")]!.hints[0] ?? ""); why.className = "note ng"; return; }
+          if (!ok) { if (!miss) items.push({ q: `報告書：${q.q}`, mine: o, right: q.opts[q.a]! }); miss = true; stars[2] = false; opts[k]!.classList.add("ng"); opts[k]!.disabled = true; why.textContent = "ここは書き直そう。" + (live.goals[at("report")]!.hints[0] ?? ""); why.className = "note ng"; return; }
           good[i] = true;
           opts.forEach((b, j) => { b.disabled = true; b.classList.toggle("ok", j === k); });
           why.textContent = q.why; why.className = "note ok";

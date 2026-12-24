@@ -1,4 +1,5 @@
 /** クイズと、章をまたいで持ち歩く記録（ブラウザには保存しない） */
+import { plain, type Item } from "../../shared/record.ts";
 import type { Mood } from "./chars.ts";
 import { sfx } from "./sound.ts";
 import { choose, heroA, mood, say } from "./ui.ts";
@@ -45,6 +46,8 @@ const QUIZ: Record<string, Quiz> = {
     ok: "正解！ 画素の数が多いほど、絵が細かくなるで。", ng: "画素、またの名をピクセルや。数が多いほど、絵が細かくなるで。" },
 };
 export const first = new Map<string, boolean>();
+/** まちがえた問題の、最初の答え。記録の画面で使う */
+export const wrong = new Map<string, Item>();
 let missed: string[] = [];
 
 export async function quiz(id: string): Promise<void> {
@@ -53,7 +56,10 @@ export async function quiz(id: string): Promise<void> {
   const pick = await choose("パチ", q.q, q.opts, q.mood);
   document.body.classList.remove("quiz");
   const good = pick === q.a;
-  if (!first.has(id)) first.set(id, good);
+  if (!first.has(id)) {
+    first.set(id, good);
+    if (!good) wrong.set(id, { q: plain(q.q), mine: q.opts[pick]!, right: q.opts[q.a]! });
+  } else if (good && wrong.has(id)) wrong.get(id)!.again = true;
   missed = missed.filter((m) => m !== id);
   if (!good) missed.push(id);
   sfx(good ? "ok" : "ng");
