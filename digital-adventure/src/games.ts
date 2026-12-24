@@ -272,11 +272,45 @@ export const rleGame = (): Promise<void> => picks("続きをまとめよう", [
   { lead: "「**白3 黒5 白2**」を、元の並びに戻すと？", opts: [strip("...#####.."), strip("...###..##"), strip("..#####...")], a: 0, hints: ["", "黒は、**5個続く**はずだ。", "はじめの白は、いくつ？"], ok: "1つも変わらず、元どおり。この縮め方を**可逆圧縮**という。" },
   { lead: "このやり方で、**いちばん短くなる**のは？", opts: [strip("#.#.#.#.#."), strip("########.."), strip("##..##..##")], a: 1, hints: ["1個ずつしか続かない。書くと、かえって**長くなる**！", "", "5組になる。もっと少ないものは？"], ok: "たった**2組**。同じものが長く続くほど、よく縮む。" },
 ]);
+/** 計算して、数字を打ちこんで答える。スマホでは、板の数字ボタンだけで答えられる */
+interface Num { title: string; text: string; unit: string; a: number; hints: Record<number, string>; hint: string; ok: string; ms?: number }
+async function numGame(o: Num): Promise<void> {
+  const card = openPanel(o.title, o.text, `<p class="out"></p><div class="nums keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button class="row" data-n="${n}">${n}</button>`).join("")}<button class="row wide" data-n="-1">1つ消す</button></div><button class="big">これで答える</button>`);
+  let v = "";
+  const show = (): void => { $(".out", card).textContent = `${v || "？"} ${o.unit}`; };
+  const put = (n: number): void => { v = n < 0 ? v.slice(0, -1) : (v + n).replace(/^0+(?=\d)/, "").slice(0, 6); sfx("click"); tip(card, ""); show(); };
+  const key = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey || card.dataset.busy || document.querySelector("dialog[open]")) return;
+    const k = e.key.normalize("NFKC");
+    if (/^\d$/.test(k)) put(Number(k)); else if (k === "Backspace") put(-1); else return;
+    e.preventDefault();
+  };
+  show();
+  document.addEventListener("keydown", key);
+  for (;;) {
+    const b = await tap(card, ".keys .row, .big");
+    if (b.dataset.n) { put(Number(b.dataset.n)); continue; }
+    if (!v) { no(card, "数字のボタンを押して、答えを入れよう。"); continue; }
+    if (Number(v) === o.a) break;
+    no(card, o.hints[Number(v)] ?? o.hint);
+    v = "";
+  }
+  document.removeEventListener("keydown", key);
+  await yes(card, o.ok, o.ms);
+  closePanel();
+}
 /** 5章：よく出る文字に、短い符号をあげる */
-export const huffGame = (): Promise<void> => picks("短い符号はだれのもの？", [
-  { lead: "歌詞は「**らららるらり**」。0か1だけの、いちばん短い符号を1文字にだけあげられる。だれにあげる？", opts: ["ら（4回）", "る（1回）", "り（1回）"], a: 0, hints: ["", "**1回**しか出てこない。短くしても、少ししか得をしない。", "**1回**しか出てこない。短くしても、少ししか得をしない。"], ok: "**よく出るもの**ほど短くする。これが**ハフマン符号化**の考え方だ。", ms: 2600 },
-  { lead: "ら＝0、る＝10、り＝11 にした。「らららるらり」は、全部で何ビット？（全部2ビットなら、12ビット）", opts: ["6ビット", "8ビット", "12ビット"], a: 1, hints: ["「る」と「り」は、**2ビット**ずつ使う。", "", "「ら」は1ビットで済む。4回あるから、1×4。"], ok: "1×4＋2＋2＝**8ビット**。元に戻せるまま、12が8になった！", ms: 2800 },
-]);
+export async function huffGame(): Promise<void> {
+  await picks("短い符号はだれのもの？", [
+    { lead: "歌詞は「**らららるらり**」。0か1だけの、いちばん短い符号を1文字にだけあげられる。だれにあげる？", opts: ["ら（4回）", "る（1回）", "り（1回）"], a: 0, hints: ["", "**1回**しか出てこない。短くしても、少ししか得をしない。", "**1回**しか出てこない。短くしても、少ししか得をしない。"], ok: "**よく出るもの**ほど短くする。これが**ハフマン符号化**の考え方だ。", ms: 2600 },
+  ]);
+  await numGame({
+    title: "全部で何ビット？", text: "ら＝**0**、る＝**10**、り＝**11** にした。「**らららるらり**」は、全部で何ビット？ 計算して、数字で答えよう。（全部2ビットなら、12ビット）", unit: "ビット", a: 8,
+    hints: { 12: "それは、全部2ビットのとき。「ら」は**1ビット**で済む。", 6: "それは文字の数。「る」と「り」は、**2ビット**ずつ使う。", 4: "それは「ら」の分だけ。「る」と「り」の分も足そう。", 5: "3種類の符号を足しただけ。「ら」は**4回**出てくる。" },
+    hint: "「ら」は1ビットが4回。「る」と「り」は、2ビットが1回ずつ。**全部足す**と？",
+    ok: "1×4＋2＋2＝**8ビット**。元に戻せるまま、12が8になった！", ms: 2800,
+  });
+}
 /** 5章：捨てても気づかれにくいものを2つ選ぶ */
 export async function lossyGame(): Promise<void> {
   const P: [string, boolean, string][] = [["人の耳に聞こえない、高すぎる音", true, ""], ["ドットの目と口の形", false, "顔がなくなったら、**だれだかわからない**。"], ["見分けられないほど小さな色の差", true, ""], ["歌の出だしの10音", false, "出だしがないと、**歌がわからない**。"]];

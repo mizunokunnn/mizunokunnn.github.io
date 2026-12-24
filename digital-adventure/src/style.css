@@ -231,3 +231,4 @@ span.tile{font-size:20px}
 #menu #resume{white-space:nowrap}
 #forget{display:block;margin:4px auto 0}
 .furi :is(.fact,.row,.big-card,.seg button){word-break:normal;overflow-wrap:anywhere;min-width:0}
+.keys+.big{margin-top:12px}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.keys .row{width:auto}.keys .wide{grid-column:span 2;font-size:18px}

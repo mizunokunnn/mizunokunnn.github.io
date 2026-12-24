@@ -118,6 +118,13 @@ export const codeGame = (): Promise<void> => picks("2つ目の確認", [
   { lead: "そこへ電話が。「関所の者です。確認のため、届いた番号を読み上げてください」。どうする？", fig: phone("知らない番号から", "着信中…"), opts: ["番号を読み上げる", "教えずに切る", "最初の3けただけ教える"], a: 1, hints: ["教えた番号で、**相手があなたとして**入ってしまう。", "", "一部でも教えない。本物の係の人は、番号を**聞いてこない**。"], ok: "そのとおり。確認番号は、**だれにも教えない**。", ms: 2600 },
 ]);
 
+/** 2章：確認番号まで、ニセの関所に中つぎされる */
+const RELAY = `<svg viewBox="0 0 440 124" role="img" aria-label="自分がニセの関所に入力し、悪者が本物の関所へ入力する図">${[["自分", 56, "#ffe0c2"], ["ニセの関所", 220, "#ff9d8c"], ["本物の関所", 384, "#9fdcb4"]].map(([t, x, c]) => `<rect x="${Number(x) - 46}" y="14" width="92" height="66" rx="14" fill="${c}" ${line(5)}/><text x="${x}" y="110" text-anchor="middle" font-size="20" font-weight="700" fill="${INK}">${t}</text>`).join("")}<path d="M42 40 v8 M70 40 v8 M46 60 q10 8 20 0" fill="none" ${line(5)}/><path d="M200 40 l14 6 M240 40 l-14 6 M206 64 q14 -10 28 0" fill="none" ${line(5)}/><path d="M366 62 V40 h36 V62 M384 40 V62" fill="none" ${line(5)}/><path d="M112 47 h50 M152 37 l11 10 l-11 10" fill="none" ${line(5)}/><path d="M276 47 h50 M316 37 l11 10 l-11 10" fill="none" ${line(5)}/></svg>`;
+export const relayGame = (): Promise<void> => picks("ニセの関所にご用心", [
+  { lead: "メールのリンクから、本物そっくりのニセの関所へ来てしまった。**合言葉と確認番号**を入れると、どうなる？", fig: RELAY, opts: ["番号は1分で切れるから、盗まれても平気", "悪者が、すぐ本物の関所に入れてしまう", "合言葉が合わないので、だれも入れない"], a: 1,
+    hints: ["1分あれば、**すぐに使えてしまう**。機械を使えば、もっと速い。", "", "入れたのは**本物の合言葉**だ。悪者が使えば、合ってしまう。"], ok: "悪者は、受け取った番号を**その場で本物へ中つぎ**する。だから、二要素認証でも破られることがある。", ms: 3400 },
+]);
+
 /** 正しい順に押す */
 async function order(title: string, text: string, steps: string[], mix: number[], hint: string[], end: string): Promise<void> {
   const card = openPanel(title, text, `<ol class="done"></ol><div class="rows">${mix.map((i) => `<button class="row" data-i="${i}">${steps[i]}</button>`).join("")}</div>`);

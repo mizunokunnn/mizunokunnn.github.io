@@ -192,3 +192,5 @@ span.tile{font-size:20px}
 #menu #resume{white-space:nowrap}
 #forget{display:block;margin:4px auto 0}
 .furi :is(.fact,.row,.big-card,.seg button){word-break:normal;overflow-wrap:anywhere;min-width:0}
+.layers .row{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;line-height:1.3;min-height:58px}.layers small{display:block;font-size:16px;opacity:.8}.layers b{flex:none;min-width:3.6em;text-align:center;border-radius:10px;padding:2px 8px}.layers b:not(:empty){background:#ffd23f}
+@media (max-height:520px) and (orientation:landscape){.layers{grid-template-columns:1fr 1fr}.layers .row{min-height:48px;padding:2px 10px}.layers small{font-size:13px}}

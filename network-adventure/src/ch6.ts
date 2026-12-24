@@ -1,7 +1,7 @@
 /** 6章 ソラのスマホ（Wi-Fi、組み立て）と、結末 */
 import { INK, line } from "./chars.ts";
 import { enter } from "./crew.ts";
-import { stepsGame, wifiGame } from "./games2.ts";
+import { layerGame, stepsGame, wifiGame } from "./games2.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { roomSvg } from "./scenes.ts";
 import { SORA_SKY, soraLayers } from "./scenes2.ts";
@@ -95,6 +95,12 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   mood(heroA, "normal");
   await say("ホコリン", "機械も国もちがうのに、よく届くもんじゃ。みんなが、同じ約束を守っとるおかげじゃのう。", "normal");
   await quiz("proto");
+  await say("ホコリン", "約束は、1つではないぞ。仕事ごとに**4つの階**に分かれて、手分けしとるんじゃ。", "normal");
+  await say("ホコリン", "インターネットで使うこの約束の集まりを、**TCP/IP**というんじゃ。旅で見た仕事は、どの階じゃったかのう。", "think");
+  hush();
+  await act(layerGame);
+  await say("パチ", "オレらが走っとったんは、いちばん下の階やったんか！", "surprise");
+  await quiz("layer");
   hush();
   await act(stepsGame);
   await retryMissed();

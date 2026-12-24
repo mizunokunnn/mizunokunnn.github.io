@@ -222,6 +222,27 @@ export async function wifiGame(): Promise<void> {
   closePanel();
 }
 
+/** 6章：旅で見た仕事を、TCP/IPの4つの階層に分ける */
+export async function layerGame(): Promise<void> {
+  const L: [string, string][] = [["アプリケーション層", "アプリどうしのやりとり"], ["トランスポート層", "荷物をきちんとそろえる"], ["インターネット層", "宛先まで道を選ぶ"], ["ネットワークインタフェース層", "となりの機械まで運ぶ"]];
+  const Q: { t: string; a: number; name: string; hint: string }[] = [
+    { t: "Wi-Fiの電波で、ルーターからスマホへ飛ぶ", a: 3, name: "Wi-Fi", hint: "電波や線で、**すぐとなりの機械**へ運ぶ仕事だ。" },
+    { t: "番号を見て、足りない荷物を送り直してもらう", a: 1, name: "TCP", hint: "荷物が**全部そろったか**を確かめる仕事だ。" },
+    { t: "IPアドレスを見て、次のルーターを選ぶ", a: 2, name: "IP", hint: "遠くの**宛先まで、どの道で行くか**を決める仕事だ。" },
+    { t: "「このページを見せて」と、サーバーにお願いする", a: 0, name: "HTTP", hint: "スマホの**アプリとサーバー**のやりとりだ。" },
+  ];
+  const card = openPanel("どの階の仕事？", "", `<p class="big-card"></p><div class="rows layers">${L.map(([t, s], i) => `<button class="row" data-i="${i}"><span>${t}<small>${s}</small></span><b></b></button>`).join("")}</div>`);
+  for (const [n, q] of Q.entries()) {
+    lead(card, `${n + 1}/${Q.length}　これは、4つの階のうち、**どの階**の仕事？`);
+    renew($(".big-card", card)).textContent = q.t;
+    let b: HTMLButtonElement;
+    while (Number((b = await tap(card, ".row")).dataset.i) !== q.a) no(card, q.hint);
+    $("b", b).textContent = q.name;
+    await yes(card, `正解！ この階の約束の1つが、**${q.name}**だ。`, 1900);
+  }
+  closePanel();
+}
+
 /** 6章：旅の順番に並べる */
 export async function stepsGame(): Promise<void> {
   const steps = ["番号を調べる", "小さく分ける", "道を選んで運ぶ", "足りない分を送り直す", "番号順に並べる"], mix = [2, 4, 0, 3, 1];

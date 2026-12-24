@@ -1,6 +1,6 @@
 /** 2章 合言葉の関所（パスワード、二要素認証、アクセス権） */
 import { enter } from "./crew.ts";
-import { codeGame, passGame, sortGame } from "./games.ts";
+import { codeGame, passGame, relayGame, sortGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { GATE_SKY, gateLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
@@ -70,6 +70,24 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("ジョーさん", `よし、${game.me}は本人だ。パチには、${game.me}の連れとして**お客さん用の札**をやるよ。`, "happy");
   await say("ジョーさん", "入れるのは、村と図書館と工房だけ。だれがどこまで入れるかを決めるのが、**アクセス権**だ。", "normal");
   await quiz("guest");
+  await say("ジョーさん", "行く前に、もう1つ。番号を電話で教えなくても、**盗まれる手口**がある。ニセの関所だ。", "think");
+  await say("パチ", "関所まで、ニセモンがおるんか！", "surprise");
+  hush();
+  await act(relayGame);
+  await quiz("relay");
+  await say("ジョーさん", "そこで広まってきたのが、**パスキー**だ。合言葉も番号も、打ちこまない。", "proud");
+  await say("ジョーさん", "スマホの中に、**その関所専用の鍵**を作っておく。使うときは、いつもの指紋や暗証番号で、スマホのロックを外すだけだ。", "normal");
+  await say("パチ", "それやと、ニセの関所でも鍵を出してまうんちゃう？", "think");
+  await say("ジョーさん", "ためしてみな。おまえがスマホの役だ。", "happy");
+  hush();
+  await act(() => sortGame("スマホになって確かめよう", "鍵を作った関所は「**sekisho.example**」。ここで、鍵は使える？", ["使える", "使えない"], [
+    { t: "sekisyo.example", a: 1, hint: "1文字ずつ見くらべよう。「s**h**o」と「s**y**o」。" },
+    { t: "sekisho.example", a: 0, hint: "鍵を作った関所と、**ぴったり同じ**名前だ。" },
+    { t: "sekisho-example.nise.example", a: 1, hint: "本当の行き先は、最後の「**nise.example**」。別の人の場所だ。" },
+  ]));
+  await say("ジョーさん", "人の目はだまされても、スマホは**名前がちがえば鍵を出さない**。だから、ニセの関所に強いんだ。", "proud");
+  await quiz("passkey");
+  await say("ジョーさん", "スマホをなくしたときの備えだけは、先に確かめておけよ。", "normal");
   hush();
 
   await walkTo(main, "右へ進んで、村へ入ろう", { x: 2970, y: 20, stop: 2700 }, extras, seen);
