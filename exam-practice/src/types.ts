@@ -16,3 +16,13 @@ export interface Question { title: string; body: Block[]; groups: Group[]; ex: B
 export type FieldId = "data" | "program" | "network" | "stats";
 /** id は途中の記録に使うので変えない */
 export interface ExamSet { id: string; level: "基本" | "標準" | "本番レベル"; title: string; learn: string; min: number; lead: Block[]; qs: Question[] }
+
+/** 4択問題の図や、答えの確かめ方。確かめ方は shared/lab/exam-check.ts が使う */
+export interface Extra {
+  code?: string[]; table?: string[][];
+  /** 正解の数。別に計算した値 */ n?: number;
+  /** プログラムを動かした表示が正解になる */ run?: true; /** 表示の回数が正解 */ count?: true; /** 最後の表示が正解 */ last?: true; /** この行（1から）を実行する回数が正解 */ line?: number;
+}
+export type Raw = [text: string, right: string, wrong: [string, string, string], ex: string, why: [string, string, string], extra?: Extra];
+/** 画面に出す4択問題。opts の先頭が正解で、出すたびに並べ替える */
+export interface Item extends Extra { id: string; cat: string; name?: string; text: string; opts: string[]; ex: string; why: string[]; num?: number }

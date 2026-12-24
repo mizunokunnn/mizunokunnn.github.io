@@ -3,7 +3,7 @@ import type { Program } from "./types.ts";
 
 type Value = number | string | boolean | Value[];
 export interface Step { line: number; vars: Record<string, string>; out: string[]; note: string }
-type Node = { line: number; kind: "do"; run: () => void } | { line: number; kind: "for"; name: string; from: string; to: string; body: Node[] } | { line: number; kind: "while"; cond: string; body: Node[] } | { line: number; kind: "if"; arms: { line: number; cond: string | null; body: Node[] }[] };
+type Node = { line: number; kind: "do"; run: () => void } | { line: number; kind: "for"; name: string; from: string; to: string; by: 1 | -1; body: Node[] } | { line: number; kind: "while"; cond: string; body: Node[] } | { line: number; kind: "if"; arms: { line: number; cond: string | null; body: Node[] }[] };
 const TOKEN = /\s*("[^"]*"|\d+|==|!=|<=|>=|[<>+\-*÷%=,()[\]]|[^\s\d"<>=!+\-*÷%,()[\]][^\s"<>=!+\-*÷%,()[\]]*)/gy;
 const RANK: Record<string, number> = { or: 1, and: 2, "==": 3, "!=": 3, "<": 3, ">": 3, "<=": 3, ">=": 3, "+": 4, "-": 4, "*": 5, "÷": 5, "%": 5 };
 
@@ -54,14 +54,14 @@ export function execute(p: Program, input = p.inputs?.[0] ?? 0, limit = 500): St
       if (/^そうで/.test(s)) break;
       at++;
       let m;
-      if ((m = /^(\S+) を (.+) から (.+) まで 1 ずつ増やしながら繰り返す:$/.exec(s))) list.push({ line, kind: "for", name: m[1], from: m[2], to: m[3], body: block(depth + 1) });
+      if ((m = /^(\S+) を (.+) から (.+) まで 1 ずつ(増やし|減らし)ながら繰り返す:$/.exec(s))) list.push({ line, kind: "for", name: m[1], from: m[2], to: m[3], by: m[4] === "増やし" ? 1 : -1, body: block(depth + 1) });
       else if ((m = /^(.+) の間繰り返す:$/.exec(s))) list.push({ line, kind: "while", cond: m[1], body: block(depth + 1) });
       else if ((m = /^もし (.+) ならば:$/.exec(s))) {
         const arms: { line: number; cond: string | null; body: Node[] }[] = [{ line, cond: m[1], body: block(depth + 1) }];
         while (at < rows.length && rows[at].depth === depth && /^そうで/.test(rows[at].s)) { const r = rows[at++], c = /^そうでなくもし (.+) ならば:$/.exec(r.s); arms.push({ line: r.line, cond: c ? c[1] : null, body: block(depth + 1) }); }
         list.push({ line, kind: "if", arms });
       } else if ((m = /^表示する\((.*)\)$/.exec(s))) { const inner = m[1]; list.push({ line, kind: "do", run: () => { out.push((evaluate(lex(`[${inner}]`)) as Value[]).map(text).join("")); } }); }
-      else if (/^\S+ = /.test(s)) list.push({ line, kind: "do", run: () => { const t = lex(s); while (t.length) { const name = t.shift()!; t.shift(); vars.set(name, evaluate(t)); if (t[0] === ",") t.shift(); } } });
+      else if (/^\S+(?: [-+] \d+\])? = /.test(s)) list.push({ line, kind: "do", run: () => { const t = lex(s); while (t.length) { const name = t.shift()!; let i = -1; if (t[0] === "[") { t.shift(); i = (evaluate(t) as number) - p.base; t.shift(); } t.shift(); const v = evaluate(t); if (i < 0) vars.set(name, v); else (vars.get(name) as Value[])[i] = v; if (t[0] === ",") t.shift(); } } });
       else throw new Error(`読めない行 ${s}`);
     }
     return list;
@@ -69,7 +69,7 @@ export function execute(p: Program, input = p.inputs?.[0] ?? 0, limit = 500): St
   const run = (list: Node[]): void => {
     for (const n of list) {
       if (n.kind === "do") { n.run(); step(n.line); }
-      else if (n.kind === "for") { const to = calc(n.to) as number; for (let i = calc(n.from) as number; i <= to; i++) { vars.set(n.name, i); step(n.line, `${n.name} が${i}の回`); run(n.body); } }
+      else if (n.kind === "for") { const to = calc(n.to) as number; for (let i = calc(n.from) as number; n.by > 0 ? i <= to : i >= to; i += n.by) { vars.set(n.name, i); step(n.line, `${n.name} が${i}の回`); run(n.body); } }
       else if (n.kind === "while") for (;;) { const yes = calc(n.cond); step(n.line, yes ? "条件に合うので、繰り返す" : "条件に合わないので、繰り返しを終える"); if (!yes) break; run(n.body); }
       else for (const a of n.arms) { const yes = a.cond === null || calc(a.cond); step(a.line, a.cond === null ? "どれにも合わないので、ここへ来る" : yes ? "条件に合う" : "条件に合わない"); if (yes) { run(a.body); break; } }
     }

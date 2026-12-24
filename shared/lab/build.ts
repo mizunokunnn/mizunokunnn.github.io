@@ -15,7 +15,7 @@ const APPS: Record<string, { title: string; /** プレイグラウンドと同�
   "cipher-lab": { title: "暗号の工房" },
   "data-cleaning": { title: "データの大そうじ" },
   "problem-solving": { title: "売店の行列をなくせ！" },
-  "exam-practice": { title: "共通テスト 4つの山" },
+  "exam-practice": { title: "情報Ⅰ 問題道場" },
   "design-fix": { title: "ダメなデザイン改善チャレンジ" },
   "flow-studio": { title: "フローチャート工房" },
 };

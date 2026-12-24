@@ -1,6 +1,5 @@
 /** 1題分の画面。左に問題文、右に小問と解答欄（マーク）を置く */
 import { h } from "../../shared/lab/lab.ts";
-import { confetti } from "../../shared/lab/stage.ts";
 import { CIRCLED, full, groupsOf } from "./sets.ts";
 import { keep, restart, right, state } from "./state.ts";
 import type { ExamSet, Group } from "./types.ts";
@@ -10,7 +9,7 @@ export const clock = (sec: number): string => `${Math.floor(sec / 60)}:${String(
 export const shown = (g: Group, m: Record<string, string>): string => [...g.keys].map((k) => (m[k] === undefined ? "−" : g.opts ? CIRCLED[Number(m[k])] : m[k])).join("");
 
 export interface Exam { el: HTMLElement; stop: () => void }
-export function exam(s: ExamSet, peak: string, go: { home: () => void; again: () => void; result: () => void; next?: { title: string; open: () => void } }): Exam {
+export function exam(s: ExamSet, field: string, go: { home: () => void; again: () => void; result: () => void; next?: { title: string; open: () => void } }): Exam {
   const st = state(s), gs = groupsOf(s), blanks: Blanks = new Map(), rows = new Map<Group, () => void>(), max = full(s);
   const left = h("span"), time = h("span"), foot = h("div", { class: "panel foot" }), talk = h("div", { "aria-live": "polite" });
   let warned = false;
@@ -58,7 +57,7 @@ export function exam(s: ExamSet, peak: string, go: { home: () => void; again: ()
     st.done = gs.filter((g) => right(g, st.marks)).map((g) => g.keys);
     const score = gs.filter((g) => st.done.includes(g.keys)).reduce((n, g) => n + g.pts, 0);
     st.first ??= { marks: { ...st.marks }, score, sec: Math.round(st.sec) };
-    if (score === max) { if (!st.flag) confetti(); st.flag = true; st.seen = true; }
+    if (score === max) { st.flag = true; st.seen = true; }
     keep(); redraw(); foot.scrollIntoView({ block: "nearest" });
     foot.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
   };
@@ -69,11 +68,11 @@ export function exam(s: ExamSet, peak: string, go: { home: () => void; again: ()
     status(); talk.replaceChildren();
     const score = gs.filter((g) => st.done.includes(g.keys)).reduce((n, g) => n + g.pts, 0), rest = gs.length - st.done.length;
     const btn = (t: string, f: () => void, main = false): HTMLElement => h("button", { class: main ? "btn main" : "btn", onclick: f }, t);
-    if (!st.graded) { foot.replaceChildren(h("div", { class: "row" }, btn("採点する", grade, true), btn("山の一覧へもどる", go.home)), talk); return; }
+    if (!st.graded) { foot.replaceChildren(h("div", { class: "row" }, btn("採点する", grade, true), btn("大問の一覧へもどる", go.home)), talk); return; }
     foot.replaceChildren(
       h("h3", { tabindex: -1, class: "score" }, h("b", {}, String(score)), ` ／ ${max}点`, st.first && st.first.score !== score && h("small", {}, `1回目は ${st.first.score}点`)),
-      h("p", {}, score === max ? `全部正解。${s.level}の旗が立った！ 解き方は、それぞれの問いの「解説」で確かめよう。` : st.seen ? "赤い所が正解。解説を読んだら、はじめから解き直して旗をねらおう。" : `あと${rest}か所。ヒントを読んでマークを直すと、もう一度採点できる。`),
-      h("div", { class: "row" }, ...(st.seen ? [go.next && score === max ? btn(`次へ：${go.next.title}`, go.next.open, true) : btn("はじめから解き直す", () => { restart(s); go.again(); }, true), btn("結果を見る", go.result), btn("山の一覧へもどる", go.home)] : [btn("直して採点する", grade, true), btn("解説と答えを見る", open), btn("山の一覧へもどる", go.home)])), talk);
+      h("p", {}, score === max ? `全部正解。解き方は、それぞれの問いの「解説」で確かめよう。` : st.seen ? "赤い所が正解。解説を読んだら、はじめから解き直してみよう。" : `あと${rest}か所。ヒントを読んでマークを直すと、もう一度採点できる。`),
+      h("div", { class: "row" }, ...(st.seen ? [go.next && score === max ? btn(`次へ：${go.next.title}`, go.next.open, true) : btn("はじめから解き直す", () => { restart(s); go.again(); }, true), btn("結果を見る", go.result), btn("大問の一覧へもどる", go.home)] : [btn("直して採点する", grade, true), btn("解説と答えを見る", open), btn("大問の一覧へもどる", go.home)])), talk);
   }
   redraw();
 
@@ -82,7 +81,7 @@ export function exam(s: ExamSet, peak: string, go: { home: () => void; again: ()
   const tick = setInterval(() => { const now = Date.now(); if (!st.graded && !document.hidden && el.offsetParent) { st.sec += Math.min(2, (now - last) / 1000); if (Math.floor(st.sec) % 10 === 0) keep(); status(); } last = now; }, 1000);
   // せまい画面では、下の問いを解きながら問題文を重ねて見られる
   const peek = h("button", { class: "btn peekb", "aria-expanded": "false", "aria-controls": "lead", onclick: () => { const on = lead.classList.toggle("peek"); peek.setAttribute("aria-expanded", String(on)); peek.textContent = on ? "問題文を閉じる" : "問題文を見る"; lead.scrollTop = 0; } }, "問題文を見る");
-  const el = h("div", { class: "exam" }, h("div", { class: "head" }, h("button", { class: "btn", onclick: go.home }, "もどる"), h("div", {}, h("b", {}, `${peak}　${s.level}`), h("span", {}, `${s.title}（${s.learn}）`)), h("div", { class: "meter" }, time, left)),
+  const el = h("div", { class: "exam" }, h("div", { class: "head" }, h("button", { class: "btn", onclick: go.home }, "もどる"), h("div", {}, h("b", {}, `${field}　${s.level}`), h("span", {}, `${s.title}（${s.learn}）`)), h("div", { class: "meter" }, time, left)),
     h("div", { class: "desk" }, lead, h("div", {}, ...panels.map((p) => p.el), foot)), peek);
   return { el, stop: () => clearInterval(tick) };
 }

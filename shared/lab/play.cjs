@@ -474,51 +474,81 @@ const SCRIPTS = {
   // 12題を全部解くので、1つの画面幅で1分ほどかかる
   "exam-practice": async (page, shot) => {
     const { SETS, groupsOf } = await import("../../exam-practice/src/sets.ts");
-    const grade = () => page.locator(".foot .btn.main").click();
-    const mark = async (g, ans) => { for (let i = 0; i < g.keys.length; i++) await page.getByRole("group", { name: `解答欄${g.keys[i]}`, exact: true }).locator(`[data-v="${ans[i]}"]`).click(); };
+    const { FIXED, ALL } = await import("../../exam-practice/src/bank/index.ts");
+    const plain = (t) => t.replace(/`/g, ""), byText = new Map([...FIXED.values()].map((q) => [plain(q.text) + "|" + (q.code ?? []).join("").replace(/[｜⎿ ]/g, ""), q]));
+    const wide = page.viewportSize().width > 900, tab = (name) => page.getByRole("tab", { name }).click();
+    // 画面の問題から、もとの問題と正解の場所を見つける
+    const now = () => page.evaluate(() => { const a = [...document.querySelectorAll(".ask")].find((x) => x.offsetParent); return { text: a.querySelector(".text p").textContent, code: [...a.querySelectorAll(".text .line .src")].map((x) => x.textContent).join("").replace(/ /g, ""), opts: [...a.querySelectorAll(".opt > span")].map((x) => x.textContent) }; });
+    const find = async () => { const n = await now(), q = byText.get(`${n.text}|${n.code}`); return { q, right: q ? n.opts.indexOf(plain(q.opts[0])) : -1, n }; };
+    const opt = (i) => page.locator(".ask:visible .opt").nth(i).click();
     await shot("1");
+    ok((await page.locator(".total").textContent()) === `${ALL.length}問`, "問題の数", ALL.length);
+    // 全部の問題を番号順に解く。幅の広いほうは正解、せまいほうは1つおきにまちがえる
+    await page.getByText("番号順").click(); await page.getByText("問題を解く", { exact: true }).click();
+    let bad = "", good = 0;
+    for (let i = 0; i < ALL.length; i++) {
+      const { q, right, n } = await find(), calc = ALL[i].startsWith("calc");
+      if (!calc && (q?.id !== ALL[i] || right < 0)) { bad ||= `${ALL[i]} ${JSON.stringify(n)}`; break; }
+      if (await page.locator(".ask:visible .ex").isVisible()) bad ||= `${ALL[i]} 答える前に解説が見える`;
+      const at = calc ? 0 : wide || i % 2 ? right : (right + 1) % 4;
+      if (i % 7 === 3) await page.keyboard.press(String(at)); else await opt(at);
+      const r = await page.evaluate(() => { const a = document.querySelector(".ask"); return { judge: a.querySelector(".judge strong").textContent, why: a.querySelectorAll(".why li").length, empty: [...a.querySelectorAll(".why li > span, .ex > p")].some((x) => !x.textContent.trim() || /undefined/.test(x.textContent)), ok: a.querySelectorAll(".opt.ok").length, over: document.documentElement.scrollWidth - innerWidth }; });
+      if (r.judge.includes("○")) good++;
+      if (r.why !== 3 || r.empty || r.ok !== 1 || r.over > 0 || (!calc && r.judge.includes("○") !== (at === right))) bad ||= `${ALL[i]} ${JSON.stringify(r)}`;
+      if (["info-1", "media-11", "prog-12", "stat-9", "calc-6"].includes(ALL[i])) await shot(`2-${ALL[i]}`);
+      if (i % 7 === 3) await page.keyboard.press("Enter"); else await page.locator(".next").click();
+    }
+    ok(!bad, "全問を解いて、答え合わせと解説が正しい", bad);
+    ok((await page.locator(".solve h2").textContent()) === `${ALL.length}問のうち ${good}問 正解`, "範囲の終わり", good);
+    // まちがえた問題だけ、わからない、見直しの印
+    await page.getByText("問題を選び直す").last().click();
+    await page.getByText("まちがえた", { exact: true }).click();
+    ok((await page.locator(".total").textContent()).startsWith(good === ALL.length ? "この条件" : `${ALL.length - good}問`), "まちがえた問題だけにしぼる");
+    await page.getByText("すべて", { exact: true }).click(); await page.getByText("全部はずす").click();
+    ok(await page.locator(".start").isDisabled(), "分野なしでは始められない");
+    await page.getByLabel(/プログラムを読む/).check(); await page.locator(".start").click();
+    await page.getByText("わからない（解説を見る）").click(); await page.locator(".flagb").click();
+    const d = page.locator(".ask .runner"); await d.locator("summary").click(); await d.getByText("1行進める").click();
+    const bar = d.locator("input[type=range]"); await bar.fill(await bar.getAttribute("max")); ok(await d.getByText("1行進める").isDisabled(), "プログラムが1行ずつ動く");
+    await shot("3");
+    // 一覧
+    await tab("問題の一覧"); await page.locator(".listing summary").nth(7).click(); ok((await page.locator(".listing em").count()) === 1, "見直しの印が一覧に出る"); await shot("4");
+    await page.locator('[data-id="prog-5"]').click(); ok((await find()).q?.id === "prog-5", "一覧から開く");
+    // 模擬テスト
+    await tab("模擬テスト"); await page.getByText("テストを始める").click();
+    let known = 0, want = 0;
+    for (let i = 0; i < 19; i++) { const { right } = await find(); if (right >= 0) known++; await opt(Math.max(0, right)); if (i === 2) await shot("5"); await page.getByText("次の問題", { exact: true }).click(); }
+    ok(await page.locator(".ask:visible .ex").isHidden(), "テスト中は解説が出ない");
+    await page.getByText("採点する", { exact: true }).click(); ok(/1問ある/.test(await page.locator("#panel-test").textContent()), "空きの知らせ");
+    await page.getByText("採点する", { exact: true }).click();
+    want = await page.locator(".res.ok").count();
+    ok(want >= known && want < 20 && (await page.locator(".res").count()) === 20 && (await page.locator("#panel-test h2").textContent()) === `20問のうち ${want}問 正解`, "模擬テストの採点", want);
+    await page.locator(".res:not(.ok) summary").first().click(); ok(await page.locator(".res[open] .ex").isVisible(), "解説が開く"); await shot("6");
+    // 大問
+    await tab("大問"); await shot("7");
+    const mark = async (g, ans) => { for (let i = 0; i < g.keys.length; i++) await page.getByRole("group", { name: `解答欄${g.keys[i]}`, exact: true }).locator(`[data-v="${ans[i]}"]`).click(); };
     for (const [n, s] of SETS.entries()) {
       const gs = groupsOf(s), last = gs.at(-1);
-      await page.locator(`[data-id="${s.id}"]`).click();
-      if (!n) { await grade(); ok(/まだマークしていない/.test(await page.locator(".foot .say").textContent()), "空きの知らせ"); }
+      await page.locator(`.set[data-id="${s.id}"]`).click();
       for (const g of gs) await mark(g, g === last ? [...g.ans].map((a) => (a === "0" ? "1" : "0")) : g.ans);
-      ok(await page.locator(".ex").first().isHidden() && !(await page.locator(".answer").count()), "採点の前に答えは出ない", s.id);
-      if (n % 3 === 2) await shot(`2-${s.id}`);
-      await grade();
-      ok((await page.locator(".score b").textContent()) === String(20 - last.pts) && (await page.locator(".group.ng").count()) === 1 && /ヒント/.test(await page.locator(".group.ng").textContent()) && await page.locator(".ex").first().isHidden(), "1つまちがいの採点", s.id);
-      if (!n) await shot("3");
-      if (n === 1) {
-        await page.getByText("解説と答えを見る").click();
-        ok((await page.locator(".answer").count()) === last.keys.length && await page.locator(".ex").first().isVisible(), "解説と答えが出る");
-        await page.getByText("はじめから解き直す").click();
-        for (const g of gs) await mark(g, g.ans);
-      } else await mark(last, last.ans);
-      await grade();
-      ok((await page.locator(".score b").textContent()) === "20" && (await page.locator(".ex").first().isVisible()), "直すと満点", s.id);
-      for (const d of await page.locator(".runner").all()) {
-        await d.locator("summary").click();
-        const nx = d.getByText("1行進める"); await nx.click(); await nx.click();
-        const bar = d.locator("input[type=range]"); await bar.fill(await bar.getAttribute("max"));
-        ok(await nx.isDisabled() && !/まだ/.test(await d.locator("output").textContent()), "1行ずつ動く", await d.locator("output").textContent());
-      }
-      await shot(`4-${s.id}`);
-      if (page.viewportSize().width < 900 && n === 3) { await page.getByText("問題文を見る").click(); await page.waitForTimeout(200); ok(await page.locator(".lead.peek").isVisible(), "問題文を重ねて見る"); await page.screenshot({ path: shots ? `${shots}/exam-practice-390-peek.png` : "/tmp/peek.png" }); await page.getByText("問題文を閉じる").click(); }
+      await page.locator(".foot .btn.main").click();
+      ok((await page.locator(".score b").textContent()) === String(20 - last.pts) && (await page.locator(".group.ng").count()) === 1, "大問の採点", s.id);
+      await mark(last, last.ans); await page.locator(".foot .btn.main").click();
+      ok((await page.locator(".score b").textContent()) === "20" && await page.locator(".q .ex").first().isVisible(), "直すと満点", s.id);
+      if (n % 5 === 0) await shot(`8-${s.id}`);
       await page.locator(".head .btn").click();
     }
-    ok((await page.locator(".peak .flag").count()) === SETS.length, "旗が全部立つ");
-    await shot("5");
-    await page.reload(); await page.locator(".opening .go").click(); await page.locator(".opening").waitFor({ state: "detached" });
-    ok((await page.locator(".peak .flag").count()) === SETS.length, "読みこみ直しても残る");
-    await page.getByRole("tab", { name: "本番はどんなテスト" }).click(); await shot("6");
-    await page.getByRole("tab", { name: "結果と提出" }).click();
-    ok((await page.locator(".weak li").count()) === SETS.length, "1回目のまちがいが残る");
-    await page.fill("#r0", "ためし"); await shot("7");
-    await page.getByText("記録を提出用に出す").first().click();
-    ok(/1回目 18 \/ 20点/.test(await page.locator("#rec").textContent()) && (await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
-    await page.locator("#rec textarea").first().fill("直した"); await page.getByText("教材にもどる").click();
-    ok((await page.locator("#r0").inputValue()) === "直した", "記録で直した文がもどる");
-    await page.getByText("記録を消してはじめから").click(); await page.getByText("本当に消す").click();
-    ok(!(await page.locator(".weak li").count()), "記録を消せる");
+    // 成績、提出、記録を残す
+    await tab("成績と提出"); await page.fill("#r0", "ためし"); await shot("9");
+    await page.reload(); await tab("成績と提出"); ok((await page.locator("#r0").inputValue()) === "ためし" && !/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "読みこみ直しても残る");
+    ok(await page.evaluate(() => localStorage.length === 0), "選ばないと端末に残さない");
+    await page.getByLabel(/この端末に記録を残す/).check(); await page.evaluate(() => sessionStorage.clear()); await page.reload(); await tab("成績と提出");
+    ok((await page.locator("#r0").inputValue()) === "ためし", "選ぶと端末に残る");
+    await page.getByText("記録を提出用に出す").click(); const rec = await page.locator("#rec").textContent();
+    ok(/4択問題/.test(rec) && /模擬テスト/.test(rec) && /1回目 \d+ \/ 20点/.test(rec), "記録に移る"); await page.getByText("教材にもどる").click();
+    await page.getByLabel(/この端末に記録を残す/).uncheck(); ok(await page.evaluate(() => localStorage.length === 0), "外すと端末から消える");
+    await page.getByText("記録を全部消す").click(); await page.getByText("本当に消す").click(); ok(/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "記録を消せる");
+    await page.goto(`${page.url().split("#")[0]}#net`); await page.reload(); ok((await page.locator(".cat input:checked").count()) === 1 && await page.getByLabel(/^ネットワーク/).isChecked(), "分野を付けたURL");
   },
   "flow-studio": require("../../flow-studio/test.cjs")(ok),
 };
@@ -539,7 +569,7 @@ const SCRIPTS = {
       };
       if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/${name}-${width}-0.png` }); }
       const go = page.locator(".opening .go");
-      ok((await go.count()) === (name === "web-studio" ? 0 : 1), "はじめの画面");
+      ok((await go.count()) === (["web-studio", "exam-practice"].includes(name) ? 0 : 1), "はじめの画面");
       if (await go.count()) { await go.click(); await page.locator(".opening").waitFor({ state: "detached" }); }
       try { await SCRIPTS[name](page, shot); } catch (e) { ok(false, name, e.message); if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-error.png` }); }
       await page.close();

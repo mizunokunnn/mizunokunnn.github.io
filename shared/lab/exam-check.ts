@@ -1,4 +1,6 @@
 // 共通テスト演習（exam-practice）の答えを、問題文とは別に計算し直して確かめる。使い方: node exam-check.ts
+import { CALC, makeCalc } from "../../exam-practice/src/bank/calc.ts";
+import { FIXED } from "../../exam-practice/src/bank/index.ts";
 import { ARROW } from "../../exam-practice/src/data.ts";
 import { DONE, PROGRAM } from "../../exam-practice/src/program.ts";
 import { execute } from "../../exam-practice/src/run.ts";
@@ -80,5 +82,36 @@ const fit = (p: number[][]): number[] => { const mx = mean(p.map((q) => q[0])), 
 const [r, a, b] = fit(DRINKS.slice(0, 12)), [r13] = fit(DRINKS);
 ok(r.toFixed(2) === "0.97" && Math.abs(a - 4) < 1e-9 && Math.abs(b + 50) < 1e-9 && r13.toFixed(2) === "0.74", "回帰直線と相関係数", [r, a, b, r13]); same("stats-2", "イウ", 4 * 30 - 50);
 same("stats-3", "アイ", (54 / 90) * 100); same("stats-3", "ウエ", (24 / 60) * 100); same("stats-3", "オカ", (78 / 150) * 100);
+// 4択問題：形、数の答え、プログラムの結果
+const places = new Map<string, string>();
+for (const q of FIXED.values()) {
+  ok(q.opts.length === 4 && new Set(q.opts).size === 4 && q.why.length === 3 && q.why.every((w) => w.length > 5) && q.ex.length > 30, `${q.id} 選択肢と解説`);
+  ok(!places.has(q.text + q.code), `${q.id} 同じ問題文`, places.get(q.text + q.code)); places.set(q.text + q.code, q.id);
+  if (q.n !== undefined) ok(Number(q.opts[0].replace(/,/g, "").match(/-?[\d.]+/)?.[0]) === Math.round(q.n * 1e6) / 1e6, `${q.id} 数`, [q.opts[0], q.n]);
+  if (q.run || q.count || q.last || q.line) {
+    const steps = execute({ code: q.code!, base: 0 }), out = steps.at(-1)!.out, want = q.opts[0];
+    const got = q.count ? `${out.length}回` : q.last ? out.at(-1) : q.line ? `${steps.filter((x) => x.line === q.line! - 1).length}回` : out.join("、");
+    ok(got === want, `${q.id} 実行`, [want, got]);
+  } else if (q.code) { const c = q.code.map((l) => l.replace("【ア】", q.opts[0].replaceAll("`", ""))); try { execute({ code: c, base: 0 }); } catch (e) { ok(false, `${q.id} 動かない`, (e as Error).message); } }
+}
+// ここだけ、上と別に確かめる
+const outOf = (id: string): string[] => { const q = FIXED.get(id)!; return execute({ code: q.code!.map((l) => l.replace("【ア】", q.opts[0].replaceAll("`", ""))), base: 0 }).at(-1)!.out; };
+ok(outOf("prog-10")[0] === "6", "1から20の3の倍数"); ok(outOf("algo-15")[0] === "2", "7の場所"); ok(FIXED.get("comp-13")!.text.includes("2人以上"), "問題の番号");
+// 計算ドリル：くり返し作って、形がくずれないことを確かめる。数は問題文から読み取って別に計算する
+const nums = (t: string): number[] => [...t.replace(/,(?=\d{3})/g, "").matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+const SOLVE: Record<string, (n: number[], t: string) => string | number> = {
+  "calc-1": (n) => parseInt(String(n[1]), 2), "calc-2": (n) => n[1].toString(2), "calc-3": (_, t) => parseInt(t.match(/[01]{4} [01]{4}/)![0].replace(" ", ""), 2).toString(16),
+  "calc-4": (_, t) => { const [a, b] = t.match(/[01]{4}/g)!; return (parseInt(a, 2) + parseInt(b, 2)).toString(2); }, "calc-5": (n) => { let b = 0; while (2 ** b < n[0]) b++; return b; },
+  "calc-6": (n) => n[0] * n[1] * n[3] / 8000, "calc-7": (n, t) => n[0] * n[1] * (t.includes("ステレオ") ? 2 : 1) * n[3] / 8000, "calc-8": (n) => n[1] * n[3] * n[4], "calc-9": (n) => 2 ** (3 * n[0]),
+  "calc-10": (n) => n[1] / n[0] * 100, "calc-11": (n) => n[0] * 8 / (n[1] * n[2] / 100), "calc-12": (n) => 2 ** (32 - n[1]) - 2, "calc-13": (n) => { let c = 0; for (let k = n[0]; k; k = Math.floor(k / 2)) c++; return c; },
+  "calc-14": (n) => { let x = n[0], g = 0; for (let i = 0; i < n[3]; i++) { g += x; x += n[2]; } return g; }, "calc-15": (n) => Math.ceil(n[0] / n[2]), "calc-16": (n) => mean(n.slice(1)), "calc-17": (n) => med(n.slice(1)),
+  "calc-18": (n) => { const s = n[6]; let end = 0, wait = 0; for (const a of n.slice(1, 4)) { const b = Math.max(end, a); wait = b - a; end = b + s; } return wait; }, "calc-19": (n) => n[1] / n[0] * 100,
+};
+for (const { id } of CALC) for (let k = 0; k < 300; k++) {
+  const q = makeCalc(id), want = SOLVE[id](nums(q.text), q.text), got = q.opts[0].replace(/,/g, "").replace(/[^\d.a-f]+$/, "");
+  const fine = (typeof want === "string" ? got === want : Math.abs(Number(got) - want) < .051 && Math.abs(q.num! - want) < 1e-6) && new Set(q.opts).size === 4 && !/NaN|undefined|Infinity/.test(JSON.stringify(q));
+  if (!fine) { ok(false, id, [q.text, q.opts, want]); break; }
+}
+console.log(`4択 ${FIXED.size}問、計算ドリル ${CALC.length}種`);
 console.log(bad ? `${bad}件の不一致` : `全部一致（${SETS.length}題、解答欄 ${SETS.flatMap(groupsOf).reduce((n, g) => n + g.keys.length, 0)}こ）`);
 process.exit(bad ? 1 : 0);
