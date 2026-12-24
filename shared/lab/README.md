@@ -23,3 +23,4 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `cipher-lab` のSHA-256は `../../white-hacker/src/sha256.ts` を使う
 - `cipher-lab/src/rsa.ts` は、しくみを見るために数を小さくしたもの。本物の暗号には使えない
 - `design-fix` の作品は `src/data.ts`。`good` が直した例で、`play.cjs` はその形まで実際に操作して、点検が全部できることを確かめる。点検の中身は `src/check.ts`
+- `flow-studio`（フローチャート工房）も同じビルドで作る。課題は `flow-studio/src/tasks.ts`（`id` は記録に使うので変えない）、図の形は `chart.ts`、動かすしくみは `engine.ts`。確認は `flow-studio/test.cjs` で、`play.cjs` から呼ばれる（`ONLY=課題` か `ONLY=ほか` で半分ずつ動く）

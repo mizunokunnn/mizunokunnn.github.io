@@ -17,6 +17,7 @@ const APPS: Record<string, { title: string; /** プレイグラウンドと同�
   "problem-solving": { title: "売店の行列をなくせ！" },
   "exam-practice": { title: "共通テスト 4つの山" },
   "design-fix": { title: "ダメなデザイン改善チャレンジ" },
+  "flow-studio": { title: "フローチャート工房" },
 };
 const only = process.argv.slice(2);
 const root = new URL("../../", import.meta.url).pathname;

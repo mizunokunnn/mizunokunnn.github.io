@@ -520,6 +520,7 @@ const SCRIPTS = {
     await page.getByText("記録を消してはじめから").click(); await page.getByText("本当に消す").click();
     ok(!(await page.locator(".weak li").count()), "記録を消せる");
   },
+  "flow-studio": require("../../flow-studio/test.cjs")(ok),
 };
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
