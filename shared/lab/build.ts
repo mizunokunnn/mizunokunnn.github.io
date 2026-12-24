@@ -7,11 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 
-const APPS: Record<string, { title: string; csp?: string }> = {
+const APPS: Record<string, { title: string; /** プレイグラウンドと同じ見た目。丸い書体と lab.css を使わない */ plain?: true }> = {
   "mail-check": { title: "詐欺メール判定チャレンジ" },
   "ai-words": { title: "生成AIのしくみ体験" },
   "digital-lab": { title: "デジタル化の実験室" },
-  "web-studio": { title: "Webページ工房" },
+  "web-studio": { title: "Webページ工房", plain: true },
   "cipher-lab": { title: "暗号の工房" },
 };
 const only = process.argv.slice(2);
@@ -36,7 +36,7 @@ for (const [name, app] of Object.entries(APPS)) {
     nodePaths: [`${root}shared/lab/node_modules`],
   });
   const script = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
-  const style = fonts(script + app.title) + "\n" + readFileSync(`${root}shared/lab/lab.css`, "utf8") + readFileSync(`${root}${name}/src/style.css`, "utf8");
+  const style = (app.plain ? "" : `${fonts(script + app.title)}\n${readFileSync(`${root}shared/lab/lab.css`, "utf8")}`) + readFileSync(`${root}${name}/src/style.css`, "utf8");
   const html = `<!DOCTYPE html>
 <html lang="ja">
 <head>

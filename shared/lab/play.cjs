@@ -91,8 +91,8 @@ const SCRIPTS = {
     ok(/64×48画素/.test(await page.locator("#rec").textContent()), "記録に移る");
   },
   "web-studio": async (page, shot) => {
-    const frame = page.frameLocator("iframe");
-    const goals = async () => { await page.waitForTimeout(700); return page.locator(".goals b").textContent(); };
+    const frame = page.frameLocator('iframe[title="できあがり"]');
+    const goals = async () => { await page.waitForTimeout(700); return page.locator(".goals .ask").textContent(); };
     const write = async (k, text) => {
       await page.getByRole("tab", { name: k }).click();
       await page.locator(".host:not([hidden]) .cm-content").click();
@@ -102,12 +102,12 @@ const SCRIPTS = {
     };
     ok((await frame.locator("h1").textContent()) === "推しの名前", "ひな形が出る");
     ok(/2 \/ 5|1 \/ 5/.test(await goals()), "目標", await goals());
-    await page.getByRole("button", { name: "見本" }).click();
+    await page.getByRole("button", { name: "見本を開く" }).click();
     ok(/5 \/ 5/.test(await goals()), "見本はHTMLの目標を満たす", await goals());
     await page.getByRole("tab", { name: "CSS" }).click();
     ok(/5 \/ 5/.test(await goals()), "見本はCSSの目標を満たす", await goals());
     await shot("1");
-    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "作品を保存" }).click()]);
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "保存", exact: true }).click()]);
     const file = `/tmp/web-studio-test-${page.viewportSize().width}.html`; await d.saveAs(file);
     ok(d.suggestedFilename() === "夜の水族館.html", "作品の名前", d.suggestedFilename());
     for (const [k, t, want] of [["HTML", "<h1>あ</h1>\n<p>い", "2行目"], ["HTML", "<h1>あ</p>", "<h1> が閉じて"], ["HTML", "＜h1＞", "全角"], ["HTML", '<img src="a>', "閉じ忘れ"], ["CSS", "h1 {\n  color: red\n  margin: 1px;\n}", "; が抜けて"], ["CSS", "h1 {\n  colr: red;\n}", "colr"], ["CSS", "h1 {\n  color: rad;\n}", "rad"], ["CSS", "h1 {\n  color: red;\nh2 {\n color: red;\n}", "閉じて"]]) {
@@ -122,12 +122,53 @@ const SCRIPTS = {
     await page.locator('input[accept=".html,.htm"]').setInputFiles(file);
     await write("CSS", "h1 {\n  color: red;\n}\n");
     ok((await frame.locator("h1").textContent()) === "夜の水族館", "保存した作品を開ける");
-    await page.getByRole("button", { name: "画像", exact: true }).first().click();
+    await page.getByRole("tab", { name: "画像" }).click();
+    await page.locator("#toast").waitFor({ state: "hidden", timeout: 12000 });
+    await page.getByRole("button", { name: "画像を選ぶ" }).click();
+    ok(/だれの画像かを選んで/.test(await page.locator(".warn").textContent()), "だれの画像かを選ばないと入れられない");
     await shot("2");
-    await page.locator("dialog").getByText("guitar.svg").click();
+    await page.locator("#pictures").getByText("guitar.svg").click();
     await page.waitForTimeout(600);
     ok((await frame.locator('img[data-file="guitar.svg"]').count()) === 1, "画像が入る");
+    await page.selectOption("#origin", { index: 1 });
+    await page.locator('input[accept="image/*"]').setInputFiles({ name: "my photo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    await page.waitForTimeout(600);
+    ok((await frame.locator('img[data-file="myphoto.png"]').count()) === 1 && /自分で描いた/.test(await page.locator("#pictures li").textContent()), "自分の画像が入る");
+    const before = await page.locator(".cm-editor").first().evaluate((e) => getComputedStyle(e).fontSize);
+    await page.getByRole("button", { name: "文字を大きく" }).click();
+    ok(before === "18px" && (await page.locator(".cm-editor").first().evaluate((e) => getComputedStyle(e).fontSize)) === "20px", "文字の大きさ");
+    await page.getByRole("button", { name: "ひな形に戻す" }).click(); await page.waitForTimeout(600);
+    ok((await frame.locator("h1").textContent()) === "推しの名前", "ひな形に戻る");
+    await page.locator("#toast button").click(); await page.waitForTimeout(600);
+    await shot("3");
+    // 課題：最初は未クリア、答えの例でクリア、次へ進む
+    const { TASKS } = await import("../../web-studio/src/tasks.ts");
+    const own = await frame.locator("body").innerText();
+    await page.getByRole("button", { name: "課題", exact: true }).click();
+    const total = await page.locator("#list li").count(), seen = new Set();
+    await shot("4");
+    await page.locator("#list li button").first().click();
+    for (let n = 1; n <= total; n++) {
+      await page.waitForTimeout(500);
+      const name = await page.locator(".task h3").textContent(), sum = page.locator(".task > ul li"), done = page.locator(".task > ul li.done");
+      seen.add(name);
+      ok((await done.count()) < (await sum.count()) && !(await page.locator(".end .headline").count()), "はじめは未クリア", `${name} ${await done.count()}/${await sum.count()}`);
+      const a = { html: TASKS[n - 1].html, css: TASKS[n - 1].css, ...TASKS[n - 1].answer };
+      await write("HTML", a.html); await write("CSS", a.css);
+      ok((await page.locator(".end .headline").count()) === 1, "答えの例でクリア", name);
+      if ([4, 11, 15].includes(n)) await shot(`5-${n}`);
+      if (n < total) await page.locator(".end .run").click();
+    }
+    ok(seen.size === total, "課題を順に進める", total);
+    await page.reload(); await page.waitForTimeout(700);
+    ok((await page.locator(".end .headline").count()) === 1 && /#task=check/.test(page.url()), "読みこみ直しても課題が残る");
+    await page.getByRole("button", { name: "課題一覧", exact: true }).click();
+    ok((await page.locator("#list-count").textContent()) === `${total} / ${total} クリア`, "クリアの記録");
+    await page.getByRole("button", { name: "閉じる" }).click();
+    await page.getByRole("button", { name: "自分の作品にもどる" }).click(); await page.waitForTimeout(700);
+    ok((await frame.locator("body").innerText()) === own, "自分の作品はそのまま");
     await page.getByRole("button", { name: "ふり返りを提出" }).click();
+    ok(/課題のクリア (\d+) \/ \1/.test(await page.locator("#rec").textContent()), "記録に課題の数が入る");
     ok(/夜の水族館/.test(await page.locator("#rec").textContent()), "記録に移る");
   },
   "cipher-lab": async (page, shot) => {
@@ -188,9 +229,9 @@ const SCRIPTS = {
         if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-${n}.png`, fullPage: true });
       };
       if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/${name}-${width}-0.png` }); }
-      const go = page.locator(".go");
-      ok((await go.count()) === 1, "はじめの画面");
-      await go.click(); await page.locator(".opening").waitFor({ state: "detached" });
+      const go = page.locator(".opening .go");
+      ok((await go.count()) === (name === "web-studio" ? 0 : 1), "はじめの画面");
+      if (await go.count()) { await go.click(); await page.locator(".opening").waitFor({ state: "detached" }); }
       try { await SCRIPTS[name](page, shot); } catch (e) { ok(false, name, e.message); if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-error.png` }); }
       await page.close();
     }));

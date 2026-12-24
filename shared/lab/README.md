@@ -12,7 +12,9 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `lab.ts` と `lab.css` 画面の部品と見た目、`build.ts` 1ファイルにまとめる処理、`play.cjs` 操作の確認
 - `stage.ts` はじめの画面、案内役のふきだし、紙ふぶき。`people.ts` 花子とソラの絵
 - 案内役は冒険ゲームの `*-adventure/src/chars.ts` を使う（書きかえない）。各教材の舞台と小さな絵は `src/art.ts`
-- `card.ts` トップページのカードの絵（`photo/`）を、各教材の舞台から作る
+- `web-studio` だけは、PythonとSQLのプレイグラウンドに見た目をそろえる（表紙とキャラなし、`lab.css` は使わない）
+- `web-studio/src/tasks.ts` が課題（16問）。`play.cjs` が、最初は未クリアで答えの例だとクリアになることを全問確かめる。課題の `id` は記録に使うので変えない
+- `card.ts` トップページのカードの絵（`photo/`）を、`web-studio` を除く各教材の舞台から作る
 - 提出用の記録は `../record.ts`（冒険ゲームと共通）
 - `cipher-lab` のSHA-256は `../../white-hacker/src/sha256.ts` を使う
 - `cipher-lab/src/rsa.ts` は、しくみを見るために数を小さくしたもの。本物の暗号には使えない
