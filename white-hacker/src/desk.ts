@@ -350,7 +350,7 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
         const opts = q.opts.map((o, k) => h("button", { onclick: () => {
           if (good[i]) return;
           const ok = k === q.a;
-          if (!ok) { if (!miss) items.push({ q: `報告書：${q.q}`, mine: o, right: q.opts[q.a]! }); miss = true; stars[2] = false; opts[k]!.classList.add("ng"); opts[k]!.disabled = true; why.textContent = "ここは書き直そう。" + (live.goals[at("report")]!.hints[0] ?? ""); why.className = "note ng"; return; }
+          if (!ok) { if (!miss) items.push({ q: `報告書：${q.q}`, mine: o, right: q.opts[q.a]! }); miss = true; stars[2] = false; opts[k]!.classList.add("ng"); opts[k]!.disabled = true; why.textContent = "ここは書き直そう。" + q.no[k]!; why.className = "note ng"; return; }
           good[i] = true;
           opts.forEach((b, j) => { b.disabled = true; b.classList.toggle("ok", j === k); });
           why.textContent = q.why; why.className = "note ok";

@@ -11,7 +11,8 @@ export interface Option { label: string; code: string }
 export interface Slot { title: string; options: Option[] }
 export interface Test { attack: boolean; name: string; ok: boolean; note: string }
 export interface Repair { lead: string; file: string; before: string; after: string; slots: Slot[]; test(choice: number[]): Test[]; done: string }
-export interface Ask { q: string; opts: string[]; a: number; why: string }
+/** no: はずれを選んだとき、なぜちがうか（正解の所は空） */
+export interface Ask { q: string; opts: string[]; a: number; no: string[]; why: string }
 export interface SheetItem { goal: string; label: string; hold: string; ok(v: string): boolean; ng: string }
 export interface Action { id: string; label: string; min: number }
 export interface Act { lead: string; start: number; end: number; actions: Action[]; run(id: string, did: string[]): { note: string; min?: number; ok: boolean; reset?: boolean }; need: string[] }
