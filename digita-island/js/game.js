@@ -54,13 +54,27 @@ const fresh = () => ({ v: 1, started: false, name: "", coins: 0, combo: 0, best:
   arrived: [], built: [], room: [], deco: [], decoHave: {}, look: { hat: "cap_orange", top: "tee_blue" }, clothes: ["hat_none", "cap_orange", "tee_blue"] });
 const WR = window.WARDROBE, wear = id => WR.find(w => w.id === id) || WR[0];
 let S = fresh();
+// 読みこんだセーブの値を整える。あいことばは人から渡されることもあるので、画面に埋めこむとHTMLとして働く文字は取りのぞく
+const scrub = v => typeof v === "string" ? v.replace(/[<>&"'`]/g, "") : Array.isArray(v) ? v.map(scrub)
+  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [scrub(k), scrub(x)])) : v;
+function tidy(o) {
+  const base = fresh(), s = Object.assign(base, scrub(o)), d = fresh();
+  s.name = String(o.name ?? "").slice(0, 8);
+  for (const k in d) {
+    if (typeof d[k] === "number") { const n = Number(s[k]); s[k] = Number.isFinite(n) ? n : d[k]; }
+    else if (typeof d[k] === "boolean") s[k] = !!s[k];
+    else if (Array.isArray(d[k]) ? !Array.isArray(s[k]) : d[k] && typeof d[k] === "object" && (!s[k] || typeof s[k] !== "object")) s[k] = d[k];
+  }
+  if ("wishN" in s) s.wishN = Number(s.wishN) || 0;
+  return s;
+}
 
 function save() {
   // 書きこめたかどうかを返す（保存できない環境でも遊べる）
   try { const t = JSON.stringify(S); localStorage.setItem(SAVE_KEY, t); return localStorage.getItem(SAVE_KEY) === t; } catch (e) { return false; }
 }
 function load() {
-  try { const t = localStorage.getItem(SAVE_KEY); if (t) return Object.assign(fresh(), JSON.parse(t)); } catch (e) {}
+  try { const t = localStorage.getItem(SAVE_KEY); if (t) return tidy(JSON.parse(t)); } catch (e) {}
   return null;
 }
 // 島のあいことば：セーブデータを文字列にしたもの（端末を替えるとき用）
@@ -81,9 +95,9 @@ async function readCode(code) {
       const o = JSON.parse(new TextDecoder().decode(await pipe(unb64u(c.slice(5)), new DecompressionStream("deflate"))));
       if (!o || o.v !== 1) return null;
       o.dex = Object.fromEntries(Object.entries(o.dex || {}).map(([k, m]) => [k, { first: m * 60000, last: m * 60000 }]));
-      return Object.assign(fresh(), o);
+      return tidy(o);
     }
-    if (c.startsWith("DGT1-")) { const o = JSON.parse(decodeURIComponent(escape(atob(c.slice(5))))); return o && o.v === 1 ? Object.assign(fresh(), o) : null; }
+    if (c.startsWith("DGT1-")) { const o = JSON.parse(decodeURIComponent(escape(atob(c.slice(5))))); return o && o.v === 1 ? tidy(o) : null; }
   } catch (e) { return null; }
   return null;
 }
