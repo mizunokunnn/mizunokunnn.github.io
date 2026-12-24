@@ -6,6 +6,7 @@
 	--ink: #14211f;
 	--sub: #56655f;
 	--brand: #01635c;
+	--line: #dbe3e0;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -13,6 +14,7 @@
 		--ink: #eef3f1;
 		--sub: #a3b1ac;
 		--brand: #6fcfc2;
+		--line: #2b3634;
 	}
 }
 * {
@@ -35,11 +37,58 @@ header p {
 	margin: 12px 0 0;
 	color: var(--sub);
 }
-section {
-	margin-top: clamp(48px, 7vw, 76px);
+main {
+	margin-top: clamp(32px, 5vw, 56px);
+	border-bottom: 1px solid var(--line);
+}
+/* カテゴリ。見出しを押すと、中の教材が開く */
+details {
+	border-top: 1px solid var(--line);
+}
+summary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 12px;
+	align-items: center;
+	gap: 24px;
+	min-height: 128px;
+	padding: 24px 0;
+	list-style: none;
+	cursor: pointer;
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+summary::after {
+	content: "";
+	width: 10px;
+	height: 10px;
+	border: solid var(--sub);
+	border-width: 0 2px 2px 0;
+	transform: translateY(-3px) rotate(45deg);
+}
+details[open] > summary::after {
+	transform: translateY(3px) rotate(225deg);
+}
+.thumbs {
+	display: flex;
+	gap: 8px;
+}
+.thumbs img {
+	width: 104px;
+	border-radius: 8px;
+}
+/* 開いたら、下に大きな絵と名前が出るので隠す */
+details[open] .thumbs {
+	visibility: hidden;
+}
+details[open] > summary p {
+	display: none;
+}
+summary:hover h2 {
+	color: var(--brand);
 }
 h2 {
-	margin: 0 0 20px;
+	margin: 0;
 	font-size: 24px;
 	font-weight: 600;
 	line-height: 1.4;
@@ -48,6 +97,7 @@ h2 {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: clamp(20px, 3vw, 32px);
+	padding: 4px 0 48px;
 }
 main a {
 	color: inherit;
@@ -84,12 +134,28 @@ main a:hover img {
 main a:hover h3 {
 	color: var(--brand);
 }
-main a:focus-visible {
+main a:focus-visible,
+summary:focus-visible {
 	outline: 3px solid var(--brand);
 	outline-offset: 6px;
 	border-radius: 12px;
 }
 @media (max-width: 720px) {
+	summary {
+		grid-template-columns: minmax(0, 1fr) 12px;
+		gap: 14px 16px;
+		min-height: 0;
+	}
+	.thumbs {
+		grid-row: 2;
+		grid-column: 1 / -1;
+	}
+	.thumbs img {
+		width: calc((100% - 16px) / 3);
+	}
+	details[open] .thumbs {
+		display: none;
+	}
 	.cards {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 36px;
@@ -99,4 +165,7 @@ main a:focus-visible {
 	main img {
 		transition: none;
 	}
+}
+summary:focus-visible {
+	outline-offset: -3px;
 }
