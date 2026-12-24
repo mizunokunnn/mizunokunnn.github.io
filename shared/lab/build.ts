@@ -15,6 +15,7 @@ const APPS: Record<string, { title: string; /** プレイグラウンドと同�
   "cipher-lab": { title: "暗号の工房" },
   "data-cleaning": { title: "データの大そうじ" },
   "problem-solving": { title: "売店の行列をなくせ！" },
+  "exam-practice": { title: "共通テスト 4つの山" },
 };
 const only = process.argv.slice(2);
 const root = new URL("../../", import.meta.url).pathname;

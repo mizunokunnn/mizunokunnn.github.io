@@ -1,6 +1,6 @@
-# 情報Ⅰの体験教材（5つ）の共通部分
+# 情報Ⅰの体験教材の共通部分
 
-`mail-check`、`ai-words`、`digital-lab`、`web-studio`、`cipher-lab`、`data-cleaning` の `index.html` は、ここのビルドで作る。それぞれ1ファイルで動き、外部とは通信しない。直すときは各フォルダの `src/` を直してから作り直す。
+`mail-check`、`ai-words`、`digital-lab`、`web-studio`、`cipher-lab`、`data-cleaning`、`exam-practice` の `index.html` は、ここのビルドで作る。それぞれ1ファイルで動き、外部とは通信しない。直すときは各フォルダの `src/` を直してから作り直す。
 
 ```
 npm ci
@@ -15,6 +15,8 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `web-studio` だけは、PythonとSQLのプレイグラウンドに見た目をそろえる（表紙とキャラなし、`lab.css` は使わない）
 - `web-studio/src/tasks.ts` が課題（16問）。`play.cjs` が、最初は未クリアで答えの例だとクリアになることを全問確かめる。課題の `id` は記録に使うので変えない
 - `problem-solving`（売店の行列をなくせ！）も同じビルドで作る。列の計算は `src/sim.ts`、せりふと問題は `src/data.ts`。対策の秒数を変えたら、1つだけでは目標にとどかず、2つでとどくことを確かめる。途中の答えは端末の localStorage にだけ残す
+- `exam-practice`（共通テスト 4つの山）の問題は `src/data.ts`、`program.ts`、`network.ts`、`stats.ts`。問題を直したら `node exam-check.ts` を必ず動かす。計算で出せる答え、配点、記号の順、選択肢の数を、問題文とは別に確かめる。問題の `id` は途中の記録に使うので変えない
+- `exam-practice/src/run.ts` は、共通テストの書き方のプログラムを1行ずつ動かす。教材に出てくる書き方だけに対応
 - `card.ts` トップページのカードの絵（`photo/`）を、`web-studio` を除く各教材の舞台から作る
 - `data-cleaning/src/data.ts` が架空のアンケートと、直す20か所の答え。値を変えたら `play.cjs` の度数と平均も合わせる
 - 提出用の記録は `../record.ts`（冒険ゲームと共通）

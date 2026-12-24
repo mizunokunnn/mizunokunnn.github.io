@@ -362,6 +362,55 @@ const SCRIPTS = {
     ok((await page.locator("#watch").textContent()) === "昼休みを始める", "はじめにもどる");
     for (const [id, want] of [["group", "#check"], ["pick", "#plan-menu"], ["act", "#start"], ["end", "#record"]]) { await press(`#tab-${id}`); await press("#fill"); ok((await page.locator(want).count()) === 1, `見本で埋めて始める ${id}`); if (id === "act") await shot("9"); }
   },
+  // 12題を全部解くので、1つの画面幅で1分ほどかかる
+  "exam-practice": async (page, shot) => {
+    const { SETS, groupsOf } = await import("../../exam-practice/src/sets.ts");
+    const grade = () => page.locator(".foot .btn.main").click();
+    const mark = async (g, ans) => { for (let i = 0; i < g.keys.length; i++) await page.getByRole("group", { name: `解答欄${g.keys[i]}`, exact: true }).locator(`[data-v="${ans[i]}"]`).click(); };
+    await shot("1");
+    for (const [n, s] of SETS.entries()) {
+      const gs = groupsOf(s), last = gs.at(-1);
+      await page.locator(`[data-id="${s.id}"]`).click();
+      if (!n) { await grade(); ok(/まだマークしていない/.test(await page.locator(".foot .say").textContent()), "空きの知らせ"); }
+      for (const g of gs) await mark(g, g === last ? [...g.ans].map((a) => (a === "0" ? "1" : "0")) : g.ans);
+      ok(await page.locator(".ex").first().isHidden() && !(await page.locator(".answer").count()), "採点の前に答えは出ない", s.id);
+      if (n % 3 === 2) await shot(`2-${s.id}`);
+      await grade();
+      ok((await page.locator(".score b").textContent()) === String(20 - last.pts) && (await page.locator(".group.ng").count()) === 1 && /ヒント/.test(await page.locator(".group.ng").textContent()) && await page.locator(".ex").first().isHidden(), "1つまちがいの採点", s.id);
+      if (!n) await shot("3");
+      if (n === 1) {
+        await page.getByText("解説と答えを見る").click();
+        ok((await page.locator(".answer").count()) === last.keys.length && await page.locator(".ex").first().isVisible(), "解説と答えが出る");
+        await page.getByText("はじめから解き直す").click();
+        for (const g of gs) await mark(g, g.ans);
+      } else await mark(last, last.ans);
+      await grade();
+      ok((await page.locator(".score b").textContent()) === "20" && (await page.locator(".ex").first().isVisible()), "直すと満点", s.id);
+      for (const d of await page.locator(".runner").all()) {
+        await d.locator("summary").click();
+        const nx = d.getByText("1行進める"); await nx.click(); await nx.click();
+        const bar = d.locator("input[type=range]"); await bar.fill(await bar.getAttribute("max"));
+        ok(await nx.isDisabled() && !/まだ/.test(await d.locator("output").textContent()), "1行ずつ動く", await d.locator("output").textContent());
+      }
+      await shot(`4-${s.id}`);
+      if (page.viewportSize().width < 900 && n === 3) { await page.getByText("問題文を見る").click(); await page.waitForTimeout(200); ok(await page.locator(".lead.peek").isVisible(), "問題文を重ねて見る"); await page.screenshot({ path: shots ? `${shots}/exam-practice-390-peek.png` : "/tmp/peek.png" }); await page.getByText("問題文を閉じる").click(); }
+      await page.locator(".head .btn").click();
+    }
+    ok((await page.locator(".peak .flag").count()) === SETS.length, "旗が全部立つ");
+    await shot("5");
+    await page.reload(); await page.locator(".opening .go").click(); await page.locator(".opening").waitFor({ state: "detached" });
+    ok((await page.locator(".peak .flag").count()) === SETS.length, "読みこみ直しても残る");
+    await page.getByRole("tab", { name: "本番はどんなテスト" }).click(); await shot("6");
+    await page.getByRole("tab", { name: "結果と提出" }).click();
+    ok((await page.locator(".weak li").count()) === SETS.length, "1回目のまちがいが残る");
+    await page.fill("#r0", "ためし"); await shot("7");
+    await page.getByText("記録を提出用に出す").first().click();
+    ok(/1回目 18 \/ 20点/.test(await page.locator("#rec").textContent()) && (await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
+    await page.locator("#rec textarea").first().fill("直した"); await page.getByText("教材にもどる").click();
+    ok((await page.locator("#r0").inputValue()) === "直した", "記録で直した文がもどる");
+    await page.getByText("記録を消してはじめから").click(); await page.getByText("本当に消す").click();
+    ok(!(await page.locator(".weak li").count()), "記録を消せる");
+  },
 };
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
