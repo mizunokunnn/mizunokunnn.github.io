@@ -212,6 +212,80 @@ const SCRIPTS = {
     await page.getByText("記録を提出用に出す").click();
     ok(/2回目で正解/.test(await page.locator("#rec").textContent()), "記録に移る");
   },
+  "data-cleaning": async (page, shot) => {
+    const { ISSUES } = await import("../../data-cleaning/src/data.ts");
+    const tab = (name) => page.getByRole("tab", { name, exact: true }).click();
+    // データの種類：全部のカードを、正解するまで順に押す
+    for (let i = 0; i < 10; i++) {
+      for (const b of await page.locator(".shelfbtn").all()) { await b.click(); if (await page.locator(".sort .say.good").count()) break; }
+      if (i === 4) await shot("1");
+      if (i < 9) await page.getByRole("button", { name: "次のカード" }).click();
+    }
+    ok((await page.locator(".shelf li").allTextContents()).length === 10, "カードが棚に入る");
+    for (const li of await page.locator(".from li").all()) for (const b of await li.locator(".btn").all()) if (await b.isEnabled()) await b.click();
+    ok((await page.locator(".from .yes").count()) === 4, "一次と二次");
+    await shot("2");
+    await tab("聞き方");
+    for (let i = 0; i < 5; i++) {
+      for (const b of await page.locator(".choice").all()) { await b.click(); if (await page.locator("#panel-ask .say.good").count()) break; }
+      if (i === 3) await shot("3");
+      if (i < 4) await page.getByRole("button", { name: "次の質問" }).click();
+    }
+    ok(/5つとも/.test(await page.locator("#panel-ask").textContent()), "聞き方5問");
+    await tab("大そうじ");
+    const stats = () => page.locator(".stats").innerText();
+    ok(/平均 23 23 中央値 6.5 6.5/.test((await stats()).replace(/\s+/g, " ")), "はじめの計算");
+    await page.getByRole("button", { name: "ヒント" }).click();
+    await page.locator(".sheet th button").nth(3).click();
+    await shot("4");
+    const names = { fix: "正しい値に直す", blank: "欠損値として空ける", keep: "このまま残す", drop: "この行を消す" };
+    for (const [n, i] of ISSUES.entries()) {
+      await page.locator(`[data-cell="${i.row}-${i.col}"]`).click();
+      if (n === 3) await shot("5");
+      for (const [act, name] of Object.entries(names)) {
+        const b = page.locator(".acts").getByText(name);
+        if (act === i.act || !(await b.count())) continue;
+        await b.click();
+        if (act === "fix" && i.act === "fix") continue;
+        ok((await page.locator(".exam .say.bad").count()) === 1, `ちがう直し方を止める ${i.kind} ${name}`);
+      }
+      await page.locator(".acts").getByText(names[i.act]).click();
+      if (i.act === "fix") {
+        if (i.col === "way") await page.selectOption("#value", i.value); else {
+          await page.fill("#value", "12345"); await page.getByRole("button", { name: "直す", exact: true }).click();
+          ok((await page.locator(".exam .say.bad").count()) === 1, "ちがう数を止める");
+          await page.fill("#value", i.value);
+        }
+        await page.getByRole("button", { name: "直す", exact: true }).click();
+      }
+    }
+    ok(/完了/.test(await page.locator(".side").textContent()) && (await page.locator(".sheet tbody tr").count()) === 32, "20か所の大そうじ", await page.locator(".side").textContent());
+    ok(/平均 130.7 133.7 中央値 127.5 125/.test((await stats()).replace(/\s+/g, " ")), "整理後の計算");
+    await shot("6");
+    await page.getByRole("button", { name: "ヒストグラムにする" }).click();
+    for (const v of [6.5, 7, 5.5, 8, 6, 7.5, 3.5, 8.5]) await page.locator(".tower").nth(Math.floor(v) - 3).click();
+    await page.getByRole("button", { name: /残り/ }).click();
+    await page.locator(".reads").waitFor();
+    ok((await page.locator(".build tbody td:last-child").allTextContents()).join() === "1,0,4,12,10,3,30", "度数", (await page.locator(".build tbody td:last-child").allTextContents()).join());
+    for (const li of await page.locator(".reads li").all()) for (const b of await li.locator(".btn").all()) if (await b.isEnabled()) await b.click();
+    ok((await page.locator(".reads .yes").count()) === 4, "読み取り4問");
+    await shot("7");
+    const total = async () => (await page.locator(".draw .freq td:last-child").allTextContents()).reduce((a, x) => a + Number(x), 0);
+    for (const [name, want, raw] of [["通学時間", 31, 32], ["睡眠時間", 30, 30], ["スマホ", 31, 30], ["通学方法", 32, 33]]) {
+      for (const [t, n] of [["いまの表", want], ["整理する前", raw]]) {
+        await page.getByRole("button", { name: t, exact: true }).click(); await page.locator("#panel-hist").getByRole("button", { name, exact: true }).click();
+        const k = await page.locator('[aria-label="階級の幅"] .btn').count();
+        for (let i = 0; i < Math.max(k, 1); i++) { if (k) await page.locator('[aria-label="階級の幅"] .btn').nth(i).click(); ok((await total()) === n, `${t} ${name} 度数の合計`, await total()); }
+        if (name === "睡眠時間" || name === "通学方法") await shot(`8-${name}-${t}`);
+      }
+    }
+    await page.getByRole("button", { name: "この図を記録する" }).click();
+    await tab("まとめと提出");
+    await page.fill("#r0", "ためし");
+    await shot("9");
+    await page.getByText("記録を提出用に出す").click();
+    ok(/20 \/ 20か所/.test(await page.locator("#rec").textContent()) && (await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
+  },
 };
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});

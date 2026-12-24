@@ -1,6 +1,6 @@
 # 情報Ⅰの体験教材（5つ）の共通部分
 
-`mail-check`、`ai-words`、`digital-lab`、`web-studio`、`cipher-lab` の `index.html` は、ここのビルドで作る。それぞれ1ファイルで動き、外部とは通信しない。直すときは各フォルダの `src/` を直してから作り直す。
+`mail-check`、`ai-words`、`digital-lab`、`web-studio`、`cipher-lab`、`data-cleaning` の `index.html` は、ここのビルドで作る。それぞれ1ファイルで動き、外部とは通信しない。直すときは各フォルダの `src/` を直してから作り直す。
 
 ```
 npm ci
@@ -15,6 +15,7 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `web-studio` だけは、PythonとSQLのプレイグラウンドに見た目をそろえる（表紙とキャラなし、`lab.css` は使わない）
 - `web-studio/src/tasks.ts` が課題（16問）。`play.cjs` が、最初は未クリアで答えの例だとクリアになることを全問確かめる。課題の `id` は記録に使うので変えない
 - `card.ts` トップページのカードの絵（`photo/`）を、`web-studio` を除く各教材の舞台から作る
+- `data-cleaning/src/data.ts` が架空のアンケートと、直す20か所の答え。値を変えたら `play.cjs` の度数と平均も合わせる
 - 提出用の記録は `../record.ts`（冒険ゲームと共通）
 - `cipher-lab` のSHA-256は `../../white-hacker/src/sha256.ts` を使う
 - `cipher-lab/src/rsa.ts` は、しくみを見るために数を小さくしたもの。本物の暗号には使えない

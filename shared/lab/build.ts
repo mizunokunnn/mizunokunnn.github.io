@@ -13,6 +13,7 @@ const APPS: Record<string, { title: string; /** プレイグラウンドと同�
   "digital-lab": { title: "デジタル化の実験室" },
   "web-studio": { title: "Webページ工房", plain: true },
   "cipher-lab": { title: "暗号の工房" },
+  "data-cleaning": { title: "データの大そうじ" },
 };
 const only = process.argv.slice(2);
 const root = new URL("../../", import.meta.url).pathname;
