@@ -56,7 +56,7 @@ table{border-collapse:collapse}th,td{border:2px solid var(--rule);padding:6px 12
 .band{position:relative;overflow:hidden;border:3px solid var(--ink);border-radius:24px;padding:20px 28px 22px 200px;margin-bottom:20px;min-height:186px;display:grid;align-content:center;gap:8px;isolation:isolate}
 .backdrop{position:absolute;inset:0;z-index:-1}.backdrop svg{display:block;width:100%;height:100%}
 .band h2{margin:0;font-size:29px;color:#fff;paint-order:stroke;-webkit-text-stroke:7px var(--ink);stroke-linejoin:round}
-.who{position:absolute;left:22px;bottom:4px;width:162px}
+.band .who{position:absolute;left:22px;bottom:4px;width:162px}
 .bubble{position:relative;justify-self:start;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:9px 20px 11px;max-width:760px}
 .bubble::before{content:"";position:absolute;left:-14px;top:50%;width:20px;height:20px;background:#fff;border:solid var(--ink);border-width:0 0 3px 3px;rotate:45deg;translate:0 -50%}
 .bubble b{font-size:14px;color:var(--key)}.bubble p{margin:0;line-height:1.6}
@@ -77,7 +77,7 @@ html.closed{overflow:hidden}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}.confetti i{position:absolute;top:-24px;width:12px;height:18px;border-radius:3px;animation:drop 2.4s ease-in forwards}@keyframes drop{to{translate:0 106vh;rotate:var(--r)}}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}main{padding:12px 12px 56px}.panel{padding:16px 15px}
 .tabs{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 12px;padding:4px 12px;scrollbar-width:none}.tabs button{flex:none;min-height:48px;padding:3px 12px 3px 8px}
-.band{padding:14px 14px 122px;min-height:0;border-radius:18px}.band h2{font-size:23px;-webkit-text-stroke-width:6px}.who{width:112px;left:auto;right:12px;bottom:2px}
+.band{padding:14px 14px 122px;min-height:0;border-radius:18px}.band h2{font-size:23px;-webkit-text-stroke-width:6px}.band .who{width:112px;left:auto;right:12px;bottom:2px}
 .bubble{padding:7px 14px 9px}.bubble::before{left:auto;right:46px;top:auto;bottom:-13px;border-width:0 3px 3px 0;translate:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .btn+.sub{margin-top:14px}th{white-space:nowrap}

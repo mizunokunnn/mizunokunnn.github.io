@@ -24,6 +24,115 @@ const SCRIPTS = {
     ok((await page.locator("#rec textarea").first().inputValue()) === "ためし書き", "記録に移る");
     await shot("4");
   },
+  "design-fix": async (page, shot) => {
+    // 直した例のデータを使い、実際の操作で直していく
+    const code = require("esbuild").buildSync({ entryPoints: [path.resolve(__dirname, "../../design-fix/src/data.ts")], bundle: true, write: false, format: "cjs" }).outputFiles[0].text;
+    const mod = { exports: {} }; new Function("module", "exports", code)(mod, mod.exports);
+    const { LESSONS, WORKS, SCREEN, PALETTE } = mod.exports;
+    const color = (hex) => PALETTE.find((p) => p[1] === hex)[0];
+    const solve = async (panel, task) => {
+      const root = page.locator(panel), box = (id) => root.locator(`.edit [data-id="${id}"]`);
+      ok((await root.locator(".checks .ng").count()) > 0, `${task.id} 最初は未完成`);
+      for (const it of task.items) {
+        const to = task.good[it.id];
+        if (!to) continue;
+        await box(it.id).focus(); await page.keyboard.press("Enter");
+        if (to.hide) { await root.getByRole("button", { name: "しまう", exact: true }).click(); continue; }
+        if (to.t) await root.getByRole("button", { name: to.t, exact: true }).click();
+        if (to.s && !it.deco) while (true) { const s = Number(await root.locator(".num").textContent()); if (s === to.s) break; await root.getByRole("button", { name: s < to.s ? "大きくする" : "小さくする" }).click(); }
+        if (to.s && it.deco) for (let s = it.s; s < to.s; s += 20) await root.getByRole("button", { name: "大きくする" }).click();
+        if (to.b !== undefined && !!it.b !== to.b) await root.getByRole("button", { name: "太字" }).click();
+        if (to.c && to.c !== it.c) await root.getByRole("button", { name: `文字の色 ${color(to.c)}`, exact: true }).click();
+        if ("f" in to && to.f !== it.f) await root.getByRole("button", { name: `ラベルの色 ${to.f ? color(to.f) : "なし"}`, exact: true }).click();
+      }
+      if (task.goodBg) await root.getByRole("button", { name: `背景の色 ${color(task.goodBg)}`, exact: true }).click();
+      for (const it of task.items) {
+        const to = task.good[it.id];
+        if (!to || to.hide || (to.x === undefined && to.y === undefined)) continue;
+        await box(it.id).focus(); await page.keyboard.press("Enter");
+        // 4きざみの矢印キーで近づける
+        for (const [k, a, b] of [["x", "ArrowRight", "ArrowLeft"], ["y", "ArrowDown", "ArrowUp"]]) { let d = Math.round(((to[k] ?? it[k]) - it[k]) / 4); for (; Math.abs(d) >= 5; d -= Math.sign(d) * 5) await page.keyboard.press(`Shift+${d > 0 ? a : b}`); for (; d; d -= Math.sign(d)) await page.keyboard.press(d > 0 ? a : b); }
+      }
+    };
+    const clear = async (panel, name) => { const ng = await page.locator(`${panel} .checks .ng`).allTextContents(); ok(!ng.length, `${name} 点検が全部できる`, ng.join(" / ")); };
+    await shot("1");
+    await page.getByText("3秒だけ見る").click();
+    await shot("2");
+    await page.locator("#panel-learn .quiz").getByText("月曜").click();
+    await shot("3");
+    // 1枚目はマウスで動かす
+    const { mon, ...others } = LESSONS[0].good;
+    for (const [id, to] of [["mon", { x: 40, y: 400 }], ...Object.entries(others), ["mon", mon]]) { // 月曜は、ほかと重ならないように先によけておく
+      const p = page.locator(`#panel-learn .edit [data-id="${id}"]`); await p.scrollIntoViewIfNeeded();
+      const b = await p.boundingBox(), s = await page.locator("#panel-learn .edit svg").boundingBox(), k = s.width / 640;
+      await page.mouse.move(b.x + 5, b.y + 5); await page.mouse.down(); await page.mouse.move(b.x + 40, b.y + 30); await page.mouse.move(s.x + to.x * k + 5, s.y + to.y * k + 5, { steps: 4 }); await page.mouse.up();
+    }
+    await clear("#panel-learn", "近接");
+    await page.locator("#panel-learn").getByText("直した例を見る").click();
+    await shot("4");
+    for (const l of LESSONS.slice(1)) {
+      await page.locator("#panel-learn").getByText("次のお知らせへ").click();
+      await page.getByText("テストをとばして直す").click();
+      await shot(`5${l.id}`);
+      await solve("#panel-learn", l);
+      await clear("#panel-learn", l.principle);
+    }
+    await shot("6");
+    await page.getByText("注文画面を直しに行く").click();
+    const order = async (ids) => { await page.getByRole("button", { name: "使い始める" }).click(); for (const id of ids) await page.locator(`.use [data-id="${id}"]`).click(); };
+    await order(["title", "curry", "large", "takeout", "order"]);
+    ok(/1回/.test(await page.locator("#panel-screen tbody").textContent()), "押しまちがいを数える");
+    await shot("7");
+    await solve("#panel-screen", SCREEN);
+    await clear("#panel-screen", "注文画面");
+    await page.getByText("この画面を使ってみる").click();
+    await order(["ramen", "normal", "here"]);
+    await shot("8");
+    await page.locator('.use [data-id="order"]').click();
+    ok((await page.locator("#panel-screen tbody tr").count()) === 2, "2回目の記録");
+    await shot("9");
+    await page.getByText("ポスターを直しに行く").click();
+    for (const w of [...WORKS].reverse()) {
+      await shot("a");
+      await page.locator(".pickwork", { hasText: w.title }).click();
+      await shot(`b${w.id}`);
+      await solve("#panel-poster", w);
+      await clear("#panel-poster", w.title);
+      await page.locator("#panel-poster").getByText("直した例を見る").click();
+      await shot(`c${w.id}`);
+      if (w !== WORKS[0]) await page.getByText("別のポスターを選ぶ").click();
+    }
+    await page.getByText("となりの人に見せる").click();
+    await page.getByText("3秒だけ見る").click();
+    await page.locator("#panel-poster .quiz").getByText("10時").click();
+    await page.fill("#eye", "題"); await page.fill("#comment", "日にちが見やすい");
+    await page.getByText("意見を残す").click();
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#panel-poster").getByText("作品を画像で保存").click()]);
+    ok(/文化祭/.test(file.suggestedFilename()), "画像の保存", file.suggestedFilename());
+    if (shots) await file.saveAs(`${shots}/design-fix-saved-${page.viewportSize().width}.png`);
+    await page.getByRole("tab", { name: "3つの手法" }).click();
+    for (const n of ["れんがの壁", "木", "鳥", "流し台の模様", "光と影"]) await page.locator("#panel-method").getByRole("button", { name: n, exact: true }).click();
+    const facts = page.locator(".fact");
+    await facts.nth(0).getByText("表", { exact: true }).click();
+    for (const [i, n] of ["地図", "折れ線グラフ", "帯グラフ", "表"].entries()) await facts.nth(i).getByRole("button", { name: n, exact: true }).click();
+    for (const [t, k] of [["8時", "日程"], ["10時", "日程"], ["15時", "日程"], ["水筒", "持ち物"], ["べんとう", "持ち物"], ["雨具", "持ち物"], ["列を", "約束"], ["館内", "約束"], ["困ったら", "約束"]]) { await page.locator(".pool .card", { hasText: t }).click(); await page.getByText(`「${k}」に入れる`).click(); }
+    ok((await page.locator("#panel-method .say.good").count()) === 2 && (await page.locator(".fact .good").count()) === 4, "3つの手法");
+    await shot("d");
+    await page.getByRole("tab", { name: "まとめと提出" }).click();
+    await page.fill("#r0", "ためし");
+    await shot("e");
+    await page.getByText("記録を提出用に出す").click();
+    ok(await page.evaluate(() => { const a = document.querySelector("#rec .who").getBoundingClientRect(), b = document.querySelector("#rec .doc").getBoundingClientRect(); return a.left >= b.left && a.bottom <= b.bottom; }), "名前の欄が記録の中にある");
+    ok(/抽象化：できた/.test(await page.locator("#rec").textContent()) && /日にちが見やすい/.test(await page.locator("#rec").textContent()), "記録に移る");
+    await page.locator("#rec textarea").first().fill("直した");
+    await shot("f");
+    await page.getByText("教材にもどる").click();
+    ok((await page.locator("#r0").inputValue()) === "直した", "記録で直した文がもどる");
+    await page.reload();
+    await page.locator(".go").click();
+    await page.getByRole("tab", { name: "まとめと提出" }).click();
+    ok((await page.locator("#r0").inputValue()) === "直した", "再読みこみしても残る");
+  },
   "ai-words": async (page, shot) => {
     for (let i = 0; i < 12 && !(await page.locator(".made li").count()); i++) await page.getByText("確率にまかせて選ぶ").click();
     ok((await page.locator(".made li").count()) === 1, "文ができる", await page.locator(".made li").textContent());
