@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外部との通信をブラウザ側で禁止する設定。Python本体もデータもこのファイルに入っていて、読み込みも送信もしない。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythonでデータ分析</title>
+<!-- 自動で作られるファイル。直すときは src/ を直して npm run build -->
+<!-- 同梱しているものとライセンスは README.md -->
+<!-- データの出典: 独立行政法人統計センター「教育用標準データセット（SSDSE）」を加工 https://www.nstac.go.jp/use/literacy/ssdse/ -->
+<style>{{STYLE}}</style>
+</head>
+<body>
+<header>
+  <h1>Pythonでデータ分析</h1>
+  <div class="tools">
+    <button id="open">ファイルを開く</button>
+    <button id="save">保存</button>
+    <span class="size" role="group" aria-label="文字の大きさ"><button id="smaller" aria-label="文字を小さく">A−</button><button id="larger" aria-label="文字を大きく">A＋</button></span>
+    <input id="file" type="file" accept=".py,.txt" hidden>
+    <input id="csv-file" type="file" accept=".csv,.txt" multiple hidden>
+  </div>
+</header>
+<main>
+  <section id="guide" aria-label="テーマとデータ">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-task" aria-controls="task" aria-selected="true">テーマ</button>
+      <button role="tab" id="tab-data" aria-controls="data" aria-selected="false">データ</button>
+    </div>
+    <div id="task" role="tabpanel" aria-labelledby="tab-task" tabindex="0"></div>
+    <div id="data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden></div>
+  </section>
+  <section id="edit" aria-label="コード">
+    <div class="bar">
+      <h2>コード</h2>
+      <button id="new" class="plain">新規（全部消す）</button>
+      <button id="run" class="run" disabled>実行</button>
+      <button id="stop" class="stop" hidden>停止</button>
+    </div>
+    <div id="editor"></div>
+  </section>
+  <section id="result" aria-label="実行結果">
+    <div class="bar">
+      <h2>実行結果</h2>
+      <span id="status" role="status"></span>
+      <button id="clear" class="plain">結果を消す</button>
+    </div>
+    <div id="output" tabindex="0"></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>
+<script type="text/plain" id="data-worker">{{WORKER}}</script>
+<script type="text/plain" id="data-wasm">{{WASM}}</script>
+<script type="text/plain" id="data-stdlib">{{STDLIB}}</script>
+<script type="text/plain" id="data-packages">{{PACKAGES}}</script>
+<script type="text/plain" id="data-font">{{FONT}}</script>
+<script type="text/plain" id="data-db">{{DATA}}</script>
+<script>{{MAIN}}</script>
+</body>
+</html>
