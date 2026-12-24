@@ -38,6 +38,18 @@ const ok = (pass, name, more = "") => {
   const ids = await page.$$eval("#task select option", (options) => options.map((option) => option.value));
   for (const id of ids) {
     await page.selectOption("#task select", id);
+    // コードに出てくる関数が、全部「解説」にあるか
+    await page.click("#tab-guide-text");
+    const missing = await page.evaluate((id) => {
+      const code = sessionStorage.getItem(`data-lab:code:${id}`) ?? "";
+      const names = [...document.querySelectorAll("#guide-text dt")].map((node) => node.textContent);
+      const own = [...code.matchAll(/def (\w+)/g)].map((match) => match[1]);
+      const calls = [...code.replace(/#.*/g, "").matchAll(/([A-Za-z_]\w*)\(/g)].map((match) => match[1]);
+      return { calls: calls.length, missing: [...new Set(calls)].filter((name) => !own.includes(name) && !names.some((text) => text.includes(name + "("))) };
+    }, id);
+    ok(missing.calls && !missing.missing.length, id + " 解説", missing.missing.join(" "));
+    if (shots) await page.screenshot({ path: `${shots}/guide-${id}.png` });
+    await page.click("#tab-task");
     const time = Date.now();
     const result = await run();
     ok(!result.error && !result.err && (result.images || result.rows || result.text), id, `${Date.now() - time}ミリ秒 ${JSON.stringify(result)}`);

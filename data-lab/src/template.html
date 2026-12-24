@@ -23,12 +23,14 @@
   </div>
 </header>
 <main>
-  <section id="guide" aria-label="テーマとデータ">
+  <section id="guide" aria-label="テーマ、解説、データ">
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-task" aria-controls="task" aria-selected="true">テーマ</button>
+      <button role="tab" id="tab-guide-text" aria-controls="guide-text" aria-selected="false">解説</button>
       <button role="tab" id="tab-data" aria-controls="data" aria-selected="false">データ</button>
     </div>
     <div id="task" role="tabpanel" aria-labelledby="tab-task" tabindex="0"></div>
+    <div id="guide-text" role="tabpanel" aria-labelledby="tab-guide-text" tabindex="0" hidden></div>
     <div id="data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden></div>
   </section>
   <section id="edit" aria-label="コード">

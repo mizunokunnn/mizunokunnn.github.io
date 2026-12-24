@@ -71,6 +71,17 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(280px,2
 #task summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--typed)}
 #task .foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--dim);font-size:14px}
 
+#task>.plain{margin:0 8px 8px 0}
+#guide-text>p{margin:0;font-size:15px;color:var(--dim)}
+#guide-text h4{margin:20px 0 0;font-size:16px}
+#guide-text dl{margin:0}
+#guide-text dt{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+#guide-text h4+dl dt:first-child{margin-top:8px}
+#guide-text code{font:700 15px/1.5 var(--mono);color:#e2e0a6;overflow-wrap:anywhere}
+#guide-text dd{margin:4px 0 0;font-size:15px}
+#guide-text .lines{display:flex;flex-wrap:wrap;gap:2px 12px}
+#guide-text .line{border:0;background:none;color:var(--typed);padding:0;min-height:32px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+
 #data>p{margin:0 0 12px;font-size:15px;color:var(--dim)}
 #data article{border-top:1px solid var(--rule);padding:12px 0}
 #data .top{display:flex;align-items:center;gap:8px}

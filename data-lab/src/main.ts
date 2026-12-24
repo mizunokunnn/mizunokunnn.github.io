@@ -6,6 +6,7 @@ import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { TABLES } from "../../sql-playground/src/schema.ts";
 import { explain } from "./errors.ts";
+import { lookUp } from "./guide.ts";
 import type { Assets, FromWorker, Grid, PyError, ToWorker } from "./protocol.ts";
 import { darkTheme } from "./theme.ts";
 import { FREE, type Theme, THEMES } from "./themes.ts";
@@ -47,16 +48,16 @@ function store(storage: "localStorage" | "sessionStorage", key: string, value: s
 
 // ---- エディタ ----
 
-const mark = StateEffect.define<number | null>();
+const mark = StateEffect.define<{ line: number; className: string } | null>();
 const marked = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(marks, transaction) {
     if (transaction.docChanged) marks = Decoration.none;
     for (const effect of transaction.effects) {
       if (!effect.is(mark)) continue;
-      const line = effect.value;
-      marks = line && line <= transaction.state.doc.lines
-        ? Decoration.set(Decoration.line({ class: "cm-wrongLine" }).range(transaction.state.doc.line(line).from))
+      const target = effect.value;
+      marks = target && target.line <= transaction.state.doc.lines
+        ? Decoration.set(Decoration.line({ class: target.className }).range(transaction.state.doc.line(target.line).from))
         : Decoration.none;
     }
     return marks;
@@ -87,7 +88,9 @@ const editor = new EditorView({
     marked,
     EditorView.contentAttributes.of({ "aria-label": "Pythonのコード" }),
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) store("sessionStorage", `code:${place()}`, editor.state.doc.toString());
+      if (!update.docChanged) return;
+      store("sessionStorage", `code:${place()}`, editor.state.doc.toString());
+      if (!$("guide-text").hidden) showGuide();
     }),
   ],
 });
@@ -126,6 +129,7 @@ function go(next: Theme | null): void {
   output.replaceChildren();
   showTheme();
   $("task").scrollTop = 0;
+  $("guide-text").scrollTop = 0;
 }
 
 function showTheme(): void {
@@ -161,11 +165,35 @@ function showTheme(): void {
       element("p", "", "コードは、近いテーマから写して書きかえるのが近道です。自分で集めたCSVも「データ」から追加できます。"),
     );
   }
-  box.append(button("plain", "コードを最初に戻す", () => {
+  box.append(button("plain", "コードの解説を見る", () => tab("guide-text")), button("plain", "コードを最初に戻す", () => {
     const before = code();
     setCode(original());
     toast("コードを最初に戻しました", before === original() ? undefined : () => setCode(before));
   }));
+}
+
+// ---- 解説（いま書いてあるコードに出てくるものだけを出す） ----
+
+function pointAt(line: number): void {
+  editor.dispatch({
+    effects: [mark.of({ line, className: "cm-tracedLine" }), EditorView.scrollIntoView(editor.state.doc.line(line).from, { y: "center" })],
+  });
+  $("edit").scrollIntoView({ block: "nearest" });
+}
+
+function showGuide(): void {
+  const box = $("guide-text");
+  const groups = lookUp(code());
+  box.replaceChildren(element("p", "", "いまのコードに出てくるものの説明です。行の番号を押すと、コードのその行が光ります。"));
+  for (const { title, items } of groups) {
+    const list = element("dl");
+    for (const { entry, lines } of items) {
+      const where = element("span", "lines", ...lines.map((line) => button("line", `${line}行目`, () => pointAt(line))));
+      list.append(element("dt", "", element("code", "", entry.name)), element("dd", "", entry.about, where));
+    }
+    box.append(element("h4", "", title), list);
+  }
+  if (!groups.length) box.append(element("p", "", "コードを書くと、ここに説明が出ます。"));
 }
 
 // ---- データ ----
@@ -218,18 +246,22 @@ $<HTMLInputElement>("csv-file").onchange = async (event) => {
   if (files.length) toast(`${files.map((file) => file.name).join("、")} を追加しました`);
 };
 
-function tab(name: "task" | "data"): void {
-  for (const other of ["task", "data"]) {
+const TABS = ["task", "guide-text", "data"] as const;
+function tab(name: (typeof TABS)[number]): void {
+  if (name === "guide-text") showGuide();
+  for (const other of TABS) {
     $(other).hidden = other !== name;
     $(`tab-${other}`).setAttribute("aria-selected", String(other === name));
     $(`tab-${other}`).tabIndex = other === name ? 0 : -1;
   }
 }
 $("tab-task").onclick = () => tab("task");
+$("tab-guide-text").onclick = () => tab("guide-text");
 $("tab-data").onclick = () => tab("data");
 document.querySelector<HTMLElement>(".tabs")!.onkeydown = (event) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  const other = $("task").hidden ? "task" : "data";
+  const now = TABS.findIndex((name) => !$(name).hidden);
+  const other = TABS[(now + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
   tab(other);
   $(`tab-${other}`).focus();
 };
@@ -281,7 +313,7 @@ function showError(error: PyError): void {
   box.append(details);
   append(box);
   box.scrollIntoView({ block: "nearest" });
-  if (error.line) editor.dispatch({ effects: mark.of(error.line) });
+  if (error.line) editor.dispatch({ effects: mark.of({ line: error.line, className: "cm-wrongLine" }) });
 }
 
 // ---- Pythonの実行（止められるように別スレッドで動かす） ----
