@@ -6,6 +6,9 @@ import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { erDiagram } from "../../sql-playground/src/er.ts";
 import { type TableInfo, TABLES } from "../../sql-playground/src/schema.ts";
+import { openRecord, type Part } from "../../shared/record.ts";
+import { Notes } from "../../shared/why.ts";
+import { ASKS } from "./asks.ts";
 import { explain } from "./errors.ts";
 import { lookUp } from "./guide.ts";
 import type { Assets, FromWorker, Grid, PyError, ToWorker } from "./protocol.ts";
@@ -122,6 +125,9 @@ function toast(message: string, undo?: () => void): void {
 
 // ---- テーマ ----
 
+const notes = new Notes("data-lab:why", ASKS);
+const titleOf = (item: Theme | null) => (item ? `${THEMES.indexOf(item) + 1}. ${item.title}` : "自由研究");
+
 function go(next: Theme | null): void {
   if (running) stop();
   theme = next;
@@ -166,6 +172,7 @@ function showTheme(): void {
       element("p", "", "コードは、近いテーマから写して書きかえるのが近道です。自分で集めたCSVも「データ」から追加できます。"),
     );
   }
+  box.append(notes.box(place(), titleOf(theme)));
   box.append(button("plain", "コードの解説を見る", () => tab("guide-text")), button("plain", "コードを最初に戻す", () => {
     const before = code();
     setCode(original());
@@ -321,6 +328,8 @@ let loaded: { script: string; assets: Assets } | undefined;
 let worker: Worker | undefined;
 let ready = false;
 let running = false;
+/** 実行したときのコード */
+let sent = "";
 let clock = 0;
 
 async function unpack(id: string): Promise<ArrayBuffer> {
@@ -380,6 +389,7 @@ function receive(message: FromWorker): void {
     case "done":
       finish();
       if (message.error) showError(message.error);
+      else remember();
   }
 }
 
@@ -394,7 +404,8 @@ function start(): void {
   $("result").scrollIntoView({ block: "nearest" });
   const began = Date.now();
   clock = window.setInterval(() => (status.textContent = `実行中（${Math.floor((Date.now() - began) / 1000)}秒）`), 1000);
-  send({ type: "run", code: code() });
+  sent = code();
+  send({ type: "run", code: sent });
 }
 
 function finish(): void {
@@ -412,6 +423,71 @@ function halt(message: string): void {
 
 const stop = () => halt("停止しました");
 
+// ---- 提出用の記録 ----
+
+/** テーマごとの、最後にうまく動いたときのグラフ。大きいので、画面を開いている間だけ覚えておく */
+const graphs = new Map<string, string>();
+/** 記録にのせる結果の行数 */
+const LINES = 12;
+
+/** 実行した結果を、テーマごとに覚えておく */
+function remember(): void {
+  const texts = [...output.children].flatMap((node) => {
+    if (node instanceof HTMLPreElement) return node.textContent!.trimEnd().split("\n");
+    if (node instanceof HTMLTableElement) return [...node.rows].map((row) => [...row.cells].map((cell) => cell.textContent).join("　").trim());
+    return [];
+  });
+  const text = texts.slice(0, LINES).join("\n") + (texts.length > LINES ? "\n（続きは省略）" : "");
+  notes.judged(place(), titleOf(theme), JSON.stringify({ code: sent, text }), false);
+  const image = [...output.querySelectorAll("img")].at(-1);
+  if (image) graphs.set(place(), image.src);
+  else graphs.delete(place());
+}
+
+/** 最初のコードにはない行だけを抜き出す */
+function changed(text: string, first: string): string {
+  const rest = first.split("\n").map((line) => line.trim());
+  return text.split("\n").filter((line) => {
+    const at = rest.indexOf(line.trim());
+    if (at >= 0) rest.splice(at, 1);
+    return at < 0 && line.trim();
+  }).join("\n");
+}
+
+async function record(): Promise<void> {
+  const ids: string[] = [];
+  const parts: Part[] = [];
+  for (const item of [...THEMES, null]) {
+    const id = item?.id ?? "free";
+    const entry = notes.get(id);
+    if (!entry) continue;
+    const { code: ran, text } = JSON.parse(entry.work || '{"code":"","text":""}') as { code: string; text: string };
+    const own = changed(ran, item?.code ?? FREE);
+    // 開いて実行しただけのテーマはのせない
+    if (!own && !entry.why.trim()) continue;
+    let image: HTMLImageElement | undefined;
+    if (graphs.has(id)) {
+      image = element("img");
+      image.src = graphs.get(id)!;
+      image.alt = "グラフ";
+      await image.decode();
+    }
+    ids.push(id);
+    parts.push({
+      title: entry.title,
+      score: [item?.question ? `問い：${item.question}` : "", entry.tries ? `${entry.tries}回実行した${own ? "" : "（コードは最初のまま）"}` : "まだ実行していない", text && `結果\n${text}`].filter(Boolean).join("\n"),
+      items: [], ask: ASKS[id], text: entry.why, image,
+      code: own ? (item ? own : ran.trim()) : undefined,
+      codeTitle: item ? "自分で書きかえた行" : "書いたコード",
+    });
+  }
+  if (!parts.length) parts.push({ title: "今回の結果", score: "まだ記録がない。コードを書きかえて実行するか、テーマの問いに答えると、ここに出る。", items: [], ask: "", text: "" });
+  openRecord("Pythonでデータ分析", "", parts, () => {
+    ids.forEach((id, i) => notes.write(id, parts[i].title, parts[i].text));
+    showTheme();
+  }, "教材にもどる");
+}
+
 // ---- ボタン ----
 
 function save(): void {
@@ -425,6 +501,7 @@ function save(): void {
 $("run").onclick = start;
 $("stop").onclick = stop;
 $("save").onclick = save;
+$("record").onclick = record;
 $("clear").onclick = () => running || output.replaceChildren();
 $("new").onclick = () => {
   const before = code();

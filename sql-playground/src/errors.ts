@@ -51,6 +51,7 @@ export function explain(message: string, sql: string, tables: string[], columns:
   }
   let match = /no such table: (.+)/.exec(message);
   if (match) {
+    if (tables.includes(match[1])) return { text: `「${match[1]}」の表が、まだ作られていません。CREATE TABLE で作りましょう。`, at: locate(sql, match[1]) };
     const guess = nearest(match[1], tables);
     return { text: `「${match[1]}」という表はありません。${guess ? `「${guess}」のことかもしれません。` : `使える表は ${tables.join("、")} です。`}`, at: locate(sql, match[1]) };
   }

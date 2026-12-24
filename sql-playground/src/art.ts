@@ -21,6 +21,11 @@ const natto = `<rect x="-28" y="-12" width="56" height="28" rx="4" fill="#fff"/>
 const tag = (text: string) => `<path d="M-30-13h48l14 13-14 13h-48z" fill="#ffd049"/><circle cx="20" r="3" fill="${INK}"/><text x="-7" y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">${text}</text>`;
 const fruit = (color: string) => `<circle r="17" fill="${color}"/><path d="M0-16q1-8 7-10" stroke="#6b4a2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M2-19q9-7 15 1-9 5-15-1" fill="#5aa845"/>`;
 
+const sheet = (width: number, rows: number, color: string, marked: number[] = []) =>
+  `<rect width="${width}" height="${14 + rows * 13}" rx="4" fill="#fff"/><path d="M4 0h${width - 8}a4 4 0 0 1 4 4v9H0V4a4 4 0 0 1 4-4z" fill="${color}"/>${repeat(rows, (r) => `<rect x="6" y="${19 + r * 13}" width="${width - 12}" height="6" rx="3" fill="${marked.includes(r) ? "#d8483e" : "#c9d1de"}"/>`)}`;
+const arrow = `<path d="M0 0h26l-8-9M26 0l-8 9" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const books = `<rect width="13" height="44" rx="2" fill="#d8604c"/><rect x="15" y="6" width="11" height="38" rx="2" fill="#5f9ad6"/><rect x="28" y="2" width="14" height="42" rx="2" fill="#f2c14e"/><path d="M46 44l11-39 10 3-11 39z" fill="#6fb98f"/>`;
+
 export const ART = {
   list: scene("#cfe6f5", repeat(4, (r) => repeat(6, (c) => `<rect x="${92 + c * 24}" y="${20 + r * 21}" width="20" height="17" rx="3" fill="${["#ef8a6b", "#6fb98f", "#5f9ad6", "#f2c14e"][(r + c * 2) % 4]}"/>`)) + g(56, 104, person("#5f6fd0"), 1.4) + g(270, 104, person("#e0705a"), 1.4)),
   columns: scene("#e7dff5", repeat(5, (c) => `<rect x="${60 + c * 42}" y="22" width="36" height="78" rx="5" fill="${c === 1 || c === 3 ? "#7a5cc9" : "#cbbfe6"}"/>${repeat(4, (r) => `<rect x="${67 + c * 42}" y="${32 + r * 17}" width="22" height="7" rx="3" fill="#fff"/>`)}`)),
@@ -42,4 +47,10 @@ export const ART = {
   festival: scene("#cfe0f7", g(64, 106, stall("#e0705a", "やきそば")) + g(160, 106, stall("#5f9ad6", "わたあめ")) + g(256, 106, stall("#6fb98f", "クレープ")) + `<path d="M0 14q40 16 80 0t80 0 80 0 80 0" stroke="${INK}" stroke-width="2" fill="none"/>`),
   price: scene("#e9e2f6", g(96, 106, stall("#5f9ad6", "わたあめ"), 1.2) + g(222, 44, tag("300円")) + g(222, 90, tag("150円")) + `<path d="M190 32l60 24" stroke="#d8483e" stroke-width="4" stroke-linecap="round"/><path d="M218 62v10" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`),
   bread: scene("#f7e8cf", g(72, 58, bread, 1.4) + repeat(3, (i) => g(148 + i * 62, 64, bread))),
+  notebook: scene("#f3e6d3", g(66, 14, sheet(124, 6, "#8a5f35", [1, 4])) + g(232, 62, books) + g(36, 106, person("#38507d"), 1.2) + `<text x="212" y="44" text-anchor="middle" font-size="34" font-weight="700" fill="#d8483e">？</text>`),
+  club: scene("#dcecf7", g(24, 22, sheet(92, 5, INK)) + g(130, 60, arrow) + g(176, 14, sheet(66, 5, "#5f9ad6")) + g(252, 40, sheet(56, 2, "#e0705a")) + g(208, 116, `<circle cy="-9" r="9" fill="#e8873a"/>`) + g(280, 112, `<path d="M0 0v-26l14-4v24" stroke="${INK}" stroke-width="3" fill="none"/><circle cx="-4" r="5" fill="${INK}"/><circle cx="10" cy="-5" r="5" fill="${INK}"/>`)),
+  library: scene("#e3efe0", g(16, 18, sheet(84, 6, INK)) + g(110, 58, arrow) + g(150, 12, sheet(66, 3, "#5f9ad6")) + g(236, 12, sheet(66, 3, "#6fb98f")) + g(190, 74, sheet(72, 2, "#e0705a")) + `<path d="M183 65v9M269 65v9" stroke="${INK}" stroke-width="3"/>`),
+  split: scene("#e7e2f4", g(40, 20, sheet(96, 6, "#7a5cc9")) + `<path d="M160 10v100" stroke="#d8483e" stroke-width="4" stroke-dasharray="8 7"/>` + g(184, 20, sheet(56, 2, "#5f9ad6")) + g(184, 68, sheet(56, 2, "#6fb98f")) + g(252, 36, sheet(50, 4, "#e0705a"))),
+  rejoin: scene("#fbe6cf", g(18, 14, sheet(66, 2, "#5f9ad6", [0])) + g(18, 66, sheet(66, 2, "#6fb98f")) + `<path d="M92 34h22v26h14M92 86h22V60" stroke="${INK}" stroke-width="4" fill="none"/>` + g(132, 60, arrow, 0.8) + g(174, 14, sheet(122, 6, INK, [0, 2, 4]))),
+  ticket: scene("#dbe7f7", g(62, 106, stall("#e0705a", "やきそば")) + g(128, 22, `<rect width="62" height="34" rx="4" fill="#ffd049"/><path d="M44 0v34" stroke="${INK}" stroke-width="2" stroke-dasharray="4 4"/><text x="22" y="23" text-anchor="middle" font-size="15" font-weight="700" fill="${INK}">食券</text>`) + g(142, 100, person("#38507d")) + g(180, 100, person("#a34a5a")) + g(222, 10, sheet(80, 2, "#5f9ad6")) + g(222, 62, sheet(80, 2, "#6fb98f"))),
 };

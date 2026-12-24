@@ -3,6 +3,7 @@ import type { JudgeResult } from "./protocol.ts";
 import type { RaceKind } from "./race.ts";
 import { drawScene } from "./scenes.ts";
 import { explain } from "./errors.ts";
+import type { Notes } from "../../shared/why.ts";
 import { GROUPS, nameOf, type Task, TASKS } from "./tasks.ts";
 
 export type Verdict = JudgeResult | "timeout";
@@ -35,6 +36,7 @@ export class Challenge {
     private readonly onPick: (task: Task) => void,
     private readonly onRace: (kind: RaceKind) => void,
     private readonly onMeasure: (task: Task) => void,
+    private readonly notes: Notes,
   ) {
     try {
       this.cleared = new Set(JSON.parse(localStorage.getItem(CLEARED) ?? "[]"));
@@ -109,7 +111,10 @@ export class Challenge {
   private showHint(): void {
     const list = $("task-hints");
     const hint = this.current?.hints[list.childElementCount];
-    if (hint) list.append(element("li", "", hint));
+    if (hint) {
+      list.append(element("li", "", hint));
+      this.notes.peeked(this.current!.id, `課題${nameOf(this.current!)}`, list.childElementCount);
+    }
     this.fold(false);
     this.updateHint();
     list.lastElementChild?.scrollIntoView({ block: "nearest" });
@@ -124,14 +129,18 @@ export class Challenge {
   }
 
   /** 判定の結果を表にする。全部合っていればクリアを記録する */
-  report(verdicts: Verdict[]): HTMLElement {
+  report(verdicts: Verdict[], code: string): HTMLElement {
     const task = this.current!;
     const passed = verdicts.map((verdict, i) => this.passes(verdict, task.tests[i].expect));
     const clear = verdicts.length === task.tests.length && passed.every(Boolean);
+    // 最初のコードのまま判定しただけなら、回数に入れない
+    if (clear || code.trim() !== task.starter.trim()) this.notes.judged(task.id, `課題${nameOf(task)}`, code.trim(), clear);
     const box = element("div", clear ? "verdict clear" : "verdict");
     const count = passed.filter(Boolean).length;
     const score = count ? `${task.tests.length}つのうち${count}つ正解` : "まだ合っていません";
     box.append(element("p", "headline", clear ? "クリア！" : score));
+
+    if (clear) this.celebrate(box, task);
 
     const advice = clear ? "" : this.advice(verdicts, passed);
     if (advice) box.append(element("p", "", advice));
@@ -176,7 +185,11 @@ export class Challenge {
     });
     wrap.append(table);
     box.append(wrap);
-    if (clear) this.celebrate(box, task);
+    if (clear) {
+      const details = document.createElement("details");
+      details.append(element("summary", "", "答えの例を見る"), element("pre", "", task.answer.trimEnd()));
+      box.append(details);
+    }
     return box;
   }
 
@@ -218,9 +231,7 @@ export class Challenge {
       graph.onclick = () => this.onMeasure(task);
       row.append(graph);
     }
-    const details = document.createElement("details");
-    details.append(element("summary", "", "答えの例を見る"), element("pre", "", task.answer.trimEnd()));
-    box.append(row, details);
+    box.append(this.notes.box(task.id, `課題${nameOf(task)}`), row);
   }
 
   private openList(): void {
@@ -264,6 +275,7 @@ export class Challenge {
 
   private forget(): void {
     this.cleared.clear();
+    this.notes.clear();
     try {
       localStorage.removeItem(CLEARED);
       for (const task of TASKS) localStorage.removeItem(PREFIX + task.id);

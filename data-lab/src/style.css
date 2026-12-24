@@ -132,3 +132,4 @@ td.no,th.no{color:var(--dim)}
  .bar{padding:4px 12px;flex-wrap:wrap}
  .run,.stop{min-width:96px}
 }
+#task .why{margin:14px 0;padding:12px;border:2px solid var(--run);border-radius:10px}

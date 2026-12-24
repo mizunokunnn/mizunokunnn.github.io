@@ -50,7 +50,7 @@ section{display:flex;flex-direction:column;min-height:0}
 .verdict td{white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;color:var(--text);max-width:16em;overflow:visible}
 .verdict td.good{color:#5fd39a;font-weight:700}
 .verdict td.bad{color:var(--bad);font-weight:700}
-.verdict .next{margin-top:12px}
+.verdict .next{margin:12px 0}
 .verdict .next .run{margin:0}
 .verdict details{margin-top:10px}
 .verdict summary{cursor:pointer;min-height:28px}

@@ -1,6 +1,7 @@
 // 全部のテーマを実際の画面で動かして確かめる。使い方: node tools/play.cjs [画像の保存先]
 const { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
 const path = require("node:path");
+const checkRecord = require("../../shared/record-check.cjs");
 const shots = process.argv[2];
 let failed = 0;
 const ok = (pass, name, more = "") => {
@@ -55,6 +56,20 @@ const ok = (pass, name, more = "") => {
     ok(!result.error && !result.err && (result.images || result.rows || result.text), id, `${Date.now() - time}ミリ秒 ${JSON.stringify(result)}`);
     if (shots) await page.screenshot({ path: `${shots}/lab-${id}.png` });
   }
+  // 提出用の記録：書きかえた行、結果、グラフ、問いの答えがのる。実行しただけのテーマはのらない
+  await page.selectOption("#task select", "bar");
+  await run((await page.evaluate(() => sessionStorage.getItem("data-lab:code:bar"))).replaceAll("中華そば", "焼肉"));
+  await page.selectOption("#task select", "scatter");
+  await page.fill("#task .why textarea", "点がばらばらなので、いえない。");
+  await page.selectOption("#task select", "free");
+  await run('import pandas as pd\npd.DataFrame({"数": [1, 2]})');
+  await checkRecord(page, ok, {
+    name: "data", out: shots, why: "表を作れた。",
+    wants: ["2. ラーメンの街を比べる", "WHERE 品目 = '焼肉'", "点がばらばらなので、いえない。", "コードは最初のまま", "相関係数", "自由研究", "pd.DataFrame"],
+  });
+  await page.click("#record");
+  ok(await page.evaluate(() => { const text = document.querySelector("#rec").innerText; return !text.includes("サイコロ") && !text.includes("import matplotlib") && document.querySelectorAll("#rec .fig").length === 2; }), "記録にのせるもの");
+  await page.click("#rec .bar button >> nth=2");
   const head = 'import sqlite3\nimport pandas as pd\ncon = sqlite3.connect("opendata.sqlite")\n';
   const bad = {
     列名: head + 'df = pd.read_sql("SELECT 県名 FROM 都道府県", con)\nprint(df["人口"])',
@@ -81,5 +96,6 @@ const ok = (pass, name, more = "") => {
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= 390), "横にはみ出さない");
   if (shots) await page.screenshot({ path: `${shots}/lab-phone.png` });
   await browser.close();
+  console.log(failed ? `${failed}件の問題` : "すべて確認しました");
   process.exitCode = failed ? 1 : 0;
 })();

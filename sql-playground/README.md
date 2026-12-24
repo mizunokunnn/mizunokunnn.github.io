@@ -11,6 +11,9 @@ PLAYWRIGHT=<playwrightの場所> node tools/play.cjs   # 全部の課題の例�
 ```
 
 - `src/tasks.ts` 課題、`src/art.ts` 課題のイラスト、`src/judge.ts` 判定
+- `src/design.ts` 表を分ける課題（正規化）の画面と判定。分け方の答えは `src/tasks.ts` の `design`
+- `src/asks.ts` クリアしたあとに書く「なぜ」の問い。課題を足したら、ここにも足す。提出用の記録は `../shared/record.ts` と `../shared/why.ts`
+- 課題だけで使う表は、`tasks.ts` の `setup` で実行のたびに作り直す
 - `src/main.ts` 画面、`src/worker.ts` SQLを動かす側、`src/chart.ts` グラフ、`src/complete.ts` 入力の候補
 - `src/er.ts` と `src/er.css` ER図（`../data-lab/` でも使う）
 - `src/errors.ts` エラーの日本語の説明、`src/schema.ts` 表と列の説明

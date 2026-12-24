@@ -78,11 +78,11 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,2fr) minmax(0,3fr)/
 .word:hover{background:#ffffff1a}
 .word small{color:var(--dim);margin-left:4px}
 
-#verdict{margin:12px 16px;padding:10px 14px;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-#verdict.good{background:#143a2a;border:1px solid #57c793}
-#verdict.not{background:#3a2f12;border:1px solid #d2a53a}
-#verdict strong{font-size:18px}
-#verdict button{margin-left:auto}
+.verdict{margin:12px 16px;padding:10px 14px;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.verdict.good{background:#143a2a;border:1px solid #57c793}
+.verdict.not{background:#3a2f12;border:1px solid #d2a53a}
+.verdict strong{font-size:18px}
+.verdict button{margin-left:auto}
 .views{display:flex}
 .views button{border:1px solid #6a7080;background:none;min-height:38px;padding:2px 14px}
 .views button:first-child{border-radius:8px 0 0 8px}
@@ -133,3 +133,25 @@ td.no,th.no{color:var(--dim);text-align:right;padding:4px 10px}
  .bar{padding:4px 12px;flex-wrap:wrap}
  .run,.stop{min-width:96px}
 }
+
+.verdict .run+.plain{margin-left:0}
+#task .why{margin:0 0 14px;padding:12px;border:2px solid var(--run);border-radius:10px}
+
+/* 表を分ける練習 */
+#design{grid-area:edit/edit/result/result}
+#design-body{flex:1;min-height:0;overflow:auto;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 28px;align-content:start}
+#design-body .from{grid-column:1/-1}
+#design-body h3{margin:0 0 6px;font-size:17px}
+#design-body h4{margin:0 0 4px;font-size:16px;color:var(--typed)}
+#design-body p{margin:0 0 8px;font-size:14px;color:var(--dim)}
+#design-body p.warn{margin:4px 0 0;color:var(--bad);font-weight:700}
+#design-body .wide{overflow-x:auto}
+#design-body table{border-collapse:separate;border-spacing:0;border-top:1px solid var(--rule);border-left:1px solid var(--rule);font-size:15px}
+#design-body th.key::after{content:"主";margin-left:6px;padding:0 4px;border-radius:4px;background:var(--run);color:#1b2233;font-size:12px}
+#design-body tr.wrong td{background:#4a1d20}
+.choose td{padding:0;text-align:center}
+.choose label{display:grid;place-items:center;min-width:64px;min-height:44px;cursor:pointer}
+.choose label:hover{background:#ffffff14}
+.choose input{width:22px;height:22px;accent-color:var(--run)}
+.made{display:flex;flex-wrap:wrap;gap:16px 24px}
+@media(max-width:760px){#design{border-top:2px solid #6a7080}#design-body{grid-template-columns:minmax(0,1fr);padding:12px}}

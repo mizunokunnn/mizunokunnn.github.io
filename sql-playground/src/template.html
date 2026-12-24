@@ -15,6 +15,7 @@
 <header>
   <h1>SQLプレイグラウンド</h1>
   <div class="tools">
+    <button id="record">記録を提出用に出す</button>
     <button id="open">ファイルを開く</button>
     <button id="save">保存</button>
     <span class="size" role="group" aria-label="文字の大きさ"><button id="smaller" aria-label="文字を小さく">A−</button><button id="larger" aria-label="文字を大きく">A＋</button></span>
@@ -47,13 +48,22 @@
       <button id="csv" class="plain" hidden>CSVで保存</button>
       <button id="reset" class="plain" hidden>データを元に戻す</button>
     </div>
-    <div id="verdict" role="status" hidden></div>
+    <div id="verdict" class="verdict" role="status" hidden></div>
     <div id="chart-tools" hidden>
       <label>種類 <select id="kind"><option value="bar">棒グラフ</option><option value="line">折れ線グラフ</option><option value="scatter">散布図</option></select></label>
       <label>横 <select id="axis-x"></select></label>
       <label>縦 <select id="axis-y"></select></label>
     </div>
     <div id="output" tabindex="0"></div>
+  </section>
+  <section id="design" aria-label="表を分ける" hidden>
+    <div class="bar">
+      <h2>表を分ける</h2>
+      <button id="design-reset" class="plain">選び直す</button>
+      <button id="design-check" class="run">確かめる</button>
+    </div>
+    <div id="design-verdict" class="verdict" role="status" hidden></div>
+    <div id="design-body" tabindex="0"></div>
   </section>
 </main>
 <div id="toast" role="status" hidden><span></span><button hidden>元に戻す</button></div>

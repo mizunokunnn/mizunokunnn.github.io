@@ -5,7 +5,11 @@ import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { draw, type Kind, numeric, show, suggest } from "./chart.ts";
+import { openRecord, type Part } from "../../shared/record.ts";
+import { Notes } from "../../shared/why.ts";
+import { ASKS } from "./asks.ts";
 import { complete } from "./complete.ts";
+import { check, type Choice, describe, type Design, drawDesign, emptyChoice } from "./design.ts";
 import { erDiagram } from "./er.ts";
 import { explain } from "./errors.ts";
 import type { FromWorker, Table, ToWorker, Verdict } from "./protocol.ts";
@@ -120,6 +124,9 @@ function toast(message: string, undo?: () => void): void {
 
 // ---- 課題 ----
 
+const notes = new Notes("sql-playground:why", ASKS);
+const nameOf = (item: Task) => `${TASKS.indexOf(item) + 1}. ${item.title}（${item.topic}）`;
+
 const done = new Set((read("localStorage", "done") ?? "").split(",").filter((id) => TASKS.some((item) => item.id === id)));
 
 function go(next: Task | null): void {
@@ -128,6 +135,7 @@ function go(next: Task | null): void {
   setCode(read("sessionStorage", `code:${place()}`) ?? task?.start ?? "");
   clearResult();
   showTask();
+  showDesign();
   $("task").scrollTop = 0;
 }
 
@@ -157,11 +165,17 @@ function showTask(): void {
     const art = element("div");
     art.innerHTML = task.art;
     box.append(...art.children, element("h3", "", `${index + 1}. ${task.title}`), element("p", "", task.story), element("p", "ask", task.ask));
+    if (notes.get(task.id)?.ok) box.append(notes.box(task.id, nameOf(task)));
     box.append(element("div", "learn", element("h4", "", task.topic), element("p", "", task.learn), element("pre", "", task.example)));
+    const now = task;
     task.hints.forEach((hint, i) => {
-      box.append(element("details", "", element("summary", "", `ヒント${task!.hints.length > 1 ? i + 1 : ""}`), element("p", "", hint)));
+      const fold = element("details", "", element("summary", "", `ヒント${now.hints.length > 1 ? i + 1 : ""}`), element("p", "", hint));
+      fold.ontoggle = () => fold.open && notes.peeked(now.id, nameOf(now), i + 1);
+      box.append(fold);
     });
-    box.append(element("details", "", element("summary", "", "答えの例"), element("pre", "", task.answer)));
+    const model = element("details", "", element("summary", "", "答えの例"), element("pre", "", task.answer));
+    model.ontoggle = () => model.open && notes.peeked(now.id, nameOf(now), 0, true);
+    box.append(model);
   } else {
     box.append(
       element("h3", "", "自由に書く"),
@@ -180,8 +194,9 @@ function showTask(): void {
         store("localStorage", "done", ids.join(","));
         showTask();
       };
+      const back = notes.clear();
       put([]);
-      toast("クリアの記録を消しました", () => put(before));
+      toast("クリアの記録と、書いた理由を消しました", () => (back(), put(before)));
     }));
   }
   box.append(foot);
@@ -309,9 +324,8 @@ function showResult(message: { tables: Table[]; changed?: number; edited: boolea
   output.scrollTop = 0;
 }
 
-function showVerdict(verdict: Verdict): void {
-  const box = $("verdict");
-  box.className = verdict.ok ? "good" : "not";
+function showVerdict(verdict: Verdict, box = $("verdict")): void {
+  box.className = verdict.ok ? "verdict good" : "verdict not";
   box.replaceChildren(element("strong", "", verdict.ok ? "クリア！" : "もう少し"));
   if (verdict.ok) {
     done.add(task!.id);
@@ -319,14 +333,67 @@ function showVerdict(verdict: Verdict): void {
     showTask();
     box.append(task!.found);
     const next = TASKS[TASKS.indexOf(task!) + 1];
+    box.append(button("run", "理由を書く", writeWhy));
     box.append(button("plain", next ? "次の課題へ" : "自由に書く", () => go(next ?? null)));
   } else box.append(verdict.reason);
   box.hidden = false;
 }
 
+/** 左の課題の欄に出した、理由を書く所へ移る */
+function writeWhy(): void {
+  tab("task");
+  const area = document.querySelector<HTMLTextAreaElement>("#task .why textarea");
+  area?.scrollIntoView({ block: "center" });
+  area?.focus({ preventScroll: true });
+}
+
+// ---- 表を分ける課題 ----
+
+function choiceOf(id: string, design: Design): Choice {
+  try {
+    const saved = JSON.parse(read("sessionStorage", `design:${id}`) ?? "null") as Choice | null;
+    if (saved && design.tables.every((table) => Array.isArray(saved[table.name]))) return saved;
+  } catch {
+    // こわれた記録は使わない
+  }
+  return emptyChoice(design);
+}
+
+function showDesign(): void {
+  const design = task?.design;
+  $("design").hidden = !design;
+  $("edit").hidden = $("result").hidden = Boolean(design);
+  $("design-verdict").hidden = true;
+  if (!task || !design) return;
+  const { id } = task;
+  const name = nameOf(task);
+  let choice = choiceOf(id, design);
+  const draw = () => drawDesign($("design-body"), design, choice, () => {
+    store("sessionStorage", `design:${id}`, JSON.stringify(choice));
+    $("design-verdict").hidden = true;
+  });
+  $("design-reset").onclick = () => {
+    choice = emptyChoice(design);
+    store("sessionStorage", `design:${id}`, JSON.stringify(choice));
+    $("design-verdict").hidden = true;
+    draw();
+  };
+  $("design-check").onclick = () => {
+    const verdict = check(design, choice);
+    notes.judged(id, name, describe(design, choice), verdict.ok);
+    showVerdict(verdict, $("design-verdict"));
+  };
+  draw();
+}
+
 function showError(message: string): void {
   const known = TABLES.map((table) => table.name);
   const columns = [...new Set(TABLES.flatMap((table) => table.columns.map((column) => column.name)))];
+  // 課題だけの表は、名前をまちがえたときの候補に入れておく
+  if (task?.setup) {
+    known.push("貸出ノート", "生徒", "本", "貸出");
+    columns.push("貸出番号", "貸出日", "生徒番号", "生徒名", "組", "本番号", "書名", "著者");
+  }
   const problem = explain(message, sent, known, columns, VALUES);
   const at = problem.at && sent === code() ? problem.at : null;
   const box = element("div", "problem", element("p", "where", at ? `${editor.state.doc.lineAt(at.from).number}行目でエラー` : "エラー"));
@@ -345,6 +412,8 @@ let worker: Worker | undefined;
 let ready = false;
 let running = false;
 let sent = "";
+/** いま判定している課題 */
+let judging: Task | null = null;
 
 async function unpack(id: string): Promise<ArrayBuffer> {
   const holder = $(id);
@@ -396,10 +465,13 @@ function receive(message: FromWorker): void {
   running = false;
   update();
   showResult(message);
+  const verdict = message.type === "done" ? message.verdict : undefined;
+  // 最初から書いてある文をそのまま動かしただけなら、ためした回数に入れない
+  if (judging && sent.trim() && (verdict?.ok || sent !== judging.start)) notes.judged(judging.id, nameOf(judging), sent.trim(), verdict?.ok ?? false);
   if (message.type === "error") {
     status.textContent = "";
     showError(message.message);
-  } else if (message.verdict) showVerdict(message.verdict);
+  } else if (verdict) showVerdict(verdict);
 }
 
 function start(text?: string): void {
@@ -412,7 +484,8 @@ function start(text?: string): void {
   update();
   status.textContent = "実行中";
   $("result").scrollIntoView({ block: "nearest" });
-  const answer = text === undefined && task ? { sql: task.answer, also: task.also ?? [], ordered: task.ordered ?? false, check: task.check } : undefined;
+  judging = text === undefined ? task : null;
+  const answer = text === undefined && task ? { sql: task.answer, also: task.also ?? [], ordered: task.ordered ?? false, check: task.check, setup: task.setup } : undefined;
   send({ type: "run", sql: sent, answer });
 }
 
@@ -436,6 +509,19 @@ function download(name: string, type: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
+/** 今回ためした課題と、自由に書いたSQLを、提出用の1枚にする */
+function record(): void {
+  const order = TASKS.map((item) => item.id);
+  const parts: Part[] = notes.parts(order, "問", (id, entry) => ({ code: entry.work, codeTitle: TASKS.find((item) => item.id === id)?.design ? "自分の分け方" : "書いたSQL" }));
+  const free = (read("sessionStorage", "code:free") ?? "").trim();
+  if (free) parts.push({ title: "自由に書いたSQL", score: "", items: [], code: free, codeTitle: "書いたSQL", ask: ASKS.free, text: notes.get("free")?.why ?? "" });
+  openRecord("SQLプレイグラウンド", "", parts, () => {
+    notes.take(parts, order);
+    if (free) notes.write("free", "自由に書いたSQL", parts.at(-1)!.text);
+    showTask();
+  }, "教材にもどる");
+}
+
 function save(): void {
   download("query.sql", "application/sql", code());
 }
@@ -443,6 +529,7 @@ function save(): void {
 $("run").onclick = () => start();
 $("stop").onclick = stop;
 $("save").onclick = save;
+$("record").onclick = record;
 $("reset").onclick = () => send({ type: "reset" });
 $("new").onclick = () => {
   const before = code();
@@ -491,6 +578,7 @@ $("smaller").onclick = () => resize(-2);
 $("larger").onclick = () => resize(2);
 
 showTask();
+showDesign();
 showData();
 tab("task");
 boot().catch((error) => broken(String(error)));

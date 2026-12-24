@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "build": "tsc --noEmit && node build.ts"
+    "build": "tsc --noEmit && node build.ts",
+    "embed": "tsc --noEmit && node embed.ts"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",

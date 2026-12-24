@@ -51,6 +51,7 @@ function compare(sql: string, answer: Answer, sample: string): Verdict {
   try {
     const got: Table[] = [];
     const want: Table[] = [];
+    if (answer.setup) for (const target of [mine, model]) target.exec(answer.setup);
     execute(mine, sql, got);
     execute(model, sample, want);
     if (answer.check) {
@@ -71,6 +72,7 @@ function run(sql: string, answer?: Answer): void {
   const tables: Table[] = [];
   const began = performance.now();
   try {
+    if (answer?.setup) db.exec(answer.setup);
     const { changed, wrote } = execute(db, sql, tables);
     edited ||= wrote;
     const ms = performance.now() - began;

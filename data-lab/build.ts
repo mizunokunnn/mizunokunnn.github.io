@@ -29,7 +29,7 @@ const main = await bundle({ entryPoints: ["src/main.ts"], define: { __VALUES__: 
 
 const pack = (data: string | Buffer) => gzipSync(data, { level: 9 }).toString("base64");
 const parts: Record<string, string> = {
-  STYLE: readFileSync("src/style.css", "utf8") + readFileSync("../sql-playground/src/er.css", "utf8"),
+  STYLE: readFileSync("src/style.css", "utf8") + readFileSync("../sql-playground/src/er.css", "utf8") + readFileSync("../shared/why.css", "utf8"),
   WORKER: pack(worker),
   WASM: pack(readFileSync(pyodide + "pyodide.asm.wasm")),
   STDLIB: pack(readFileSync(pyodide + "python_stdlib.zip")),

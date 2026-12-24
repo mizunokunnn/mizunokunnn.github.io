@@ -16,6 +16,8 @@ export interface Answer {
   ordered: boolean;
   /** 表を書きかえる課題で、実行したあとの表を確かめるSQL */
   check?: string;
+  /** 先に作っておく、課題だけの表 */
+  setup?: string;
 }
 
 export type ToWorker =

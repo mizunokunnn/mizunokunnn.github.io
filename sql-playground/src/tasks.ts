@@ -1,4 +1,5 @@
 import { ART } from "./art.ts";
+import type { Design } from "./design.ts";
 
 export interface Task {
   /** 記録に使うので、公開したあとは変えない */
@@ -17,6 +18,10 @@ export interface Task {
   also?: string[];
   ordered?: boolean;
   check?: string;
+  /** SQLの前に作っておく、この課題だけの表。実行のたびに作り直す */
+  setup?: string;
+  /** SQLの代わりに、どの列をどの表に入れるかを選ぶ課題 */
+  design?: Design;
   /** 最初から書いてあるSQL */
   start?: string;
   /** クリアしたときに見せる、データから分かること */
@@ -25,6 +30,32 @@ export interface Task {
 
 const FESTIVAL = `DROP TABLE IF EXISTS 文化祭;
 CREATE TABLE 文化祭 (店名 TEXT, 値段 INTEGER);
+`;
+
+const quoted = (value: string | number) => (typeof value === "number" ? String(value) : `'${value}'`);
+const rowsOf = (rows: (string | number)[][]) => rows.map((row) => `(${row.map(quoted).join(", ")})`).join(", ");
+const LIBRARY_COLUMNS = ["貸出番号", "貸出日", "生徒番号", "生徒名", "組", "本番号", "書名", "著者"];
+const LIBRARY_ROWS = [
+  [1, "10/2", 201, "石田", "2年1組", 11, "宇宙のひみつ", "星野"],
+  [2, "10/2", 202, "川口", "2年1組", 12, "はじめての料理", "台場"],
+  [3, "10/5", 201, "石田", "2年1組", 13, "名探偵の休日", "黒木"],
+  [4, "10/6", 203, "野中", "2年3組", 11, "宇宙のひみつ", "星野"],
+  [5, "10/9", 201, "石田", "2年1組", 12, "はじめての料理", "台場"],
+  [6, "10/9", 204, "原", "2年3組", 14, "海の写真集", "星野"],
+];
+const NOTEBOOK = "貸出番号 INTEGER, 貸出日 TEXT, 生徒番号 INTEGER, 生徒名 TEXT, 組 TEXT, 本番号 INTEGER, 書名 TEXT, 著者 TEXT";
+const CLEAN = "DROP TABLE IF EXISTS 貸出ノート; DROP TABLE IF EXISTS 生徒; DROP TABLE IF EXISTS 本; DROP TABLE IF EXISTS 貸出;";
+const notebook = (rows: (string | number)[][]) => `${CLEAN} CREATE TABLE 貸出ノート (${NOTEBOOK}); INSERT INTO 貸出ノート VALUES ${rowsOf(rows)};`;
+/** 書きまちがいのあるノート。201番と203番の組が、2通りになっている */
+const MESSY = LIBRARY_ROWS.map((row) => (row[0] === 5 ? row.map((value, i) => (i === 4 ? "2年2組" : value)) : row)).concat([[7, "10/12", 203, "野中", "2年2組", 13, "名探偵の休日", "黒木"]]);
+const SPLIT = `CREATE TABLE 生徒 AS
+SELECT DISTINCT 生徒番号, 生徒名, 組 FROM 貸出ノート;
+`;
+const SPLIT_REST = `CREATE TABLE 本 AS
+SELECT DISTINCT 本番号, 書名, 著者 FROM 貸出ノート;
+
+CREATE TABLE 貸出 AS
+SELECT 貸出番号, 貸出日, 生徒番号, 本番号 FROM 貸出ノート;
 `;
 
 export const TASKS: Task[] = [
@@ -261,5 +292,119 @@ DELETE FROM 文化祭 WHERE 店名 = 'クレープ';
 SELECT * FROM 文化祭;`,
     check: "SELECT 店名, 値段 FROM 文化祭;",
     found: "お店のアプリや予約サイトの裏側でも、同じ文が動いています。",
+  },
+  {
+    id: "mismatch", level: "表を分ける", title: "図書室ノートの食いちがい", topic: "1つの表の困る所", art: ART.notebook,
+    story: "図書室の貸し出しを、1つの表「貸出ノート」に全部書いてきました。借りるたびに、生徒の名前と組も手で書いています。すると、同じ生徒なのに、組が2通りに書かれた所が出てきました。",
+    ask: "「貸出ノート」で、組が2通り以上書かれている生徒の、生徒番号 を出そう。",
+    learn: "COUNT(DISTINCT 列) は、同じものを1回だけ数えます。同じことを何か所にも書くと、書きまちがいや直し忘れで、食いちがいが起きます。",
+    example: "SELECT 分類, COUNT(DISTINCT 品目)\nFROM 買い物 GROUP BY 分類;",
+    hints: ["まず、そのまま実行して「貸出ノート」の中を見ましょう。", "GROUP BY 生徒番号 で、生徒ごとにまとめます。", "まとめたあとでしぼるので、HAVING COUNT(DISTINCT 組) >= 2 です。"],
+    start: "SELECT * FROM 貸出ノート;",
+    setup: notebook(MESSY),
+    answer: "SELECT 生徒番号\nFROM 貸出ノート\nGROUP BY 生徒番号\nHAVING COUNT(DISTINCT 組) >= 2;",
+    also: ["SELECT 生徒番号, COUNT(DISTINCT 組) FROM 貸出ノート GROUP BY 生徒番号 HAVING COUNT(DISTINCT 組) >= 2;"],
+    found: "2人見つかりました。どちらの組が正しいかは、ノートを見ても分かりません。次から、食いちがいが起きない表に作りかえます。",
+  },
+  {
+    id: "club", level: "表を分ける", title: "部活の名簿を2つに分ける", topic: "正規化", art: ART.club,
+    story: "部活の名簿です。活動場所が変わると、その部の全員の行を直すことになります。1人でも直し忘れると、食いちがいます。",
+    ask: "列を選んで、「生徒」と「部活」の2つの表に分けよう。生徒は、どれか1つの部活に入っています。",
+    learn: "同じことを1か所だけに書くように表を分けることを、正規化といいます。「何が決まれば、この列は1つに決まるか」を考えます。生徒番号が決まれば、名前は1つに決まります。",
+    example: "都道府県（県名、人口、面積 など）\n気候（県名、月、平均気温 など）\n→ 人口は県名で決まるので「都道府県」だけに書く",
+    hints: ["部活番号が決まれば、部活名と活動場所は1つに決まります。", "生徒がどの部活かをたどれるように、部活番号は「生徒」にも入れます。"],
+    design: {
+      source: "部活の名簿",
+      columns: ["生徒番号", "名前", "部活番号", "部活名", "活動場所"],
+      rows: [[101, "赤井", 1, "吹奏楽部", "音楽室"], [102, "大野", 2, "卓球部", "体育館"], [103, "北村", 1, "吹奏楽部", "音楽室"], [104, "佐田", 1, "吹奏楽部", "音楽室"], [105, "土屋", 2, "卓球部", "体育館"]],
+      tables: [
+        { name: "生徒", key: ["生徒番号"], columns: ["生徒番号", "名前", "部活番号"] },
+        { name: "部活", key: ["部活番号"], columns: ["部活番号", "部活名", "活動場所"] },
+      ],
+    },
+    answer: "生徒（生徒番号、名前、部活番号）\n部活（部活番号、部活名、活動場所）",
+    found: "活動場所は「部活」に1回だけ書くので、変わっても1行直せばすみます。",
+  },
+  {
+    id: "library", level: "表を分ける", title: "図書室ノートを3つに分ける", topic: "正規化と外部キー", art: ART.library,
+    story: "食いちがいが起きた、図書室の「貸出ノート」を作り直します。このノートには、生徒のこと、本のこと、貸し出しのことがまざっています。",
+    ask: "列を選んで、「生徒」「本」「貸出」の3つの表に分けよう。",
+    learn: "1行を決める列を主キー、別の表の主キーを指す列を外部キーといいます。外部キーがあれば、分けた表を JOIN で元どおりにつなげます。",
+    example: "気候 の主キーは「県名」と「月」の組み合わせ\n気候 の「県名」は、都道府県 を指す外部キー",
+    hints: ["生徒番号、本番号、貸出番号のどれが決まれば1つに決まるかで、列を分けます。", "「貸出」には、だれが、どの本を借りたかをたどる番号を入れます。"],
+    design: {
+      source: "貸出ノート", columns: LIBRARY_COLUMNS, rows: LIBRARY_ROWS,
+      tables: [
+        { name: "生徒", key: ["生徒番号"], columns: ["生徒番号", "生徒名", "組"] },
+        { name: "本", key: ["本番号"], columns: ["本番号", "書名", "著者"] },
+        { name: "貸出", key: ["貸出番号"], columns: ["貸出番号", "貸出日", "生徒番号", "本番号"] },
+      ],
+    },
+    answer: "生徒（生徒番号、生徒名、組）\n本（本番号、書名、著者）\n貸出（貸出番号、貸出日、生徒番号、本番号）",
+    found: "名前も組も書名も、1回ずつしか出てきません。まだだれも借りていない本も、「本」の表に登録できます。",
+  },
+  {
+    id: "split", level: "表を分ける", title: "SQLで表を分ける", topic: "DISTINCT", art: ART.split,
+    story: "考えた分け方を、SQLで実際の表にします。「生徒」の表を作る文は、もう書いてあります。",
+    ask: "「貸出ノート」から、「本」（本番号、書名、著者）と「貸出」（貸出番号、貸出日、生徒番号、本番号）の表も作ろう。",
+    learn: "SELECT DISTINCT は、まったく同じ行を1つにまとめます。CREATE TABLE 表 AS SELECT … で、SELECT の結果がそのまま新しい表になります。",
+    example: "CREATE TABLE 街 AS\nSELECT DISTINCT 県名, 市 FROM 買い物;\nSELECT * FROM 街;",
+    hints: ["「生徒」の文を写して、表の名前と列を変えます。", "「貸出」は、1回の貸し出しが1行なので、DISTINCT がなくても同じ結果です。"],
+    setup: notebook(LIBRARY_ROWS),
+    start: `${SPLIT}
+-- ここに「本」と「貸出」を作る文を書く
+
+
+SELECT * FROM 生徒;`,
+    answer: `${SPLIT}
+${SPLIT_REST}
+SELECT * FROM 貸出;`,
+    check: `SELECT '本' AS 表, 本番号 AS a, 書名 AS b, 著者 AS c, '' AS d FROM 本
+UNION ALL SELECT '貸出', 貸出番号, 貸出日, 生徒番号, 本番号 FROM 貸出
+UNION ALL SELECT '生徒', 生徒番号, 生徒名, 組, '' FROM 生徒
+UNION ALL SELECT '本の列', name, '', '', '' FROM pragma_table_info('本')
+UNION ALL SELECT '貸出の列', name, '', '', '' FROM pragma_table_info('貸出')
+UNION ALL SELECT '生徒の列', name, '', '', '' FROM pragma_table_info('生徒');`,
+    found: "6行のノートから、生徒4人、本4冊、貸し出し6回の表ができました。",
+  },
+  {
+    id: "rejoin", level: "表を分ける", title: "1か所だけ直して、つなぎ直す", topic: "UPDATE と JOIN", art: ART.rejoin,
+    story: "201番の石田さんの組が、2年4組に変わりました。3つに分けた表なら、直すのは1行だけです。直したあと、元のノートのように見える一覧も作ります。",
+    ask: "「生徒」の表の石田さんの組を 2年4組 に直し、3つの表をつないで、貸出番号、生徒名、組、書名 を出そう。",
+    learn: "JOIN を続けて書くと、3つ以上の表もつなげます。分けた表は、見るときにつなげばよいので、同じことを何度も書かずにすみます。",
+    example: "SELECT 気候.県名, 地方, 平均気温, 金額\nFROM 気候\nJOIN 都道府県 ON 気候.県名 = 都道府県.県名\nJOIN 買い物 ON 気候.県名 = 買い物.県名\nWHERE 月 = 8 AND 品目 = '緑茶';",
+    hints: ["UPDATE 生徒 SET 組 = '2年4組' WHERE 生徒番号 = 201; で直します。", "FROM 貸出 から始めて、JOIN 生徒 ON 貸出.生徒番号 = 生徒.生徒番号 とつなぎます。", "続けて JOIN 本 ON 貸出.本番号 = 本.本番号 と書きます。"],
+    setup: `${notebook(LIBRARY_ROWS)} ${SPLIT} ${SPLIT_REST}`,
+    start: `-- ここに UPDATE を書く
+
+
+SELECT * FROM 生徒;`,
+    answer: `UPDATE 生徒 SET 組 = '2年4組' WHERE 生徒番号 = 201;
+
+SELECT 貸出番号, 生徒名, 組, 書名
+FROM 貸出
+JOIN 生徒 ON 貸出.生徒番号 = 生徒.生徒番号
+JOIN 本 ON 貸出.本番号 = 本.本番号;`,
+    found: "直したのは1行ですが、石田さんの3回の貸し出しが、全部 2年4組 になりました。もう食いちがいは起きません。",
+  },
+  {
+    id: "ticket", level: "表を分ける", title: "文化祭の注文を分ける", topic: "多対多", art: ART.ticket,
+    story: "文化祭の模擬店の注文です。1回の注文で何種類も買え、同じ品物は何回も注文されます。品番が同じなら、値段も同じです。",
+    ask: "列を選んで、「品物」「注文」「明細」の3つの表に分けよう。「明細」の1行は、「どの注文で、どの品物を、何個買ったか」です。",
+    learn: "1回の注文に品物がいくつもあり、1つの品物にも注文がいくつもある関係を、多対多といいます。間に「明細」のような表を1つ置いて、両方の番号を組み合わせます。",
+    example: "買い物（県名、品目、金額 など）\n→ 「県名」と「品目」の組み合わせで、1行が決まる",
+    hints: ["受付時刻は注文番号で決まり、品名と値段は品番で決まります。", "個数は、注文番号だけでも品番だけでも決まりません。両方の組み合わせで決まります。"],
+    design: {
+      source: "注文の記録",
+      columns: ["注文番号", "受付時刻", "品番", "品名", "値段", "個数"],
+      rows: [[1, "10:05", 1, "やきそば", 400, 2], [1, "10:05", 3, "お茶", 100, 2], [2, "10:12", 2, "わたあめ", 300, 1], [3, "10:20", 1, "やきそば", 400, 1], [3, "10:20", 2, "わたあめ", 300, 3], [3, "10:20", 3, "お茶", 100, 1]],
+      tables: [
+        { name: "品物", key: ["品番"], columns: ["品番", "品名", "値段"] },
+        { name: "注文", key: ["注文番号"], columns: ["注文番号", "受付時刻"] },
+        { name: "明細", key: ["注文番号", "品番"], columns: ["注文番号", "品番", "個数"] },
+      ],
+    },
+    answer: "品物（品番、品名、値段）\n注文（注文番号、受付時刻）\n明細（注文番号、品番、個数）",
+    found: "お店のレジやネット通販のデータベースも、この形が基本です。",
   },
 ];

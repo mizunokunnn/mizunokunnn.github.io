@@ -1,6 +1,7 @@
 // 全部の課題の例と答えを実際の画面で動かして確かめる。使い方: node tools/play.cjs [画像の保存先]
 const { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
 const path = require("node:path");
+const checkRecord = require("../../shared/record-check.cjs");
 const shots = process.argv[2];
 let failed = 0;
 const ok = (pass, name, more = "") => {
@@ -31,21 +32,56 @@ const ok = (pass, name, more = "") => {
       error: document.querySelector(".problem p:nth-child(2)")?.textContent,
       where: document.querySelector(".problem .where")?.textContent,
       verdict: document.querySelector("#verdict").hidden ? null : document.querySelector("#verdict").textContent,
-      good: document.querySelector("#verdict").className === "good",
+      good: !document.querySelector("#verdict").hidden && document.querySelector("#verdict").classList.contains("good"),
       rows: document.querySelectorAll("#output tbody tr").length,
       status: document.querySelector("#status").textContent,
     }));
   };
+  // 表を分ける課題：答えのとおりに選ぶとクリアになり、よくあるまちがいには説明が出る
+  const design = async (id) => {
+    const answer = await page.evaluate(() => [...document.querySelectorAll("#task details")].at(-1).querySelector("pre").textContent);
+    const tables = answer.split("\n").map((line) => ({ name: line.split("（")[0], columns: line.match(/（(.+)）/)[1].split("、") }));
+    const verdict = async () => {
+      await page.click("#design-check");
+      return page.evaluate(() => ({ good: document.querySelector("#design-verdict").classList.contains("good"), text: document.querySelector("#design-verdict").textContent }));
+    };
+    const box = (column, table) => page.locator(`.choose input[aria-label="${column}を${table}に入れる"]`);
+    const says = async (name) => {
+      const result = await verdict();
+      ok(!result.good, `${id} ${name}`);
+      console.log(id, name, "→", result.text);
+    };
+    await page.click("#design-reset");
+    await says("何も選ばない");
+    for (const table of tables) for (const column of table.columns) await box(column, table.name).check();
+    if (shots) await page.screenshot({ path: `${shots}/design-${id}.png` });
+    for (const table of tables) {
+      for (const column of await page.$$eval(".choose tbody th", (cells) => cells.map((cell) => cell.textContent))) {
+        await box(column, table.name).click();
+        await says(`${table.name}の${column}を${table.columns.includes(column) ? "外す" : "足す"}`);
+        await box(column, table.name).click();
+      }
+    }
+    ok((await verdict()).good, id + " 答え");
+    ok(await page.isVisible("#task .why textarea"), id + " 理由の欄");
+    if (shots) await page.screenshot({ path: `${shots}/design-clear-${id}.png` });
+  };
   const ids = await page.$$eval("#task select option", (options) => options.map((option) => option.value).filter((value) => value !== "free"));
   for (const id of ids) {
     await page.selectOption("#task select", id);
+    if (await page.isVisible("#design")) {
+      await design(id);
+      continue;
+    }
     const text = await page.evaluate(() => ({
       example: document.querySelector("#task .learn pre").textContent,
       answer: [...document.querySelectorAll("#task details")].at(-1).querySelector("pre").textContent,
     }));
     if (id === "bread") await shot("first");
     const example = await run((["create", "update"].includes(id) ? "CREATE TABLE IF NOT EXISTS 文化祭 (店名 TEXT, 値段 INTEGER);" : "") + text.example);
-    ok(!example.error && (example.rows > 0 || ["create", "update"].includes(id)) && !example.good, id + " 例", JSON.stringify(example));
+    ok((id === "split" ? example.error?.includes("まだ作られていません") : !example.error) && (example.rows > 0 || ["create", "update"].includes(id)) && !example.good, id + " 例", JSON.stringify(example));
+    const first = await page.evaluate((id) => sessionStorage.getItem(`sql-playground:code:${id}`), id);
+    ok(first !== null, id + " 書きかけを残す");
     const answer = await run(text.answer);
     ok(answer.good, id + " 答え", JSON.stringify(answer));
     if (id === "bread") await shot("clear");
@@ -56,6 +92,22 @@ const ok = (pass, name, more = "") => {
     }
   }
   ok((await page.textContent("#task .foot")).startsWith(`${ids.length} / ${ids.length}`), "全問クリア");
+  // 提出用の記録
+  await page.selectOption("#task select", "cinema");
+  await page.fill("#task .why textarea", "3館の県も入れたいから。");
+  await page.selectOption("#task select", "free");
+  await run("SELECT 県名, 大学数 FROM 都道府県 WHERE 大学数 > 30;");
+  await checkRecord(page, ok, {
+    name: "sql", out: shots, why: "大学は大都市に多い。",
+    wants: [`クリア ${ids.length}問`, "3. 映画館が少ない県", "WHERE 映画館数 <= 3", "3館の県も入れたいから。", "大学数 > 30", "明細（注文番号、品番、個数）"],
+  });
+  await page.reload();
+  await page.selectOption("#task select", "cinema");
+  ok((await page.inputValue("#task .why textarea")) === "3館の県も入れたいから。", "読みこみ直しても理由が残る");
+  await page.selectOption("#task select", "split");
+  const whole = `CREATE TABLE 生徒 AS SELECT DISTINCT 生徒番号, 生徒名, 組 FROM 貸出ノート; CREATE TABLE 本 AS SELECT DISTINCT 本番号, 書名, 著者 FROM 貸出ノート;`;
+  ok(!(await run(`${whole} CREATE TABLE 貸出 AS SELECT * FROM 貸出ノート;`)).good, "分けずに写した貸出は不正解");
+  ok(!(await run(`${whole.replaceAll("DISTINCT ", "")} CREATE TABLE 貸出 AS SELECT 貸出番号, 貸出日, 生徒番号, 本番号 FROM 貸出ノート;`)).good, "DISTINCTなしは不正解");
   await page.selectOption("#task select", "bread");
   const bad = {
     順番: "SELECT 県名, 金額 FROM 買い物 WHERE 品目 = '食パン' ORDER BY 金額",

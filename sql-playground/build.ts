@@ -48,7 +48,7 @@ async function bundle(options: BuildOptions): Promise<string> {
 const pack = (content: string | Uint8Array) => gzipSync(content, { level: 9 }).toString("base64");
 const main = await bundle({ entryPoints: ["src/main.ts"], define: { __VALUES__: JSON.stringify([...words]) } });
 const parts: Record<string, string> = {
-  STYLE: readFileSync("src/style.css", "utf8") + readFileSync("src/er.css", "utf8"),
+  STYLE: readFileSync("src/style.css", "utf8") + readFileSync("src/er.css", "utf8") + readFileSync("../shared/why.css", "utf8"),
   WORKER: pack(await bundle({ entryPoints: ["src/worker.ts"] })),
   WASM: pack(readFileSync("node_modules/sql.js/dist/sql-wasm-browser.wasm")),
   DATA: pack(data),

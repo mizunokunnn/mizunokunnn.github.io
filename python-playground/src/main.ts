@@ -4,6 +4,9 @@ import { indentUnit } from "@codemirror/language";
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
+import { openRecord } from "../../shared/record.ts";
+import { Notes } from "../../shared/why.ts";
+import { ASKS } from "./asks.ts";
 import { Challenge, type Verdict } from "./challenge.ts";
 import { explain } from "./errors.ts";
 import type { FromWorker, JudgeTest, MeasureResult, PyError, ToWorker } from "./protocol.ts";
@@ -64,10 +67,12 @@ const markedLine = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+const notes = new Notes("python-playground:why", ASKS);
 const challenge = new Challenge(
   (task) => openTask(task),
   (kind) => openLab(kind),
   (task) => openLab("mine", task),
+  notes,
 );
 /** 課題を開いている間、ふだんのコードをとっておく */
 let freeCode = "";
@@ -396,9 +401,9 @@ function judged(result: Verdict): void {
 }
 
 function showVerdicts(): void {
-  const { verdicts } = judging!;
+  const { verdicts, code } = judging!;
   stopJudging();
-  append(challenge.report(verdicts));
+  append(challenge.report(verdicts, code));
   consoleBox.scrollTop = 0;
   $("result").scrollIntoView({ block: "nearest" });
   const last = verdicts.at(-1)!;
@@ -491,6 +496,22 @@ $("task-close").onclick = () => openTask(null);
 
 // ---- ボタン ----
 
+/** 今回判定した課題と、自由に書いたコードを、提出用の1枚にする */
+function record(): void {
+  if (program) halt("停止しました");
+  const order = TASKS.map((task) => task.id);
+  const parts = notes.parts(order, "問");
+  const free = (challenge.current ? freeCode : editor.state.doc.toString()).trim();
+  const own = free !== "" && SAMPLES.every((sample) => sample.code.trim() !== free);
+  if (own) parts.push({ title: "自由に書いたコード", score: "", items: [], code: free, ask: ASKS.free, text: notes.get("free")?.why ?? "" });
+  openRecord("Pythonプレイグラウンド", "", parts, () => {
+    notes.take(parts, order);
+    if (own) notes.write("free", "自由に書いたコード", parts.at(-1)!.text);
+    // 結果の欄に出ている、理由を書く所にも、書き直した文を入れる
+    for (const area of document.querySelectorAll<HTMLTextAreaElement>(".why textarea")) area.value = notes.get(area.id.slice(4))?.why ?? "";
+  }, "教材にもどる");
+}
+
 function save(): void {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([editor.state.doc.toString()], { type: "text/x-python" }));
@@ -516,6 +537,7 @@ $("new").onclick = () => {
   editor.focus();
 };
 $("save").onclick = save;
+$("record").onclick = record;
 
 const fileInput = $<HTMLInputElement>("file");
 $("open").onclick = () => fileInput.click();
