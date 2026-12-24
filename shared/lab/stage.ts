@@ -12,11 +12,11 @@ export const figure = (svg: string, cls = ""): HTMLElement => { const e = art(`<
 const backdrop = (scene: string): HTMLElement => { const e = art(`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">${scene}</svg>`); e.classList.add("backdrop"); return e; };
 
 /** はじめの画面。題の | は、折り返してよい所。タブを #名前 で直接開いたときは出さない */
-export function opening(w: { title: string; copy: string; scene: string; cast: string[]; button?: string }): void {
+export function opening(w: { title: string; copy: string; scene: string; cast: string[]; button?: string; /** ボタンの下に足すもの */ extra?: Node }): void {
   if (location.hash) return;
   const go = h("button", { class: "btn main go" }, w.button ?? "はじめる");
   const page = h("div", { class: "opening", role: "dialog", "aria-modal": "true", "aria-label": w.title.replaceAll("|", "") }, backdrop(w.scene),
-    h("div", { class: "title" }, h("p", { class: "logo" }, ...w.title.split("|").flatMap((t, i) => (i ? [h("wbr"), t] : [t]))), h("p", { class: "copy" }, w.copy), go),
+    h("div", { class: "title" }, h("p", { class: "logo" }, ...w.title.split("|").flatMap((t, i) => (i ? [h("wbr"), t] : [t]))), h("p", { class: "copy" }, w.copy), go, w.extra ?? ""),
     h("div", { class: "cast" }, ...w.cast.map((c) => figure(c))));
   const rest = [...document.body.children].filter((e) => e.tagName !== "SCRIPT") as HTMLElement[];
   rest.forEach((e) => { e.inert = true; });

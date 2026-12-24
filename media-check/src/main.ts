@@ -1,14 +1,19 @@
 import { art, h, tabs } from "../../shared/lab/lab.ts";
 import { confetti, icon, opening } from "../../shared/lab/stage.ts";
-import { ask, askDone, askMiss, page, panel, quiz, reset, result, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
+import { ask, askDone, askMiss, page, panel, quiz, result, saves, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
 import { girl } from "../../shared/lab/people.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { penguin, PEOPLE, photo, PLAZA, rajimaru, SCENE, TAB } from "./art.ts";
 import { FACTS, FEED, HEAD, JUDGE, KIND, LEVELS, MASS, MEDIA, MODEL, NEWS, QUIZ, RUMORS, ruSort, SOURCES, TOOLS, TOPICS, TRAITS, VISITS, type Media } from "./data.ts";
 
 const TITLE = "うわさの出どころをさがせ！";
+const GOALS = ["大にぎわい", "がらがら"];
 interface State extends Base { step: number; shots: string[]; zero: boolean; tools: Record<string, number[]>; at: number; taps: number[] }
-const st = store<State>("think-lab-media-check", { ans: {}, text: {}, step: 0, shots: [], zero: false, tools: {}, at: 0, taps: [] });
+const st = store<State>("think-lab-media-check", { ans: {}, text: {}, step: 0, shots: [], zero: false, tools: {}, at: 0, taps: [] }, (s) => {
+  const int = (n: number, max: number): number => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0), list = (a: unknown, max: number): number[] => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n <= max) : []);
+  s.step = int(s.step, NEWS.length); s.at = int(s.at, RUMORS.length - 1); s.taps = list(s.taps, TOPICS.length - 1).slice(0, 6); s.shots = GOALS.filter((g) => s.shots.includes(g));
+  for (const k of Object.keys(s.tools)) s.tools[k] = [...new Set(list(s.tools[k], TOOLS.length - 1))];
+});
 const { S, keep } = st;
 const app = document.querySelector<HTMLElement>("#app")!;
 const make = (title: string, text: string): ReturnType<typeof page> => page(SCENE, rajimaru, "ラジまる", title, text);
@@ -49,7 +54,6 @@ let left = 330, width = 760, start = 0;
 /** 写った人の数と、こみぐあい */
 const crowd = (): { n: number; full: number } => { const n = PEOPLE.filter(([x]) => x > left + 8 && x < left + width - 8).length; return { n, full: n / width * 100 }; };
 const mood = (): string => { const { n, full } = crowd(); return full >= 2.6 ? "大にぎわい" : n <= 1 ? "がらがら" : "ふつう"; };
-const GOALS = ["大にぎわい", "がらがら"];
 function frame(): HTMLElement {
   const again = (): void => { frame(); marks(); };
   const wide = art(`<svg viewBox="0 0 1200 400">${PLAZA}<g class="shade"><path/><rect fill="none" stroke="#ef4f3f" stroke-width="9"/></g></svg>`, "広場の全体。人は左の舞台のまわりに集まっている"), cut = art(`<svg preserveAspectRatio="xMidYMid slice">${PLAZA}</svg>`, "切り取った写真"), says = h("p", { "aria-live": "polite" });
@@ -166,7 +170,8 @@ const TABS = [
   { id: "end", title: "まとめと提出", draw: end, done: () => askDone(S, "quiz", QUIZ) },
 ];
 const show = tabs(app, TABS.map((t) => ({ id: t.id, title: t.title, icon: icon(TAB[t.id]), draw: t.draw })), (id) => { if (id === "end") end(); });
-if (!location.hash && st.restored) show((TABS.find((t) => !t.done()) ?? TABS[5]).id);
+const resume = (): void => show((TABS.find((t) => !t.done()) ?? TABS[5]).id);
+if (!location.hash && st.restored) resume();
 marks();
-reset(st, app);
-opening({ title: "うわさの|出どころを|さがせ！", copy: "町に流れるニュースを、くらべて、調べて、確かめよう（メディアの特性と信頼性）", scene: SCENE, cast: [girl("surprise"), rajimaru("happy"), penguin("normal")], button: st.restored ? "つづきから" : undefined });
+const fromFile = saves(st, app, TITLE, () => { praised = false; for (const t of TABS) t.draw(); resume(); marks(); });
+opening({ title: "うわさの|出どころを|さがせ！", copy: "町に流れるニュースを、くらべて、調べて、確かめよう（メディアの特性と信頼性）", scene: SCENE, cast: [girl("surprise"), rajimaru("happy"), penguin("normal")], button: st.restored ? "つづきから" : undefined, extra: fromFile });
