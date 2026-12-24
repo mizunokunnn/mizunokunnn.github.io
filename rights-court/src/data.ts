@@ -39,7 +39,7 @@ export const SONG: Sort = { key: "song", bins: SONG_BINS, items: [
 ] };
 /** 守られる最後の年。2018年12月30日に50年から70年へ延びたが、もう切れていた作品は戻らない */
 export const lastYear = (death: number): number => death + (death <= 1967 ? 50 : 70);
-export const TERM: Ask = { q: "日本の作家3人。2030年に、許可なしで作品を使えるのは？", a: ["1965年に亡くなった作家", "1970年に亡くなった作家", "1990年に亡くなった作家"], why: "1965年に亡くなった作家の作品は、2015年の終わりに保護期間が切れた。ほかの2人は、2040年と2060年の終わりまで守られる。" };
+export const TERM: Ask = { q: "日本の作家3人。2030年に、許可なしで作品を使えるのは？", a: ["1965年に亡くなった作家", "1970年に亡くなった作家", "1990年に亡くなった作家"], why: "1965年に亡くなった作家は50年で計算し、2015年の終わりに切れた。70年に延びたのは、そのあと。ほかの2人は、2040年と2060年の終わりまで守られる。" };
 
 // ---- 3 引用を直す
 export interface Fix { id: string; name: string; bad: string; options: { t: string; ok: boolean; why: string }[] }

@@ -46,16 +46,17 @@ function song(): HTMLElement {
   const out = h("div", { class: "term", "aria-live": "polite" }), draw = (): void => {
     const end = lastYear(death), free = year > end;
     out.className = `term ${free ? "free" : "held"}`;
-    out.replaceChildren(h("b", {}, `${end}年12月31日まで`), h("span", {}, free ? "今は、だれでも自由に使える" : `あと${end - year}年ほど、守られている`));
+    out.replaceChildren(h("b", {}, `${end}年12月31日まで`), h("span", {}, free ? "今は、だれでも自由に使える" : `あと${end - year}年ほど、守られている`),
+      h("p", {}, death <= 1967 ? `${death}年＋50年で計算。70年に延びる前に切れていて、一度切れた権利は復活しない。` : `${death}年＋70年で計算。${death < 2018 ? "延びた日に、まだ守られていたので、70年になった。" : ""}`));
   };
   const num = h("b", {}, `${death}年`);
   draw();
   p2.put(
     panel("著作物はどれ？", h("p", {}, "著作物とは、考えや気持ちを、自分なりに表したもの。"), sorter(st, WORK, marks)),
     panel("1つの曲を守る権利", h("p", {}, "曲や歌詞には、作者の権利と、作品を伝える人の権利がある。勝手にされたことに合う権利を選ぼう。"), sorter(st, SONG, marks)),
-    panel("いつまで守られる？", h("p", {}, "著作権（財産権）は、作者が亡くなった次の年から70年で終わる。終わった作品は、みんなの財産になる。"),
+    panel("いつまで守られる？", h("p", {}, "著作権（財産権）が続くのは、原則として、作者が亡くなった次の年から70年間。ただし、1967年までに亡くなった作者は50年間。終わった作品は、みんなの財産になる。"),
       h("label", { class: "slide" }, "作者が亡くなった年", num, h("input", { type: "range", id: "death", min: 1945, max: year, value: death, oninput: (e: Event) => { death = Number((e.target as HTMLInputElement).value); num.textContent = `${death}年`; draw(); } })), out,
-      h("p", { class: "sub" }, "2018年12月30日に、50年から70年へ延びた。1967年までに亡くなった作者の作品は、もう切れていたので延びない。1967年と1968年を比べてみよう。団体の名前で出した作品や映画、外国の作品は、数え方がちがう。"),
+      h("p", { class: "sub" }, "50年から70年へ延びたのは、2018年12月30日。1967年と1968年を比べてみよう。団体の名前で出した作品や映画、外国の作品は、数え方がちがう。"),
       ask(st, "term", TERM, again)));
   return p2.box;
 }
