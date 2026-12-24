@@ -52,13 +52,15 @@ function list(): void {
 /* ---- 大問 ---- */
 let now: Exam | undefined; // 開いている大問か模試
 const TREND = [["第1問（20点）", "小問集合。情報セキュリティ、2進数と16進数、画面のデザイン、電子メールなど"], ["第2問（30点）", "A：住民証明を電子データで出すしくみ　B：画像の重ね合わせと明るさの分布"], ["第3問（25点）", "プログラム。文化祭の来場者の待ち時間を求める"], ["第4問（25点）", "データの活用。桜の開花日を、気温のデータから予測する"]];
-function sets(): void {
+/** from は、開いていた大問がある模試。その回の一覧を開いておく */
+function sets(from?: (typeof PAPERS)[number]): void {
   now?.stop(); now = undefined;
   const entryOf = (s: ExamSet): HTMLElement => {
     const st = state(s);
     return h("button", { class: "set", "data-id": s.id, onclick: () => start(s) }, h("small", {}, s.level === "模試" ? `${full(s)}点・目安${s.min}分` : `${s.level}・${s.min}分`), h("b", {}, s.title), h("span", {}, s.learn), h("em", {}, st.flag ? "全問正解" : st.first ? `${st.first.score}／${full(s)}点` : Object.keys(st.marks).length ? "とちゅう" : ""));
   };
-  big.replaceChildren(...PAPERS.map((p) => { const got = paperScore(p.sets); return h("section", { class: "panel" }, h("h2", {}, `共通テスト型　${p.name}`), h("p", {}, "大問4つ、60分、100点。構成、配点、問い方を本番に似せた、新しい問題。"), h("div", { class: "row" }, btn("60分で通して解く", () => run(p.name, p.sets), true), got !== undefined && h("b", {}, `1回目 ${got} ／ 100点`)), h("h3", {}, "大問ごとに練習する"), h("div", { class: "units" }, ...p.sets.map(entryOf))); }),
+  big.replaceChildren(h("section", { class: "panel" }, h("h2", {}, "共通テスト型の模試"), h("p", {}, "どの回も大問4つ、60分、100点。構成、配点、問い方を本番に似せた、新しい問題。"),
+    ...PAPERS.map((p) => { const got = paperScore(p.sets); return h("div", { class: "mock", "data-id": p.id }, h("h3", {}, p.name), h("div", { class: "row" }, btn("60分で通して解く", () => run(p.name, p.sets), true), got !== undefined && h("b", {}, `1回目 ${got} ／ 100点`)), h("details", { open: p === from }, h("summary", {}, "大問ごとに練習する"), h("div", { class: "units" }, ...p.sets.map(entryOf)))); })),
   h("section", { class: "panel" }, h("h2", {}, "分野別の短い大問"), h("p", {}, "1題5分から15分。まちがえてもヒントを見て直せる。"), h("div", { class: "units" }, ...FIELDS.map((f) => h("div", {}, h("h3", {}, f.name), ...f.sets.map(entryOf))))),
   h("details", { class: "listing" }, h("summary", {}, "本番はどんなテスト？（2026年1月の本試験）"), h("div", { class: "inner" }, h("p", {}, "60分で100点満点。大問は4題、マークする所は60か所で、1分に1か所のペースになる。平均点は56.59点（前の年は69.26点）。"),
     h("dl", { class: "trend" }, ...TREND.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, b)])), h("p", { class: "sub" }, "出典：新興出版社啓林館「2026大学入試分析 情報」（2026年4月）。大問の数や題材は、年によって変わる。この教材の問題は全部、本番の形に似せて新しく作ったもので、過去問ではない。過去問は大学入試センターのWebサイトで公開されている。"))));
@@ -66,7 +68,7 @@ function sets(): void {
 function start(s: ExamSet): void {
   now?.stop();
   const f = homeOf(s), next = f.sets[f.sets.indexOf(s) + 1];
-  now = exam(s, f.name, { home: () => { sets(); window.scrollTo(0, 0); big.querySelector<HTMLElement>(`[data-id="${s.id}"]`)?.focus({ preventScroll: true }); }, again: () => start(s), result: () => { show("result"); window.scrollTo(0, 0); }, next: next && { title: next.title, open: () => start(next) } });
+  now = exam(s, f.name, { home: () => { sets(PAPERS.find((p) => p.sets.includes(s))); window.scrollTo(0, 0); big.querySelector<HTMLElement>(`[data-id="${s.id}"]`)?.focus({ preventScroll: true }); }, again: () => start(s), result: () => { show("result"); window.scrollTo(0, 0); }, next: next && { title: next.title, open: () => start(next) } });
   big.replaceChildren(now.el); window.scrollTo(0, 0);
 }
 

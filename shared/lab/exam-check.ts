@@ -6,6 +6,10 @@ import { DONE, PROGRAM } from "../../exam-practice/src/program.ts";
 import { execute } from "../../exam-practice/src/run.ts";
 import { garden, GRID, NAMES, PORTS, REST, SHELF, WEEK } from "../../exam-practice/src/mock1.ts";
 import { EVERY as SETS, full, groupsOf, PAPERS } from "../../exam-practice/src/sets.ts";
+import { BUS, PLAYS, AVE7, ROW } from "../../exam-practice/src/mock2.ts";
+import { CHOIR, DRAWS, SHUFFLE } from "../../exam-practice/src/mock3.ts";
+import { BEADS, cool, RUNS, SHUTTLE } from "../../exam-practice/src/mock4.ts";
+import { ROOM, SLOTS, WASTE } from "../../exam-practice/src/mock5.ts";
 import { DRINKS, SCORES } from "../../exam-practice/src/stats.ts";
 import type { Block } from "../../exam-practice/src/types.ts";
 
@@ -109,6 +113,49 @@ ok(PORTS.filter((p) => p[0] <= 10).every((p) => p[1] >= 50), "1km以内は50回�
 const off = PORTS.map(([x, y]) => y - (90 - 3 * x)), top = off.indexOf(Math.max(...off)); same("m1-4", "オ", Object.values(NAMES).indexOf(NAMES[top])); ok(NAMES[top] === "R" && PORTS[top].join() === "12,72" && PORTS[0][1] === Math.max(...py), "R と P", PORTS[top]);
 const so = [...py].sort((a, b) => a - b), half = (a: number, b: number): number => (so[a] + so[b]) / 2; ok([so[0], half(4, 5), half(9, 10), half(14, 15), so[19]].join() === WEEK.join(), "図2の平日", so);
 ok(so.filter((v) => v >= 40).length >= 15 && REST[4] - REST[0] > WEEK[4] - WEEK[0], "m1-4 カ"); same("m1-4", "キク", REST[3] + 1.5 * (REST[3] - REST[1])); same("m1-4", "ケコ", 90 - 3 * 12);
+// 模試 第2回から第5回。プログラムは空欄を答えでうめた形が解説で動かすものと同じか、まちがいの選択肢だと別の結果になるかも見る
+const only = (id: string, key: string, pass: boolean[]): void => { ok(pass.filter(Boolean).length === 1, `${id} ${key} は1つだけ`, pass); ok(pass.indexOf(true) === Number(answer(id, key)), `${id} ${key}`, pass); };
+const hits = (code: string[], line: number): number => execute({ code, base: 1 }).filter((x) => x.line === line - 1).length;
+const shown = (code: string[]): string => { try { return execute({ code, base: 1 }).at(-1)!.out.join("／"); } catch (e) { return (e as Error).message; } };
+for (const [id, caps] of [["m2-3", { 図1: BUS.max, 図2: BUS.each, 図3: BUS.diff }], ["m3-3", { 図1: CHOIR.rank, 図2: CHOIR.sort }], ["m4-3", { 図1: BEADS.pack, 図2: BEADS.open, 図3: BEADS.look }], ["m5-3", { 図1: ROOM.pairs, 図2: ROOM.choose }]] as [string, Record<string, string[]>][]) {
+  const s = SETS.find((x) => x.id === id)!, body = s.qs.flatMap((q) => q.body), optsOf = (k: string): string[] => (body.find((x) => typeof x !== "string" && "opts" in x && x.for.includes(k)) as { opts: string[] }).opts, ansOf = (k: string): number => { const g = groupsOf(s).find((x) => x.keys.includes(k))!; return Number(g.ans[g.keys.indexOf(k)]); };
+  for (const [cap, want] of Object.entries(caps)) {
+    const b = body.find((x) => typeof x !== "string" && "code" in x && x.cap?.startsWith(cap)) as { code: string[] }, keys = [...new Set([...b.code.join("").matchAll(/\{([ア-ン])\}/g)].map((m) => m[1]))];
+    const fill = (swap = "", to = 0): string[] => b.code.map((l) => l.replace(/\{([ア-ン])\}/g, (_, k: string) => optsOf(k)[k === swap ? to : ansOf(k)].replaceAll("`", "")));
+    ok(fill().join("\n") === want.join("\n"), `${id} ${cap} 空欄をうめた形`);
+    for (const k of keys) optsOf(k).forEach((o, i) => { if (i !== ansOf(k) && shown(fill(k, i)) === shown(want)) ok(false, `${id} ${k} ほかの選択肢でも同じ表示`, o); });
+  }
+}
+const code: Record<string, string> = { "0": "A", "10": "B", "110": "C", "111": "D" }; let word = "", buf = ""; for (const c of "0101100111") { buf += c; if (code[buf]) { word += code[buf]; buf = ""; } }
+only("m2-1", "エ", ["ABCAD", "ABDAC", "AACBD", "ABCBD"].map((x) => x === word)); same("m2-1", "オカキ", 50 + 2 * 25 + 3 * 15 + 3 * 10);
+const eight = [...Array(8).keys()].map((n) => [n >> 2 & 1, n >> 1 & 1, n & 1]), aircon = (a: number, b: number, c: number): number => (a & b) | c; same("m2-1", "ケ", eight.filter(([x, y, z]) => aircon(x, y, z)).length);
+only("m2-1", "コ", [(a: number, b: number, c: number) => a & (b | c), (a: number, b: number, c: number) => (a & b) | c, (a: number, b: number, c: number) => (a | b) & c, (a: number, b: number, c: number) => a | b | c].map((f) => eight.every(([x, y, z]) => f(x, y, z) === aircon(x, y, z))));
+only("m2-1", "サ", [(x: number, d: number) => x | d, (x: number, d: number) => x & d, (x: number, d: number) => x | (1 - d), (x: number, d: number) => x & (1 - d)].map((f) => [[0, 0], [0, 1], [1, 0], [1, 1]].every(([x, d]) => f(x, d) === (d ? 0 : x))));
+same("m2-1", "シス", 2 ** 5 - 2); only("m2-1", "セ", [60, 90, 96, 130].map((n) => (n & 224) === 64 && n !== 64 && n !== 95)); same("m2-2a", "オカキ", 3600 / 12 * 2);
+const mid3 = (i: number): number[] => ROW.slice(i - 2, i + 1); same("m2-2b", "ア", mean(mid3(3))); same("m2-2b", "イウ", `${mean(mid3(6))}${mean(mid3(7))}`); same("m2-2b", "エオ", `${med(mid3(3))}${med(mid3(7))}`);
+const load = [10, 8, 6, 4, 2].map(((n) => (x: number, i: number) => (n += x - [0, 3, 7, 5, 9][i]))(0)); same("m2-3", "アイ", load[2]); same("m2-3", "ウエ", Math.max(...load)); same("m2-3", "オ", load.filter((n) => n > 12).length);
+ok(shown(BUS.max) === "15" && shown(BUS.each) === "[2, 3, 3, 3, 1]" && shown(BUS.diff) === shown(BUS.each), "バスの表示"); same("m2-3", "ク", hits(BUS.max, 7)); same("m2-3", "サシ", hits(BUS.each, 6));
+ok(execute({ code: BUS.diff, base: 1 }).at(-1)!.vars.Sa === "[2, 1, 0, 0, -2, -1]", "Sa"); same("m2-4", "イウエ", mean(PLAYS.slice(0, 7))); ok(PLAYS[8] === 104 && PLAYS.slice(7).every((n, i) => n - PLAYS[i] === 14) && AVE7.every((n, i) => !i || Math.abs(n - AVE7[i - 1] - 2) < 1e-9) && 106 + 2 * 365 > 800, "動画のデータ"); same("m2-4", "ケコ", 148 - 104 - 14);
+same("m3-1", "ウエオ", 0x80); same("m3-1", "カキ", ((0x3c + 0x80 + 0x40) / 3).toString(16)); ok(2 ** 24 / 2 ** 12 === 4096, "色の数"); same("m3-1", "シス", 3 * 20 * 8 / 48);
+const till = (v: number[]): number => v.findIndex((_, i) => new Set(v.slice(0, i + 1)).size === 4) + 1; same("m3-2b", "ア", till([3, 1, 3, 4, 1, 4, 2, 2, 1])); same("m3-2b", "イ", till([2, 2, 4, 1, 2, 3, 3, 1, 4])); same("m3-2b", "ウエ", Math.round((DRAWS[0] + DRAWS[1] + DRAWS[2]) / 10)); ok(add(DRAWS) === 1000 && Math.abs(DRAWS[0] - 234) < 45, "カードの表", DRAWS);
+const ten = [82, 90, 75, 90, 68], placeOf = (i: number): number => 1 + ten.filter((x) => x > ten[i]).length; same("m3-3", "ア", placeOf(0)); same("m3-3", "イ", placeOf(3)); same("m3-3", "ウ", [0, 1, 2, 3, 4].findIndex((i) => placeOf(i) === 4) + 1); same("m3-3", "カ", hits(CHOIR.rank, 6));
+const wrong = execute({ code: CHOIR.rank.map((l) => l.replace("Ten[j] > Ten[i]", "Ten[j] >= Ten[i]")), base: 1 }).at(-1)!.out; ok(wrong.join() === [1, 2, 3, 4, 5].map((k) => `${k}組は${placeOf(k - 1) + (k === 2 || k === 4 ? 2 : 1)}位`).join(), "合唱 >= のとき", wrong);
+const first = execute({ code: CHOIR.sort, base: 1 }).filter((x) => x.line === 9)[0].vars.Kumi; only("m3-3", "サ", ["[2, 1, 3, 4, 5]", "[4, 2, 3, 1, 5]", "[2, 4, 1, 3, 5]", "[1, 2, 3, 4, 5]"].map((x) => x === first)); ok(shown(CHOIR.sort) === "[2, 4, 1, 3, 5]", "合唱の並び");
+same("m3-4", "アイ", 60 / 5); same("m3-4", "ウエ", 75 / 5); same("m3-4", "カキ", SHUFFLE[4] + SHUFFLE[5]); ok(add(SHUFFLE) === 1000 && SHUFFLE[4] + SHUFFLE[5] > 50 && 30 / 100 > 100 / 400 && 40 / 400 > 8 / 100 && 70 / 500 < 108 / 500, "はがき", SHUFFLE);
+same("m4-1", "ウエオカ", (16 - 5).toString(2)); same("m4-1", "クケコ", 2 ** 7 - 1); same("m4-1", "サ", eight.filter((v) => add(v) >= 2).length);
+only("m4-1", "シ", [(a: number, b: number, c: number) => a & b & c, (a: number, b: number, c: number) => (a | b) & (b | c), (a: number, b: number, c: number) => a | b | c, (a: number, b: number, c: number) => (a & b) | (b & c) | (a & c)].map((f) => eight.every((v) => f(v[0], v[1], v[2]) === Number(add(v) >= 2))));
+same("m4-2a", "ウエオ", 500 * 6 / (600 / 60)); same("m4-2b", "アイ", cool(80, 1)); same("m4-2b", "ウエオ", digits(cool(80, 2), 1)); const milk = (t: number): number => (t * 150 + 4 * 50) / 200; same("m4-2b", "キク", milk(80)); ok(cool(milk(80), 2).toFixed(1) === "46.2" && milk(cool(80, 2)).toFixed(1) === "44.8", "ミルクティー");
+const bead = [1, 1, 1, 2, 2, 1, 1, 1, 1, 3], runsOf = (v: number[]): number => v.filter((x, i) => x !== v[i - 1]).length; same("m4-3", "ア", runsOf(bead)); same("m4-3", "イ", runsOf(bead) * 2); only("m4-3", "ウ", [[1, 1, 1, 1, 1, 1], [2, 2, 2, 3, 3, 3], [1, 2, 3, 1, 2, 3], [3, 3, 1, 1, 2, 2]].map((v) => runsOf(v) * 2 > 6));
+same("m4-3", "キ", hits(BEADS.pack, 10)); same("m4-3", "サ", hits(BEADS.open, 7)); ok(shown(BEADS.pack) === "[1, 2, 1, 3, 0, 0, 0, 0, 0, 0]／[3, 2, 4, 1, 0, 0, 0, 0, 0, 0]" && shown(BEADS.open) === "[2, 2, 1, 1, 1, 1, 3]" && shown(BEADS.look) === "1", "ビーズの表示");
+const [rRun, aRun, bRun] = fit(RUNS); ok(Math.abs(aRun + .025) < 1e-9 && Math.abs(bRun - 13) < 1e-9 && rRun < -.7 && RUNS.length === 40 && RUNS.every(([x, y]) => x >= 150 && x <= 260 && y >= 6 && y <= 10), "体力テスト", [rRun, aRun, bRun, Math.min(...RUNS.map((v) => v[0])), Math.max(...RUNS.map((v) => v[0]))]);
+same("m4-4", "イウ", digits(13 - .025 * 220, 1)); same("m4-4", "キクケ", 185.2 + 198 / 10); same("m4-4", "コサ", SHUTTLE[0][3] - SHUTTLE[0][1]); ok(SHUTTLE[1][1] === 45, "10月の箱");
+same("m5-1", "ウエオ", 1000 * 500 * 3 * 20 * 10 / 1e6); same("m5-1", "カ", 6 / 300 * 100); same("m5-2a", "ウ", digits(1000 / 1e6 * 100, 1).slice(1));
+const call = (n: number): number => { let k = 1, t = 0; while (k < n + 1) { k *= 2; t += 3; } return t; }; same("m5-2b", "ア", 2 ** 3 - 1); same("m5-2b", "イウ", call(40)); same("m5-2b", "エオ", call(80)); const below = (n: number): number => (n > 14 ? 0 : 1 + below(2 * n + 1) + below(2 * n + 2)); same("m5-2b", "カ", below(2));
+const clash = (a: number[], b: number[]): boolean => Math.max(a[0], b[0]) < Math.min(a[1], b[1]), greedy = (v: number[][], k: number): number => { let free = 0, n = 0; for (const s of [...v].sort((a, b) => a[k] - b[k])) if (s[0] >= free) { n++; free = s[1]; } return n; };
+const best = (v: number[][]): number => Math.max(...[...Array(2 ** v.length).keys()].map((m) => v.filter((_, i) => m >> i & 1)).filter((c) => c.every((a, i) => c.every((b, j) => i >= j || !clash(a, b)))).map((c) => c.length));
+same("m5-3", "ア", SLOTS.filter((s, i) => i !== 1 && clash(s, SLOTS[1])).length); same("m5-3", "エ", SLOTS.flatMap((a, i) => SLOTS.slice(i + 1).filter((b) => clash(a, b))).length); ok(shown(ROOM.pairs) === answer("m5-3", "エ"), "重なる組の表示"); same("m5-3", "オカ", hits(ROOM.pairs, 6)); same("m5-3", "ケ", best(SLOTS)); ok(shown(ROOM.choose).endsWith("／3件"), "選んだ件数");
+only("m5-3", "コ", [[[9, 10], [10, 11], [11, 12]], [[9, 10], [10, 15], [15, 16]], [[9, 15], [10, 11], [12, 13]], [[9, 11], [11, 13], [12, 14]]].map((v) => greedy(v, 0) < best(v))); same("m5-3", "サ", Math.max(...[9, 10, 11, 12, 13, 14, 15].map((t) => SLOTS.filter(([a, b]) => a <= t && t < b).length)));
+only("m5-4", "ア", [45 / 5e4, 160 / 2e5, 8 / 8e3, 90 / 12e4].map((n, _, v) => n === Math.max(...v))); same("m5-4", "イウエ", 90e6 / 120000); const list = WASTE.flatMap((n, i) => Array(n).fill(650 + i * 100) as number[]); ok(list.length === 20 && list[9] === 850 && list[10] === 850 && Math.round(mean(list)) === 885 && Math.round(mean(list.slice(0, 19))) === 845, "ごみの量", mean(list)); same("m5-4", "ケコサシ", 48000 * 15 / 300);
 // 4択問題：形、数の答え、プログラムの結果
 const places = new Map<string, string>();
 for (const q of FIXED.values()) {
