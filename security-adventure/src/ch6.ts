@@ -14,7 +14,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   mood(fake, "proud");
   await fade(false);
   await say("パチ", "着いたで、まん中の広場や。……なんか、柱がひび割れてへん？", "surprise");
-  await say("ホコリン", "この街を支える、3本の柱や。ニセモンが暴れたせいやな。", "think");
+  await say("ホコリン", "この街を支える、3本の柱じゃ。ニセモノが暴れたせいじゃのう。", "think");
   hush();
   const extras: Extra[] = [
     { id: "patrol", x: 765, y: 230, stop: 640, talk: async () => {
@@ -23,7 +23,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
     } },
     { id: "wanted", x: 1730, y: 160, stop: 1620, talk: async () => {
       await say("パチ", "「この顔を見たら」って、顔がかいてへんやん！", "surprise");
-      await say("ホコリン", "だれも、ほんまの顔を見たことがないんや。……ちょっと、**さみしい話**やなあ。", "sad");
+      await say("ホコリン", "だれも、本当の顔を見たことがないんじゃ。……ちょっと、**さみしい話**じゃのう。", "sad");
     } },
   ];
 
@@ -54,7 +54,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("パチ", "なんやて！？ ……あれ？ **いなずまの向きが、直っとる！**", "surprise");
   await say("ニセパチ", "そら、鏡を見て直したからな。しっぽの色も、ばっちりや。", "proud", "sokkuri");
   await say("ネジまる", "むむ、見た目では、もう区別がつかぬ！", "surprise");
-  await say("ホコリン", "ほな、昔話で勝負や。海の底で、わしが落とした荷物は何やった？", "think");
+  await say("ホコリン", "では、昔話で勝負じゃ。海の底で、わしが落とした荷物は何じゃった？", "think");
   await say("ニセパチ", "「ない」やろ！", "happy", "sokkuri");
   await say("パチ", "「ない」や！ ……あかん、**同時に答えてもうた！**", "surprise");
   await say("ネジまる", `${game.me}殿、頼む。どうすれば、見分けられるのでござるか！`, "surprise");
@@ -101,7 +101,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   mood(heroA, "happy");
   await walkTo(main, "光の扉へ行こう", { x: 2970, y: 40, stop: 2720 }, extras, seen);
   await retryMissed();
-  await say("ホコリン", "さて、今日のことも、昔話にしとかなあかんな。寝る前に、毎日控えや。", "happy");
+  await say("ホコリン", "さて、今日のことも、昔話にしておかんとのう。寝る前に、毎日控えを取るんじゃ。", "happy");
   await say("ネジまる", `${game.me}殿の家の機械も、更新を忘れぬよう。拙者の分身が、待っておるでござる。`, "proud");
   await say("パチ", "オレ、また忘れてまうかもしれん。けど、もう平気や。", "normal");
   await say("パチ", `オレがオレやって証拠は、**ここ**にあるし。……それに、${game.me}が見つけてくれるやろ？`, "happy");

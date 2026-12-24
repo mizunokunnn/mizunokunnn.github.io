@@ -132,17 +132,17 @@ export async function chapter1(seen: Set<string>): Promise<void> {
 
   await walkTo(main, "右へ進んで、線の出口へ行こう", { x: 2590, y: 340, stop: 2390 }, extras, seen);
   await say("パチ", "なんか、もこもこしたもんが落ちとるで。", "surprise");
-  await say("？？？", "落ちとるんやない。住んどるんや。", "normal", "hoko");
-  await say("ホコリン", "わしはホコリン。ここに10年おる。出ていく荷物は、みんな見送ってきたわ。", "normal");
+  await say("？？？", "落ちとるんじゃない。住んどるんじゃ。", "normal", "hoko");
+  await say("ホコリン", "わしはホコリン。ここに10年おる。出ていく荷物は、みんな見送ってきたのう。", "normal");
   await say("パチ", "じいちゃん、ほな外の道もくわしいん？", "happy");
-  await say("ホコリン", "行ったことはないが、話はよう聞いとる。……たまには、旅もええなあ。", "happy");
+  await say("ホコリン", "行ったことはないが、話はよく聞いとる。……たまには、旅もいいのう。", "happy");
   load(heroA, "", 0, true);
   load(hoko, "ない", 4);
   sfx("find");
   await tell("ホコリンが「ない」の荷物を持ってくれた。");
   await say("ネジまる", "ご老体、くれぐれもなくさぬよう。「ない」が消えると、残るのは……", "think");
   await say("パチ", "「ソラが、きらい、じゃ」。……**逆の意味になっとるやん！**", "surprise");
-  await say("ホコリン", "心配せんでええよぉ。わしが苦手なんは、**風**だけや。", "normal");
+  await say("ホコリン", "心配いらんよぉ。わしが苦手なのは、**風**だけじゃ。", "normal");
   main.classList.add("gusted");
   sfx("jump");
   await say("ホコリン", "お、おお、ファンの風が……！", "surprise");
@@ -172,13 +172,13 @@ async function cable(): Promise<void> {
   mood(heroA, "happy");
   await fade(false);
   await say("パチ", "ひゃっほう！ 4人そろって出発や！", "happy");
-  await say("ホコリン", "ここは**LANケーブル**の中や。8本の線が、2本ずつねじってある。雑音に強くする工夫やな。", "happy");
+  await say("ホコリン", "ここは**LANケーブル**の中じゃ。8本の線が、2本ずつねじってある。雑音に強くする工夫じゃのう。", "happy");
   await say("ネジまる", "LANとは、家や学校など、**限られた範囲のネットワーク**のことでござる。", "normal");
   await quiz("addr");
   await say("ネジまる", "機械が荷物を運ぶには、名前ではなく**番号**が要るのでござる。", "think");
   await retryMissed();
   await say("パチ", "ほな、ソラの番号はどこでわかるん？", "think");
-  await say("ホコリン", "この先に「ルーターの家」がある。外への出口や。そこで聞いてみよか。", "normal");
+  await say("ホコリン", "この先に「ルーターの家」がある。外への出口じゃ。そこで聞いてみようかの。", "normal");
   mood(heroA, "normal");
   await say("パチ", `よっしゃ、行くで、${game.me}！ じいちゃん、荷物しっかり持っといてな！`, "proud");
   hush();

@@ -11,7 +11,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   addActor(main, "kou", 1420, 604);
   addActor(main, "himi", 2390, 604);
   await fade(false);
-  await say("ホコリン", "ここが鍵の工房や。ふたごの鍵が、住んどるんやで。", "normal");
+  await say("ホコリン", "ここが鍵の工房じゃ。ふたごの鍵が、住んどるんじゃよ。", "normal");
   await say("ネジまる", "鍵が2つ……。1つの鍵で閉め、同じ鍵で開けるものではないのでござるか？", "think");
   hush();
   const extras: Extra[] = [
@@ -50,7 +50,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   hush();
   await signGame();
   await quiz("sign");
-  await say("ホコリン", "けど、その公開鍵が、ニセモンの配ったもんやったら、どうするんや？", "think");
+  await say("ホコリン", "じゃが、その公開鍵が、ニセモノの配ったものじゃったら、どうするんじゃ？", "think");
   await say("ヒミちゃん", "いい質問です。だから、信頼できる**認証局**が「この鍵は本人のもの」と**電子証明書**を出すの。", "happy");
   await quiz("cert");
   await say("ヒミちゃん", "この手紙の公開鍵にも、パチさんの証明書がついています。サインも、**本物**です。", "normal");

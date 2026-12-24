@@ -53,17 +53,17 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   hush();
   await backupGame();
   await say("シマウ館長", "……なるほど。**バックアップ**は、離して、置く。ですが、今回の分は、もう……。", "sad");
-  await say("？？？", "昔々、あるところに、パチという子がおってなあ……。", "normal", "hoko");
+  await say("？？？", "昔々、あるところに、パチという子がおってのう……。", "normal", "hoko");
   hush();
   await fade(true);
   const hoko = addActor(main, "hoko", heroA.x - 485, 604);
   await fade(false);
   mood(heroA, "happy");
-  await say("ホコリン", "旅から戻ってみたら、えらい寒いのう。……はて、みんな、どないしたんや。", "surprise");
+  await say("ホコリン", "旅から戻ってみたら、ずいぶん寒いのう。……はて、みんな、どうしたんじゃ。", "surprise");
   await say("パチ", "じいちゃん、だれ？ なんでオレの名前、知っとるん？", "surprise");
-  await say("ホコリン", "わしは毎朝ここの本を読んで、寝る前に**昔話**にするんが日課でな。遠くの旅先でも、続けとったで。", "normal");
+  await say("ホコリン", "わしは毎朝ここの本を読んで、寝る前に**昔話**にするのが日課でのう。遠くの旅先でも、続けとったぞ。", "normal");
   await say("シマウ館長", "……全部、覚えて、いるのですか。", "surprise");
-  await say("ホコリン", "10年分、一字一句な。長すぎる言うて、だれも最後まで聞いてくれんけどなあ。", "sad");
+  await say("ホコリン", "10年分、一字一句じゃ。長すぎると言って、だれも最後まで聞いてくれんがのう。", "sad");
   await say("ネジまる", "ご老体の昔話こそ、**離れた場所にある控え**でござる！", "proud");
   hush();
   await restoreGame();
@@ -76,7 +76,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await tell("パチが日記を開く。しっぽの先が、ぱちっと光った。");
   await say("パチ", `……**${game.me}！** キーボードで出会うて、海も渡った、${game.me}や！ 思い出した！！`, "happy");
   await say("パチ", "ネジまるも、ホコリンのじいちゃんも！ みんな、おったんや……！", "happy");
-  await say("ホコリン", "よかったのう。ほな、続きを聞くか？ あと9年分あるで。", "happy");
+  await say("ホコリン", "よかったのう。では、続きを聞くか？ あと9年分あるぞ。", "happy");
   await say("パチ", "それは、また今度な！", "surprise");
   hush();
 
@@ -87,7 +87,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("ネジまる", "……パチ殿。ニセモノも、同じ日記を読んだのでござる。", "think");
   await say("パチ", "あ。**知っとるだけでは、証拠にならへん**のか……。", "sad");
   await tell("日記の最後に、手紙がはさまっていた。「また来てな。パチ」。その下に、**見なれない模様**がある。");
-  await say("ホコリン", "それは**サイン**やな。この先の鍵の工房なら、くわしい子がおるで。", "normal");
+  await say("ホコリン", "それは**サイン**じゃな。この先の鍵の工房なら、くわしい子がおるぞ。", "normal");
   await retryMissed();
   await say("パチ", "よっしゃ、行ってみよ！", "happy");
   hush();

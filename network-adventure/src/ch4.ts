@@ -11,12 +11,12 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   addActor(main, "tako", 2400, 604);
   await fade(false);
   await say("パチ", "ぶくぶく……あれ、しゃべれる。きれいやなあ！", "happy");
-  await say("ホコリン", "足もとの黒い管が、**海底ケーブル**や。中を光が走って、国と国をつないどる。", "normal");
+  await say("ホコリン", "足もとの黒い管が、**海底ケーブル**じゃ。中を光が走って、国と国をつないどる。", "normal");
   await quiz("sea");
   hush();
   const extras: Extra[] = [
     { id: "cut", x: 820, y: 220, stop: 720, talk: async () => {
-      await say("ホコリン", "ケーブルを輪切りにした図や。まん中の細い糸が**光ファイバー**。光の点滅で、0と1を送る。", "normal");
+      await say("ホコリン", "ケーブルを輪切りにした図じゃ。まん中の細い糸が**光ファイバー**。光の点滅で、0と1を送る。", "normal");
       await say("パチ", "本体は糸みたいに細いのに、まわりをがっちり守っとるんやな。", "surprise");
     } },
     { id: "amp", x: 1730, y: 320, stop: 1620, talk: async () => {
@@ -27,7 +27,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
 
   await walkTo(main, "右へ進んで、潮の通り道へ行こう", { x: 1240, y: 60, stop: 1100 }, extras, seen);
   await say("ネジまる", "む、潮の流れが強いでござる。みな、荷物をしっかり！", "surprise");
-  await say("ホコリン", "風やないから平気や。わし、水には強……", "normal");
+  await say("ホコリン", "風じゃないから平気じゃ。わし、水には強……", "normal");
   sfx("jump");
   await say("ホコリン", "おお、おおお、おおおおお……！？", "surprise");
   main.classList.add("blown");
@@ -62,11 +62,11 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   hush();
   await moveTo(back, heroA.x - 540, 1100);
   sfx("find");
-  await say("ホコリン", "おーい。送り直しの荷物に、乗せてもろたわ。", "happy");
+  await say("ホコリン", "おーい。送り直しの荷物に、乗せてもらったぞ。", "happy");
   mood(heroA, "happy");
   mood(neji, "happy");
   await say("パチ", "じいちゃん！！ 心配したやんか！", "happy");
-  await say("ホコリン", "はじめの「ない」は、クジラにやってしもた。すまんなあ。", "sad");
+  await say("ホコリン", "はじめの「ない」は、クジラにやってしまった。すまんのう。", "sad");
   await quiz("copy");
   await say("タコ局長", "ただし、いつも送り直すとは限らん。通話のように、**待っていられない**通信もあるのだ。", "think");
   hush();
@@ -82,7 +82,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
 
   await walkTo(main, "右へ進んで、陸の上へ出よう", { x: 2970, y: 200, stop: 2740 }, extras, seen);
   await say("ネジまる", "ご老体、今度は拙者のスカーフにつかまるでござる。", "proud");
-  await say("ホコリン", "おお、助かるわ。……ええ旅やなあ。", "happy");
+  await say("ホコリン", "おお、助かる。……いい旅じゃのう。", "happy");
   await retryMissed();
   await say("パチ", "4つそろった！ サーバーまで、もうちょいや！", "proud");
   hush();

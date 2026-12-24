@@ -12,17 +12,17 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   addActor(main, "fuku", 2400, 604);
   await fade(false);
   await say("パチ", "ケーブルを抜けたら、えらいおしゃれな所に出たなあ。", "surprise");
-  await say("ホコリン", "ここが、家の出口や。家じゅうの機械が、みんなここにつながっとる。", "normal");
+  await say("ホコリン", "ここが、家の出口じゃ。家じゅうの機械が、みんなここにつながっとる。", "normal");
   hush();
   const extras: Extra[] = [
     { id: "onu", x: 820, y: 300, stop: 720, talk: async () => {
-      await say("ホコリン", "これは**ONU**。家の中の電気の合図と、外を走る**光の合図**を、変えっこする箱や。", "normal");
+      await say("ホコリン", "これは**ONU**。家の中の電気の合図と、外を走る**光の合図**を、変えっこする箱じゃ。", "normal");
       await say("パチ", "オレ、ここから先は光になるん？ ピカピカのパチや！", "happy");
     } },
     { id: "names", x: 1730, y: 170, stop: 1620, talk: async () => {
       await say("ネジまる", "この家でつながっている機械の一覧でござる。1台ずつ、番号がちがう。", "normal");
       await say("パチ", "冷蔵庫までおる！ 何をしゃべっとるんやろ。", "surprise");
-      await say("ホコリン", "身の回りの物がネットワークにつながるのを、**IoT**というんや。", "proud");
+      await say("ホコリン", "身の回りの物がネットワークにつながるのを、**IoT**というんじゃ。", "proud");
     } },
   ];
 
@@ -56,7 +56,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
 
   await walkTo(main, "右へ進んで、外の世界へ出よう", { x: 2970, y: 350, stop: 2740 }, extras, seen);
   await say("ネジまる", "ルー殿の体にも、ネジ穴が……む、全部ふさがっておる。拙者の穴ではないでござる。", "sad");
-  await say("ホコリン", "あせらんでええ。世界は広いんや。", "normal");
+  await say("ホコリン", "あせらんでいい。世界は広いんじゃ。", "normal");
   await retryMissed();
   await say("パチ", "よっしゃ、番号もわかった。いよいよ外の世界や！", "proud");
   hush();

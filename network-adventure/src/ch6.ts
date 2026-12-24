@@ -23,16 +23,16 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   mood(mago, "sad");
   await fade(false);
   await say("パチ", "ここがソラの家か！ スマホは、あそこやな。", "happy");
-  await say("ホコリン", "スマホには線がないやろ。最後は**電波**に乗って飛ぶんや。それが**Wi-Fi**や。", "normal");
+  await say("ホコリン", "スマホには線がないじゃろ。最後は**電波**に乗って飛ぶんじゃ。それが**Wi-Fi**じゃ。", "normal");
   hush();
   const extras: Extra[] = [
     { id: "range", x: 820, y: 290, stop: 720, talk: async () => {
-      await say("ホコリン", "電子レンジも、Wi-Fiとよく似た電波を使う。動いとる間は、つながりにくうなることがある。", "normal");
+      await say("ホコリン", "電子レンジも、Wi-Fiとよく似た電波を使う。動いとる間は、つながりにくくなることがあるぞ。", "normal");
       await say("パチ", "からあげを温めたら、動画が止まるやつや！", "surprise");
     } },
     { id: "memo", x: 1730, y: 136, stop: 1620, talk: async () => {
       await say("パチ", "Wi-Fiのパスワードや。えらい長いなあ。", "surprise");
-      await say("ホコリン", "長くて、当てにくいのはええな。……けど、貼り出しといたら意味ないわ。", "think");
+      await say("ホコリン", "長くて、当てにくいのはいいのう。……じゃが、貼り出しておいたら意味がないぞ。", "think");
     } },
   ];
 
@@ -85,7 +85,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("パチ", "……そうか。**全部そろうまで、待っといてくれる**んや。番号のおかげやな。", "think");
   hush();
   await moveTo(hoko, heroA.x - 345, 1500);
-  await say("ホコリン", "急がんでええよぉ。ちゃんと、持ってきたでえ。", "happy");
+  await say("ホコリン", "急がんでいいよぉ。ちゃんと、持ってきたぞぉ。", "happy");
   load(hoko, "");
   sfx("ok");
   screen(main, 4);
@@ -93,7 +93,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await tell("4つ目の「ない」が届いた。画面に、返事が表示された。");
   await say("パチ", "**「ソラがきらいじゃない」**！ 届いた、届いたで！！", "happy");
   mood(heroA, "normal");
-  await say("ホコリン", "機械も国もちがうのに、よう届くもんや。みんなが、同じ約束を守っとるおかげやな。", "normal");
+  await say("ホコリン", "機械も国もちがうのに、よく届くもんじゃ。みんなが、同じ約束を守っとるおかげじゃのう。", "normal");
   await quiz("proto");
   hush();
   await stepsGame();
@@ -102,7 +102,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await tell("ピコン。スマホが光った。ソラが、返事を書いている。");
   await say("パチ", `${game.me}、その返事に乗って帰り。家のパソコンまで、ひとっ飛びや。`, "normal");
   mood(heroA, "sad");
-  await say("ホコリン", "わしは、もうちょっと外を見てから帰るわ。掃除は、ゆっくりでええからな。", "happy");
+  await say("ホコリン", "わしは、もう少し外を見てから帰ろうかの。掃除は、ゆっくりでいいからのう。", "happy");
   await say("パチ", `オレはまた、忘れてまうかもしれん。けど、${game.me}が友だちなんは、**変わらへん**で。`, "happy");
   mood(heroA, "happy");
   await say("パチ", "ほな、いってこい！", "happy");

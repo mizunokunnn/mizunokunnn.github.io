@@ -16,12 +16,12 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   hush();
   const extras: Extra[] = [
     { id: "power", x: 820, y: 230, stop: 720, talk: async () => {
-      await say("ホコリン", "サーバーは夜中も休まん。停電しても止まらんように、**予備の電気**を用意しとるんや。", "normal");
+      await say("ホコリン", "サーバーは夜中も休まん。停電しても止まらんように、**予備の電気**を用意しとるんじゃ。", "normal");
       await say("パチ", "予備の電気……オレの親せきかもしれん。", "happy");
     } },
     { id: "cloud", x: 1730, y: 180, stop: 1620, talk: async () => {
       await say("パチ", "「写真の倉庫」やって。スマホの写真を、ここに預けとるんか。", "surprise");
-      await say("ホコリン", "ネットワークの向こうに預けて使うことを、**クラウド**というんや。雲の上やのうて、ほんまの建物やで。", "proud");
+      await say("ホコリン", "ネットワークの向こうに預けて使うことを、**クラウド**というんじゃ。雲の上ではなく、本物の建物じゃよ。", "proud");
     } },
   ];
 
@@ -65,7 +65,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   hush();
 
   await walkTo(main, "右へ進んで、ソラの家へ向かおう", { x: 2970, y: 70, stop: 2740 }, extras, seen);
-  await say("ホコリン", "帰りの海は、スカーフにくくってもらうで。", "normal");
+  await say("ホコリン", "帰りの海は、スカーフにくくってもらうかの。", "normal");
   await retryMissed();
   await say("パチ", "いよいよや。ソラ、待っとってな！", "proud");
   hush();
