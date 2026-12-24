@@ -111,6 +111,36 @@ const SCENES: Record<string, Scene> = {
     art: `<path d="M44 92V64a32 32 0 0 1 64 0v28" fill="none" stroke="#6b7488" stroke-width="13"/><rect x="26" y="88" width="100" height="82" rx="12" fill="#ffd049" stroke="${INK}" stroke-width="4"/><circle cx="76" cy="122" r="10" fill="${INK}"/><path d="M76 122v26" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>${panel(150, 60, 154, 80, "#fff")}`,
     slot: slot(227, 100, 138, 2, 30),
   },
+  locker: {
+    back: "#e3e8f2",
+    art: `<path d="M0 176h320v24H0z" fill="#b8c2cc"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${20 + i * 57}" y="78" width="52" height="98" fill="${i === 2 ? "#ffd049" : "#7d93c4"}" stroke="${INK}" stroke-width="3"/><path d="M${32 + i * 57} 92h28M${32 + i * 57} 100h28" stroke="${INK}" stroke-width="3"/><circle cx="${62 + i * 57}" cy="130" r="4" fill="${INK}"/>`).join("")}${panel(70, 12, 180, 50, "#fff")}`,
+    slot: slot(160, 37, 164, 1, 24),
+  },
+  library: {
+    back: "#f3e3cf",
+    art: `<path d="M8 20h150v164H8z" fill="#a9743f"/><path d="M18 30h130v64H18zM18 104h130v70H18z" fill="#6d4524"/>${["#e0533d", "#2f6fde", "#1d9a5b", "#ffd049", "#8d6b96", "#4db3d9", "#ff8b3d"].map((color, i) => `<rect x="${22 + i * 18}" y="${40 + (i % 3) * 5}" width="15" height="${54 - (i % 3) * 5}" fill="${color}"/><rect x="${22 + i * 18}" y="${116 + ((i + 1) % 3) * 6}" width="15" height="${58 - ((i + 1) % 3) * 6}" fill="${color}"/>`).join("")}${panel(176, 34, 130, 116, "#fff")}<circle cx="172" cy="160" r="18" fill="#cfe3ff" stroke="${INK}" stroke-width="5"/><path d="m185 173 18 18" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`,
+    slot: slot(241, 92, 114, 4, 20),
+  },
+  swap: {
+    back: "#d9f2df",
+    art: `<path d="M0 176h320v24H0z" fill="#7cb86a"/>${person(110, 98, "#2f6fde")}<path d="M88 159h44v19H88z" fill="#2f6fde"/>${person(210, 118, "#e0533d", "#5a3a1e")}<path d="M188 176h44v2h-44z" fill="#e0533d"/><path d="M130 82q30-26 58 12m0 0-3-14m3 14-14-3M190 132q-28 22-50 0m0 0 13-2m-13 2 3 13" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${panel(24, 12, 272, 44, "#fff")}`,
+    slot: slot(160, 34, 256, 1, 20),
+  },
+  bubble: {
+    back: "#fde3d2",
+    art: `<path d="M0 186h320v14H0z" fill="#d1a56d"/>${[0, 1, 2, 3, 4].map((i) => person(40 + i * 60, 162 - i * 6, ["#2f6fde", "#e0533d", "#1d9a5b", "#8d6b96", "#ff8b3d"][i], i % 2 ? "#5a3a1e" : "#2b2320")).join("")}${panel(40, 10, 240, 104, "#2f5a45", "#a9743f")}`,
+    slot: slot(160, 62, 222, 4, 17, "#fff"),
+  },
+  select: {
+    back: "#e58a62",
+    art: `<path d="M0 134h320M0 164h320M0 194h320" stroke="#fff" stroke-width="4"/>${person(60, 118, "#2f6fde")}<path d="M46 178l-16 14M74 178l18 10" stroke="#f6cfae" stroke-width="9" stroke-linecap="round"/><path d="M20 118h14M12 138h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="58" cy="50" r="28" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M58 22v-10M58 50V32M58 50l12 8" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>${panel(110, 14, 200, 108, INK, "#fff")}`,
+    slot: slot(210, 68, 184, 4, 18, "#ffd049"),
+  },
+  ranking: {
+    back: "#2a2140",
+    art: `<path d="M18 132h40v48H18zM58 104h40v76H58zM98 148h40v32H98z" fill="#8d6b96"/><g font-size="22" font-weight="700" fill="#fff" text-anchor="middle"><text x="38" y="164">2</text><text x="78" y="138">1</text><text x="118" y="174">3</text></g><path d="M56 40h44v20a22 22 0 0 1-44 0zM72 80h12v12H72zM62 92h32v8H62z" fill="#ffd049"/><path d="M56 46H44q0 18 16 20M100 46h12q0 18-16 20" fill="none" stroke="#ffd049" stroke-width="5"/>${panel(156, 34, 150, 124, "#fff", "#ff5d7a")}`,
+    slot: slot(231, 96, 134, 3, 22),
+  },
   vote: {
     back: "#ffd9c2",
     art: `<path d="M0 0h320v22H0z" fill="#e0533d"/><path d="M0 22h320l-20 16-20-16-20 16-20-16-20 16-20-16-20 16-20-16-20 16-20-16-20 16-20-16-20 16-20-16-20 16-20-16-20 16z" fill="#fff"/><rect x="20" y="110" width="92" height="76" rx="6" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M44 126h44" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="m52 62 34 6-7 46-32-5z" fill="#fffbe0" stroke="${INK}" stroke-width="3"/>${panel(136, 54, 170, 132, "#2f5a45", "#a9743f")}`,

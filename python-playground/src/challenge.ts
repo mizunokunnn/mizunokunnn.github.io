@@ -133,7 +133,7 @@ export class Challenge {
     const table = document.createElement("table");
     const head = table.createTHead().insertRow();
     const first = task.tests[0];
-    const label = first.inputs ? "入力" : first.call ? "呼び出し" : first.given ? "リストの中身" : "";
+    const label = first.call ? "呼び出し" : [first.given && "リスト", first.inputs && "入力"].filter(Boolean).join("と");
     for (const title of ["", label, first.call ? "正しい値" : "正しい表示", first.call ? "返ってきた値" : "あなたの表示"]) {
       if (title || title === "" && !head.cells.length) {
         const cell = element("th", "", title) as HTMLTableCellElement;
@@ -151,7 +151,11 @@ export class Challenge {
       mark.setAttribute("aria-label", passed[i] ? "正解" : "不正解");
       if (label) {
         row.insertCell().textContent =
-          test.inputs?.join("\n") ?? test.call ?? Object.values(test.given!).map((list) => list.join(", ")).join("\n");
+          test.call ??
+          [
+            ...Object.values(test.given ?? {}).map((list) => list.join(", ")),
+            ...(test.inputs ?? []).map((value) => (test.given ? `入力 ${value}` : value)),
+          ].join("\n");
       }
       row.insertCell().textContent = test.expect;
       const yours = row.insertCell();

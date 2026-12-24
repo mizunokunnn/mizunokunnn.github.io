@@ -288,6 +288,109 @@ export const GROUPS: TaskGroup[] = [
     ],
   },
   {
+    title: "探索と並べかえ（アルゴリズム）",
+    tasks: [
+      {
+        id: "locker",
+        title: "落とし物のロッカー",
+        text: ["numbers には、落とし物の受付番号が、ロッカーの1番目から順に入っています。番号を入力すると、前から順に調べて、何番目のロッカーにあるかを表示するプログラムを作りましょう。なければ「ありません」と表示します。", "前から1つずつ調べるこの方法を、線形探索といいます。判定では、numbers の中身も変えます。"],
+        example: { input: "27", output: "3番目" },
+        starter: `numbers = [41, 18, 27, 63, 9]\ntarget = int(input("受付番号: "))\nplace = 0\n`,
+        hints: ["for i in range(len(numbers)): で、numbers[i] を前から順に調べます。", "見つかったら place に i + 1 を入れて、break で終わります。", "くり返しのあと、place が 0 のままなら見つからなかったということです。"],
+        answer: `numbers = [41, 18, 27, 63, 9]\ntarget = int(input("受付番号: "))\nplace = 0\nfor i in range(len(numbers)):\n    if numbers[i] == target:\n        place = i + 1\n        break\nif place == 0:\n    print("ありません")\nelse:\n    print(f"{place}番目")\n`,
+        tests: [
+          { given: { numbers: [41, 18, 27, 63, 9] }, inputs: ["27"], expect: "3番目" },
+          { given: { numbers: [41, 18, 27, 63, 9] }, inputs: ["50"], expect: "ありません" },
+          { given: { numbers: [5, 72, 30] }, inputs: ["5"], expect: "1番目" },
+          { given: { numbers: [5, 72, 30] }, inputs: ["30"], expect: "3番目" },
+        ],
+      },
+      {
+        id: "library",
+        title: "図書室の本さがし",
+        text: [
+          "books には、本の番号が小さい順に入っています。さがす番号を入力すると、真ん中の本を調べて、残りの半分だけに絞ることをくり返すプログラムを作りましょう。調べた本の番号を1行ずつ表示し、最後に「ありました」か「ありません」を表示します。",
+          "この方法を二分探索といいます。真ん中は (left + right) // 2 で決めます。判定では、books の中身も変えます。",
+        ],
+        example: { input: "71", output: "48\n71\nありました" },
+        starter: `books = [12, 25, 33, 48, 56, 71, 89]\ntarget = int(input("さがす番号: "))\nleft = 0\nright = len(books) - 1\nfound = False\n`,
+        hints: ["while left <= right: の間、くり返します。", "middle = (left + right) // 2 として、books[middle] を表示してから、target と比べます。", "同じなら found = True にして break します。books[middle] のほうが小さければ left = middle + 1、大きければ right = middle - 1 にします。"],
+        answer: `books = [12, 25, 33, 48, 56, 71, 89]\ntarget = int(input("さがす番号: "))\nleft = 0\nright = len(books) - 1\nfound = False\nwhile left <= right:\n    middle = (left + right) // 2\n    print(books[middle])\n    if books[middle] == target:\n        found = True\n        break\n    elif books[middle] < target:\n        left = middle + 1\n    else:\n        right = middle - 1\nif found:\n    print("ありました")\nelse:\n    print("ありません")\n`,
+        tests: [
+          { given: { books: [12, 25, 33, 48, 56, 71, 89] }, inputs: ["71"], expect: "48\n71\nありました" },
+          { given: { books: [12, 25, 33, 48, 56, 71, 89] }, inputs: ["30"], expect: "48\n25\n33\nありません" },
+          { given: { books: [12, 25, 33, 48, 56, 71, 89] }, inputs: ["12"], expect: "48\n25\n12\nありました" },
+          { given: { books: [3, 8, 15, 20] }, inputs: ["20"], expect: "8\n15\n20\nありました" },
+        ],
+      },
+      {
+        id: "swap",
+        title: "背の順の第一歩",
+        text: ["heights には、並んでいる人の身長が前から順に入っています。前から順にとなりどうしを比べ、前の人のほうが高ければ入れかえます。これを列の最後まで1回だけ行い、終わったあとの heights を表示しましょう。", "いちばん高い人が最後に来れば成功です。判定では、heights の中身を変えます。"],
+        example: { output: "[158, 165, 150, 161, 172]" },
+        starter: `heights = [165, 158, 172, 150, 161]\n`,
+        hints: ["比べるのは heights[i] と heights[i + 1] です。i は range(len(heights) - 1) でくり返します。", "heights[i], heights[i + 1] = heights[i + 1], heights[i] と書くと、2つの値を入れかえられます。", "print(heights) は、くり返しの外に書きます。"],
+        answer: `heights = [165, 158, 172, 150, 161]\nfor i in range(len(heights) - 1):\n    if heights[i] > heights[i + 1]:\n        heights[i], heights[i + 1] = heights[i + 1], heights[i]\nprint(heights)\n`,
+        tests: [
+          { given: { heights: [165, 158, 172, 150, 161] }, expect: "[158, 165, 150, 161, 172]" },
+          { given: { heights: [170, 160, 155] }, expect: "[160, 155, 170]" },
+          { given: { heights: [151, 149, 163, 148] }, expect: "[149, 151, 148, 163]" },
+        ],
+      },
+      {
+        id: "bubble",
+        title: "背の順に並ぼう",
+        text: [
+          "「背の順の第一歩」で行った、前から最後までの入れかえを、人数より1少ない回数だけくり返すと、背の低い順に並びます。1回終わるごとに heights を表示するプログラムを作りましょう。途中で並び終わっても、決まった回数だけくり返します。",
+          "この方法をバブルソートといいます。判定では、heights の中身を変えます。",
+        ],
+        example: { output: "[158, 165, 150, 161, 172]\n[158, 150, 161, 165, 172]\n[150, 158, 161, 165, 172]\n[150, 158, 161, 165, 172]" },
+        starter: `heights = [165, 158, 172, 150, 161]\n`,
+        hints: ["for の中に for を入れて、二重のくり返しにします。", "外側は for n in range(len(heights) - 1): です。内側に、「背の順の第一歩」のくり返しを1段字下げして入れます。", "print(heights) は、内側のくり返しが終わったところに書きます。内側の for と同じ字下げです。"],
+        answer: `heights = [165, 158, 172, 150, 161]\nfor n in range(len(heights) - 1):\n    for i in range(len(heights) - 1):\n        if heights[i] > heights[i + 1]:\n            heights[i], heights[i + 1] = heights[i + 1], heights[i]\n    print(heights)\n`,
+        tests: [
+          {
+            given: { heights: [165, 158, 172, 150, 161] },
+            expect: "[158, 165, 150, 161, 172]\n[158, 150, 161, 165, 172]\n[150, 158, 161, 165, 172]\n[150, 158, 161, 165, 172]",
+          },
+          { given: { heights: [170, 160, 155] }, expect: "[160, 155, 170]\n[155, 160, 170]" },
+          { given: { heights: [151, 149, 163, 148] }, expect: "[149, 151, 148, 163]\n[149, 148, 151, 163]\n[148, 149, 151, 163]" },
+        ],
+      },
+      {
+        id: "select",
+        title: "100m走の順位",
+        text: [
+          "times には、100m走のタイム（秒）が入っています。まず全体からいちばん小さいタイムを見つけ、先頭と1回入れかえます。次は2番目から後ろで同じことをします。これを、人数より1少ない回数だけくり返し、1回ごとに times を表示するプログラムを作りましょう。",
+          "この方法を選択ソートといいます。判定では、times の中身を変えます。",
+        ],
+        example: { output: "[13, 14, 18, 16, 15]\n[13, 14, 18, 16, 15]\n[13, 14, 15, 16, 18]\n[13, 14, 15, 16, 18]" },
+        starter: `times = [16, 14, 18, 13, 15]\n`,
+        hints: ["外側のくり返し for i in range(len(times) - 1): の i が、今そろえたい場所です。", "small = i としておき、内側の for j in range(i + 1, len(times)): で、times[j] が times[small] より小さければ small = j にします。", "内側のくり返しが終わってから、times[i] と times[small] を1回だけ入れかえ、times を表示します。"],
+        answer: `times = [16, 14, 18, 13, 15]\nfor i in range(len(times) - 1):\n    small = i\n    for j in range(i + 1, len(times)):\n        if times[j] < times[small]:\n            small = j\n    times[i], times[small] = times[small], times[i]\n    print(times)\n`,
+        tests: [
+          { given: { times: [16, 14, 18, 13, 15] }, expect: "[13, 14, 18, 16, 15]\n[13, 14, 18, 16, 15]\n[13, 14, 15, 16, 18]\n[13, 14, 15, 16, 18]" },
+          { given: { times: [15, 17, 12] }, expect: "[12, 17, 15]\n[12, 15, 17]" },
+          { given: { times: [19, 13, 16, 14] }, expect: "[13, 19, 16, 14]\n[13, 14, 16, 19]\n[13, 14, 16, 19]" },
+        ],
+      },
+      {
+        id: "ranking",
+        title: "ゲームのランキング",
+        text: ["scores には、ゲームの得点が入っています。高い順に3人分を、「1位 1430点」のように表示するプログラムを作りましょう。同じ得点の人はいません。", "ここでは、Pythonに用意されている並べかえの機能を使ってかまいません。判定では、scores の中身を変えます。"],
+        example: { output: "1位 1430点\n2位 1250点\n3位 990点" },
+        starter: `scores = [820, 1250, 990, 1430, 760]\n`,
+        hints: ["sorted(scores) で小さい順、sorted(scores, reverse=True) で大きい順のリストができます。", "並べかえたリストの 0番から2番までを、for i in range(3): で順に表示します。", "順位は i + 1 です。"],
+        answer: `scores = [820, 1250, 990, 1430, 760]\nranking = sorted(scores, reverse=True)\nfor i in range(3):\n    print(f"{i + 1}位 {ranking[i]}点")\n`,
+        tests: [
+          { given: { scores: [820, 1250, 990, 1430, 760] }, expect: "1位 1430点\n2位 1250点\n3位 990点" },
+          { given: { scores: [300, 200, 100] }, expect: "1位 300点\n2位 200点\n3位 100点" },
+          { given: { scores: [95, 1000, 480, 505] }, expect: "1位 1000点\n2位 505点\n3位 480点" },
+        ],
+      },
+    ],
+  },
+  {
     title: "挑戦問題",
     tasks: [
       {
