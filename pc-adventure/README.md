@@ -1,7 +1,7 @@
 # パチとPCの大冒険
 
 ちぢんだ主人公が、電気の子「パチ」とパソコンの中を旅する、五大装置の学習ゲーム（全5章）。話の順では「[パチとデジタルの大冒険](../digital-adventure/)」の次。
-`index.html` 1つで動き、外部とは通信しない。名前や記録も保存しない。
+`index.html` 1つで動き、外部とは通信しない。つづきと記録（ニックネームを含む）は、そのブラウザの中にだけ保存し、タイトルの「つづきと記録を消す」で消せる。
 
 ## 直し方
 
@@ -10,6 +10,7 @@
 ```sh
 pip install fonttools brotli
 npm install
+python3 ../shared/yomi.py $(basename "$PWD")   # せりふを変えたとき（ふりがなの表。要 sudachipy）
 npm run build
 ```
 
