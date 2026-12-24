@@ -4,12 +4,13 @@ import { gzipSync } from "node:zlib";
 import { build, type BuildOptions } from "esbuild";
 import initSqlJs from "sql.js";
 
-const TABLES = ["都道府県", "買い物", "気候", "推移"];
+// ER図に書いた主キーと外部キーが、データと合っているかも確かめる
+const KEYS: Record<string, string[]> = { 都道府県: ["県名"], 買い物: ["県名", "品目"], 気候: ["県名", "月"], 推移: ["県名", "年"] };
 
 const SQL = await initSqlJs();
 const db = new SQL.Database();
 const words = new Set<string>();
-for (const table of TABLES) {
+for (const [table, key] of Object.entries(KEYS)) {
   const [header, ...rows] = readFileSync(`data/${table}.csv`, "utf8").trim().split("\n").map((line) => line.split(","));
   const isNumber = header.map((_, i) => rows.every((row) => row[i] !== "" && !Number.isNaN(Number(row[i]))));
   const types = header.map((_, i) => (!isNumber[i] ? "TEXT" : rows.some((row) => row[i].includes(".")) ? "REAL" : "INTEGER"));
@@ -20,6 +21,9 @@ for (const table of TABLES) {
     row.forEach((value, i) => isNumber[i] || words.add(value));
   }
   insert.free();
+  const broken = db.exec(`SELECT 1 FROM ${table} GROUP BY ${key.join(", ")} HAVING COUNT(*) > 1
+    UNION ALL SELECT 1 FROM ${table} WHERE 県名 NOT IN (SELECT 県名 FROM 都道府県)`);
+  if (broken.length) throw new Error(`${table} のキーがデータと合いません`);
 }
 db.run("VACUUM");
 const data = db.export();
@@ -44,7 +48,7 @@ async function bundle(options: BuildOptions): Promise<string> {
 const pack = (content: string | Uint8Array) => gzipSync(content, { level: 9 }).toString("base64");
 const main = await bundle({ entryPoints: ["src/main.ts"], define: { __VALUES__: JSON.stringify([...words]) } });
 const parts: Record<string, string> = {
-  STYLE: readFileSync("src/style.css", "utf8"),
+  STYLE: readFileSync("src/style.css", "utf8") + readFileSync("src/er.css", "utf8"),
   WORKER: pack(await bundle({ entryPoints: ["src/worker.ts"] })),
   WASM: pack(readFileSync("node_modules/sql.js/dist/sql-wasm-browser.wasm")),
   DATA: pack(data),

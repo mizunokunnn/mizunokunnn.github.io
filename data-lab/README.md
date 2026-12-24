@@ -12,7 +12,7 @@ PLAYWRIGHT=<playwrightの場所> node tools/play.cjs   # 全部のテーマを�
 
 - `src/guide.ts` 「解説」タブの説明。テーマに新しい関数を使ったら、ここにも足す（`tools/play.cjs` が抜けを見つける）
 - `src/themes.ts` テーマとコード、`src/main.ts` 画面、`src/worker.ts` と `src/runner.py` Pythonを動かす側
-- データと表の説明は `../sql-playground/`、ふつうのエラーの説明は `../python-playground/src/errors.ts` のものを使う。どちらかを変えたら、ここも作り直す
+- データと表の説明は `../sql-playground/`、ふつうのエラーの説明は `../python-playground/src/errors.ts` のものを使う。（ER図の `er.ts` も）。どちらかを変えたら、ここも作り直す
 - `vendor/packages.zip` は、[Pyodide 314.0.8の配布物](https://github.com/pyodide/pyodide/releases/tag/314.0.8)から使うものだけを `vendor/pack.ts` で集めたもの。Pyodideの版を上げるときは作り直す
 - `vendor/BIZUDPGothic-subset.ttf` は、BIZ UDPゴシックからJIS第1水準の漢字、かな、データに出る文字だけを残したもの。ほかの漢字はグラフで□になる
 

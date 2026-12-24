@@ -12,6 +12,7 @@ PLAYWRIGHT=<playwrightの場所> node tools/play.cjs   # 全部の課題の例�
 
 - `src/tasks.ts` 課題、`src/art.ts` 課題のイラスト、`src/judge.ts` 判定
 - `src/main.ts` 画面、`src/worker.ts` SQLを動かす側、`src/chart.ts` グラフ、`src/complete.ts` 入力の候補
+- `src/er.ts` と `src/er.css` ER図（`../data-lab/` でも使う）
 - `src/errors.ts` エラーの日本語の説明、`src/schema.ts` 表と列の説明
 
 ## データ

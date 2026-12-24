@@ -4,7 +4,8 @@ import { indentUnit } from "@codemirror/language";
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
-import { TABLES } from "../../sql-playground/src/schema.ts";
+import { erDiagram } from "../../sql-playground/src/er.ts";
+import { type TableInfo, TABLES } from "../../sql-playground/src/schema.ts";
 import { explain } from "./errors.ts";
 import { lookUp } from "./guide.ts";
 import type { Assets, FromWorker, Grid, PyError, ToWorker } from "./protocol.ts";
@@ -200,17 +201,15 @@ function showGuide(): void {
 
 const added = new Map<string, Uint8Array>();
 
+/** 数の列の単位。ER図には列の名前だけを出すので、ここにまとめる */
+const units = (table: TableInfo) =>
+  element("p", "units", "単位：" + table.columns.filter((column) => column.unit).map((column) => `${column.name}（${column.unit}）`).join("、"));
+
 function showData(): void {
   const box = $("data");
-  box.replaceChildren(element("p", "", "opendata.sqlite に4つの表が入っています。名前を押すと、コードに入ります。どの表も「県名」でつながります。"));
+  box.replaceChildren(element("p", "", "opendata.sqlite の4つの表が「県名」でつながっています。名前を押すと、コードに入ります。"), ...erDiagram(insert));
   for (const table of TABLES) {
-    const list = element("ul");
-    for (const column of table.columns) {
-      const word = button("word", column.name, () => insert(column.name));
-      if (column.unit) word.append(element("small", "", column.unit));
-      list.append(element("li", "", word));
-    }
-    box.append(element("article", "", element("div", "top", button("word", table.name, () => insert(table.name))), element("p", "", table.about), list));
+    box.append(element("article", "", element("h4", "", table.name), element("p", "", table.about), units(table)));
   }
   const files = element("ul");
   for (const name of added.keys()) files.append(element("li", "", button("word", name, () => insert(`pd.read_csv("${name}")`))));

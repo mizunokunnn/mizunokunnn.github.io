@@ -6,9 +6,10 @@ import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { draw, type Kind, numeric, show, suggest } from "./chart.ts";
 import { complete } from "./complete.ts";
+import { erDiagram } from "./er.ts";
 import { explain } from "./errors.ts";
 import type { FromWorker, Table, ToWorker, Verdict } from "./protocol.ts";
-import { TABLES, VALUES } from "./schema.ts";
+import { type TableInfo, TABLES, VALUES } from "./schema.ts";
 import { type Task, TASKS } from "./tasks.ts";
 import { darkTheme } from "./theme.ts";
 
@@ -188,20 +189,18 @@ function showTask(): void {
 
 // ---- データ ----
 
+/** 数の列の単位。ER図には列の名前だけを出すので、ここにまとめる */
+const units = (table: TableInfo) =>
+  element("p", "units", "単位：" + table.columns.filter((column) => column.unit).map((column) => `${column.name}（${column.unit}）`).join("、"));
+
 function showData(): void {
-  $("data").append(element("p", "", "名前を押すと、SQLに入ります。どの表も「県名」でつながります。"));
+  $("data").append(element("p", "", "4つの表が「県名」でつながっています。名前を押すと、SQLに入ります。"), ...erDiagram(insert));
   for (const table of TABLES) {
-    const list = element("ul");
-    for (const column of table.columns) {
-      const word = button("word", column.name, () => insert(column.name));
-      if (column.unit) word.append(element("small", "", column.unit));
-      list.append(element("li", "", word));
-    }
     $("data").append(
       element("article", "",
-        element("div", "top", button("word", table.name, () => insert(table.name)), button("plain", "中を見る", () => start(`SELECT * FROM ${table.name} LIMIT 100;`))),
+        element("div", "top", element("h4", "", table.name), button("plain", "中を見る", () => start(`SELECT * FROM ${table.name} LIMIT 100;`))),
         element("p", "", table.about),
-        list,
+        units(table),
       ),
     );
   }
