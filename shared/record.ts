@@ -1,4 +1,4 @@
-/** 学習の記録：まちがえた問題と、自分の言葉で書いたふり返りを1枚にまとめ、画像か印刷で提出できるようにする。
+/** 学習の記録：まちがえた問題と、自分の言葉で書いたふり返りを1枚にまとめ、画像にしてTeamsの課題に添付できるようにする（印刷もできる）。
  *  どのゲームからも使う共通の部品。デジタ島ぐらしだけはビルドがないので、直したら次の命令で js/record.js を作り直す
  *  （white-hacker で）npx esbuild ../shared/record.ts --bundle --format=iife --global-name=RECORD --target=es2022 --charset=utf8 --outfile=../digita-island/js/record.js
  *  外部には何も送らない。この部品は保存もしない（残すかどうかは、使うゲームが決める） */

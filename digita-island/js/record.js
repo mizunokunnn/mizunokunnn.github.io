@@ -26,7 +26,7 @@ var RECORD = (() => {
   var CSS = `#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9edf1;color:#222;padding:16px 12px 40px;font-size:16px;line-height:1.6;text-align:left;font-weight:400;user-select:text;-webkit-user-select:text}
 #rec *{box-sizing:border-box;margin:0}
 #rec .bar{max-width:760px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#rec .bar button{font:inherit;font-weight:700;color:#fff;background:#1d5fae;border:2px solid #1d5fae;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:none}
+#rec .bar{border:0;padding:0;min-height:0}#rec .bar button{font:inherit;font-weight:700;color:#fff;background:#1d5fae;border:2px solid #1d5fae;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:none}
 #rec .bar button.sub{background:#fff;color:#1d5fae}
 #rec .bar p{flex-basis:100%;font-size:15px}
 #rec .doc{max-width:760px;margin:0 auto;background:#fff;border:1px solid #b9c2cb;padding:24px 26px}
@@ -34,9 +34,12 @@ var RECORD = (() => {
 #rec .who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px}
 #rec .who input{font:inherit;flex:1 1 220px;min-width:0;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}
 #rec ol{padding-left:1.5em;margin-top:6px}#rec li{margin-top:6px;white-space:pre-wrap}#rec li span{display:block}
+#rec h4{margin-top:10px;font-size:15px;font-weight:700}#rec p{white-space:pre-wrap}
+#rec pre{margin-top:4px;padding:8px 12px;border:1px solid #b9c2cb;background:#f5f7f9;color:#222;font:15px/1.6 var(--mono,Consolas,Menlo,"MS Gothic",monospace);white-space:pre-wrap;overflow-wrap:anywhere}
+#rec .fig{display:block;max-width:100%;max-height:420px;margin-top:8px}
 #rec .ask{margin-top:10px;font-weight:700}#rec textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222;min-height:84px;resize:vertical}
 #rec .copy{display:none;white-space:pre-wrap;border:1px solid #7c8894;min-height:84px;padding:8px 10px;margin-top:4px}
-@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .bar{display:none}#rec .doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .copy{display:block}#rec li,#rec .ask{break-inside:avoid}}`;
+@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .bar{display:none}#rec .doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .copy{display:block}#rec li,#rec .ask,#rec .fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
   var el = (tag, text = "", cls = "") => {
     const e = document.createElement(tag);
     if (text) e.textContent = text;
@@ -46,15 +49,16 @@ var RECORD = (() => {
   var plain = (t) => t.replace(/\*\*|\u2060/g, "");
   var two = (n) => String(n).padStart(2, "0");
   var stamp = (d) => `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
-  var lines = (it) => [`自分の答え：${it.mine}`, ...it.right ? [`正しい答え：${it.right}`] : [], ...it.again ? ["もう一度といて、正解した"] : []];
+  var lines = (it) => [`自分の答え：${it.mine}`, ...it.right ? [`正しい答え：${it.right}`] : [], ...it.again ? [it.again === true ? "もう一度といて、正解した" : it.again] : []];
   var owner = "";
   function paint(game, when, nick, parts) {
+    const mono = getComputedStyle(document.documentElement).getPropertyValue("--mono") || "monospace";
     const W = 1e3, M = 56, c = document.createElement("canvas"), g = c.getContext("2d"), family = getComputedStyle(document.body).fontFamily;
     const run = (draw) => {
       let y = M;
-      const put = (t, size, bold, x = M, gap = 0, color = "#222") => {
+      const put = (t, size, bold, x = M, gap = 0, color = "#222", face = family) => {
         y += gap;
-        g.font = `${bold ? 700 : 400} ${size}px ${family}`;
+        g.font = `${bold ? 700 : 400} ${size}px ${face}`;
         g.fillStyle = color;
         for (const raw of t.split("\n")) {
           let line = "";
@@ -85,6 +89,21 @@ var RECORD = (() => {
           put(`${i + 1}. ${it.q}`, 21, false, M + 8, 6);
           lines(it).forEach((t) => put(t, 20, false, M + 40, 0, "#444"));
         });
+        if (p.image) {
+          const s = Math.min(1, (W - M * 2) / p.image.naturalWidth, 460 / p.image.naturalHeight);
+          if (draw) g.drawImage(p.image, M, y + 10, p.image.naturalWidth * s, p.image.naturalHeight * s);
+          y += p.image.naturalHeight * s + 14;
+        }
+        if (p.code) {
+          put(p.codeTitle ?? "書いたコード", 21, true, M, 8);
+          y += 6;
+          const top = y;
+          put(p.code, 20, false, M + 18, 0, "#222", mono);
+          if (draw) {
+            g.fillStyle = "#8fa3b5";
+            g.fillRect(M, top, 5, y - top);
+          }
+        }
         if (p.ask) {
           put(p.ask, 21, true, M, 14);
           put(p.text || "（まだ書いていない）", 22, false, M + 16, 4, p.text ? "#222" : "#777");
@@ -95,13 +114,16 @@ var RECORD = (() => {
     c.width = W;
     c.height = 10;
     const H = Math.ceil(run(false));
-    c.height = H;
+    const fit = Math.min(1, 16e3 / H);
+    c.width = Math.round(W * fit);
+    c.height = Math.round(H * fit);
+    g.scale(fit, fit);
     g.fillStyle = "#fff";
     g.fillRect(0, 0, W, H);
     run(true);
     return c;
   }
-  function openRecord(game, nick, parts, onClose) {
+  function openRecord(game, nick, parts, onClose, quitText = "ゲームにもどる") {
     document.querySelector("#rec")?.remove();
     if (!document.querySelector("#rec-css")) {
       const s = el("style", CSS);
@@ -125,8 +147,8 @@ var RECORD = (() => {
     };
     const bar = el("div", "", "bar"), note = el("p");
     note.setAttribute("aria-live", "polite");
-    const shot = el("button", "画像で保存"), print = el("button", "印刷する", "sub"), quit = el("button", "ゲームにもどる", "sub");
-    note.textContent = "組・番号・名前を入れて、画像か印刷で提出しよう。この記録は、どこにも送られません。";
+    const shot = el("button", "画像で保存"), print = el("button", "印刷する", "sub"), quit = el("button", quitText, "sub");
+    note.textContent = "組・番号・名前を入れて「画像で保存」を押し、できた画像をTeamsの課題に添付して提出しよう。この画面からは、どこにも送られません。";
     shot.onclick = () => paint(game, when, nick, parts).toBlob((b) => {
       if (!b) {
         note.textContent = "画像を作れませんでした。「印刷する」を使ってください。";
@@ -137,7 +159,7 @@ var RECORD = (() => {
       a.download = `学習の記録_${game}_${when.replace(/\D/g, "")}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1e4);
-      note.textContent = "画像を作りました。「ダウンロード」のフォルダを見てください。見つからないときは「印刷する」か、画面の写真で提出できます。";
+      note.textContent = "画像を作りました。「ダウンロード」のフォルダを見てください。Teamsの課題に添付して提出しよう。見つからないときは「印刷する」か、画面の写真で提出できます。";
     });
     print.onclick = () => window.print();
     quit.onclick = close;
@@ -165,6 +187,11 @@ var RECORD = (() => {
         }
         doc.append(el("p", "まちがえた問題と、最初の答え"), ol);
       }
+      if (p.image) {
+        p.image.className = "fig";
+        doc.append(p.image);
+      }
+      if (p.code) doc.append(el("h4", p.codeTitle ?? "書いたコード"), el("pre", p.code));
       if (!p.ask) return;
       const l = el("label", p.ask, "ask"), t = el("textarea"), copy = el("div", p.text, "copy");
       l.style.display = "block";
