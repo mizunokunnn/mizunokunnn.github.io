@@ -69,6 +69,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("？？？", "うわっ、人間が降ってきた！", "surprise");
   mood(heroA, "normal");
   await say("パチ", "はじめまして！ オレはパチ。電気の子や。", "happy");
+  await type0("……はじめまして？ どこかで会ったような気がする。");
   await say("パチ", "ここはキーボードの中。この世界のことやったら、何でも聞いて。", "proud");
   game.me = await askName("で、自分、名前は？");
   await say("パチ", `${game.me}か、ええ名前やん。オレ、いっぺん聞いた名前は**絶対忘れへん**で。`, "happy");

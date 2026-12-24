@@ -93,7 +93,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
 
   await walkTo(main, "右へ進んで、出口へ行こう", { x: 2970, y: 80, stop: 2720 }, extras, seen);
   await retryMissed();
-  await say("ホコリン", "ここから先は、画面の中じゃ。もう**色あせる心配はない**。わしも、ヒナタとここで暮らすよ。", "happy");
+  await say("ホコリン", "ここから先は、画面の中じゃ。もう**色あせる心配はない**。わしのすみかもパソコンの中じゃから、毎日会いに来るよ。", "happy");
   await say("ヒナタ", `${game.me}、パチ、ありがとう！ いつでも、うたをききにきてね！`, "happy");
   await say("パチ", "ほんなら、ここでお別れやな。……デジタルのこと、オレ、ちょっとはくわしなったやろ？", "proud");
   await say("パチ", `${game.me}、また会おうな！ 大事なもんは、**消える前に残す**んやで！`, "happy");

@@ -134,6 +134,8 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("パチ", "なんか、もこもこしたもんが落ちとるで。", "surprise");
   await say("？？？", "落ちとるんじゃない。住んどるんじゃ。", "normal", "hoko");
   await say("ホコリン", "わしはホコリン。ここに10年おる。出ていく荷物は、みんな見送ってきたのう。", "normal");
+  await say("ホコリン", "……はて。おぬしら、前にどこかで会うたかのう？", "think");
+  await say("パチ", "オレに聞かんといて。すぐ忘れてまうねん。", "normal");
   await say("パチ", "じいちゃん、ほな外の道もくわしいん？", "happy");
   await say("ホコリン", "行ったことはないが、話はよく聞いとる。……たまには、旅もいいのう。", "happy");
   load(heroA, "", 0, true);

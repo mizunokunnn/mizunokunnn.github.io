@@ -74,7 +74,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await quiz("backup");
   await say("シマウ館長", "……パチさん。あなたの日記も、戻りましたよ。", "happy");
   await tell("パチが日記を開く。しっぽの先が、ぱちっと光った。");
-  await say("パチ", `……**${game.me}！** キーボードで出会うて、海も渡った、${game.me}や！ 思い出した！！`, "happy");
+  await say("パチ", `……**${game.me}！** キーボードの中を走って、海も渡った、${game.me}や！ 思い出した！！`, "happy");
   await say("パチ", "ネジまるも、ホコリンのじいちゃんも！ みんな、おったんや……！", "happy");
   await say("ホコリン", "よかったのう。では、続きを聞くか？ あと9年分あるぞ。", "happy");
   await say("パチ", "それは、また今度な！", "surprise");
