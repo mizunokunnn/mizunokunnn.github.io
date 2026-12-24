@@ -1,4 +1,4 @@
-/** クイズと、章をまたいで持ち歩く記録（ブラウザには保存しない） */
+/** クイズと、章をまたいで持ち歩く記録 */
 import { plain, type Item } from "../../shared/record.ts";
 import type { Mood } from "./chars.ts";
 import { sfx } from "./sound.ts";
@@ -30,6 +30,10 @@ const QUIZ: Record<string, Quiz> = {
     ok: "30億！？ そら、せっかちにもなるわ。", ng: "正解は30億回やって。G（ギガ）は10億のことやねん。" },
   cpu: { q: "指示を出す**制御装置**と、計算する**演算装置**。合わせて「CPU」や。", opts: YN, a: 0, mood: "proud", after: "happy",
     ok: "よっしゃ、今回はほんまのことが言えた！", ng: "ほんまやって！ 制御と演算、2つ合わせてCPUやねん。" },
+  err: { q: "0.1を10回足したら、CPUは速うて正確やから、**かならずぴったり1**になるはずや。", opts: YN, a: 1, mood: "proud",
+    ok: "……0.9999999999999999？ ちょっとずつのずれが、つもったんか。", ng: "うそやった！ 計算させたら0.9999999999999999になったで。小さなずれが、つもるんやな。" },
+  os: { q: "アプリは、OSを**通さんでも**、じかにストレージへ書きこめるんやで。", opts: YN, a: 1, mood: "proud",
+    ok: "せやな。装置を使うときは、オエスさんに頼むんやった。", ng: "うそやねん。装置を使うときは、アプリがOSに頼む。オエスさんが、とりしきっとるんや。" },
   // 4章
   save: { q: "「保存する」いうんは、**メモリの町に置いとく**ことやろ？", opts: YN, a: 1, mood: "proud",
     ok: "……せやった。町に置いただけやと、電源が切れたら消えるんやった。", ng: "あかん、うそや。町に置いただけやと消える。この図書館にしまうのが保存や。" },
@@ -45,13 +49,52 @@ const QUIZ: Record<string, Quiz> = {
   pixel: { q: "画面をつくっとる、小さい光の点。なんて呼ぶ？", opts: ["バイト", "画素（ピクセル）", "アドレス"], a: 1, mood: "think", after: "happy",
     ok: "正解！ 画素の数が多いほど、絵が細かくなるで。", ng: "画素、またの名をピクセルや。数が多いほど、絵が細かくなるで。" },
 };
+/** 章末の「もう一度」で出す、同じことを別の場面で聞く問題 */
+const ALT: Record<string, Quiz> = {
+  input: { q: "カメラで撮った顔をパソコンに取りこむとき、カメラは**入力装置**なんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 外のことをパソコンに伝えとるから、入力や。", ng: "これはほんま！ 外の様子をパソコンに伝えとるから、カメラは入力装置や。" },
+  wires: { q: "今度は小さいキーボードや。縦8本×横8本の線で、**キーは何個まで**見分けられる？", opts: ["16個", "64個", "128個"], a: 1, mood: "think",
+    ok: "せや！ 8×8で交差点が64個。線は16本だけやのに、かしこいなあ。", ng: "交差点の数やから、8×8で64個や。16は、線の本数のほうやな。" },
+  bits: { q: "ほな、「B」を押したら、ケーブルには**「A」のときと同じ合図**が流れるんやな？", opts: YN, a: 1, mood: "proud",
+    ok: "せやな。0と1の並び方がちがうから、どの字か見分けられるんや。", ng: "うそやで。字によって、0と1の並び方がちがう。せやから見分けられるんや。" },
+  mouse: { q: "この中で、**入力装置やない**のはどれや？", opts: ["マイク", "スピーカー", "マウス"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ スピーカーは、パソコンから人間に伝えるほうやもんな。", ng: "**スピーカー**や。マイクとマウスは、人間からパソコンに伝える装置やで。" },
+  addr: { q: "CPUが3番地の中身を読みたいとき、メモリには**何を伝えたらええ**？", opts: ["番地の番号", "しまった日", "データの大きさ"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 番地がわかったら、まっすぐ取りに行けるもんな。", ng: "**番地の番号**や。どの家に行くかがわかったら、それで取り出せるんやで。" },
+  bytes: { q: "アプリをぎょうさん開いたら動きが遅なった。**メモリがいっぱい**なんが原因のこともあるんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 机がいっぱいやと、作業がはかどらへんもんな。", ng: "これはほんま！ 机がいっぱいやと、広げたり片づけたりで遅なるねん。使わんアプリは閉じよか。" },
+  forget: { q: "保存せずに書いとった作文。急に電源が切れたら、**メモリの中の作文はどうなる**？", opts: ["そのまま残る", "消える", "半分だけ残る"], a: 1, mood: "think", after: "sad",
+    ok: "……せやな。メモリの中身は、電源が切れたら消えるんや。", ng: "**消える**んや。メモリは、電源が切れたら全部忘れてまう……。" },
+  think: { q: "ゲームの敵がかしこく動くんも、CPUが**プログラムの命令どおり**に動いとるからなんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ かしこいのは、命令を考えた人間のほうやな。", ng: "これはほんま！ 敵の動き方も、人間が命令として書いとる。CPUは、それを順番にやっとるだけや。" },
+  clock: { q: "2GHzと4GHzのCPU。**1秒の合図の数**は、どないちがう？", opts: ["同じ", "4GHzのほうが2倍多い", "2GHzのほうが2倍多い"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 20億回と40億回やから、2倍やな。", ng: "**4GHzのほうが2倍多い**んや。2GHzは20億回、4GHzは40億回の合図やからな。" },
+  cpu: { q: "足し算をしたり、大文字か小文字かを判断したりするんは、**制御装置**と**演算装置**、どっちの仕事や？", opts: ["制御装置", "演算装置"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 計算と判断は演算装置。指示を出すんが制御装置やな。", ng: "**演算装置**や。制御装置は、各係に指示を出すほうやで。" },
+  err: { q: "ほな**0.5**は？ これやったら、0と1で**ぴったり表せる**んやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ さっきの0.5のスイッチを、1つ入れるだけや。", ng: "これはほんま！ 0.5のスイッチが1つあったら、ぴったりや。小数がぜんぶ、ずれるわけやないんやな。" },
+  os: { q: "この中で、**OSの名前**はどれや？", opts: ["Windows", "ワープロ", "キーボード"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ スマホのAndroidやiOSも、OSの仲間やで。", ng: "**Windows**や。スマホなら、AndroidやiOSやな。ワープロはアプリ、キーボードは入力装置や。" },
+  save: { q: "「保存」のボタンを押したら、データは**どこからどこへ**書きこまれる？", opts: ["ストレージからメモリへ", "メモリからストレージへ", "メモリからディスプレイへ"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 机の上のもんを、図書館にしまうんやな。", ng: "**メモリからストレージへ**や。机の上のもんを、電源を切っても消えへん図書館にしまうんやな。" },
+  ssd: { q: "ストレージの本を使うときは、いったん**メモリに読みこむ**んやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 本棚から机の上に出してきて、広げるんや。", ng: "これはほんま！ 本棚から机に出してくるんと同じで、使うときはメモリに広げるんや。" },
+  name: { q: "文化祭の写真が100枚。あとで探しやすいのは、**どのしまい方**や？", opts: ["「文化祭」のフォルダにまとめる", "全部ちがう場所に置く", "名前を全部「写真」にする"], a: 0, mood: "think", after: "happy",
+    ok: "せやな！ フォルダの名前を見たら、中身がわかるもんな。", ng: "**「文化祭」のフォルダにまとめる**、や。分けて、わかる名前をつけたら、すぐ見つかるで。" },
+  mix: { q: "画面で**黄色**を出したいとき、どの光を光らせたらええ？", opts: ["赤と緑", "赤と青", "緑と青"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 赤と緑の光で黄色。絵の具とは、ちがうんよなあ。", ng: "**赤と緑**や。絵の具とはちがって、光は赤と緑を混ぜたら黄色になるんやで。" },
+  pixel: { q: "同じ大きさの画面やったら、**画素の数が少ないほう**が、絵は細かくなるんやで。", opts: YN, a: 1, mood: "proud",
+    ok: "うっ、逆やった。点が多いほど、細かい所まで見せられるんやな。", ng: "うそやねん。逆で、画素の数が**多いほう**が、細かい絵を見せられるんや。" },
+  out: { q: "この中で、**出力装置**はどれや？", opts: ["キーボード", "マウス", "プリンター"], a: 2, mood: "think", after: "happy",
+    ok: "せや！ 紙に出して、人間に伝えとるもんな。", ng: "**プリンター**や。キーボードとマウスは、人間からパソコンに伝える入力装置やで。" },
+};
 export const first = new Map<string, boolean>();
 /** まちがえた問題の、最初の答え。記録の画面で使う */
 export const wrong = new Map<string, Item>();
 let missed: string[] = [];
 
-export async function quiz(id: string): Promise<void> {
-  const q = QUIZ[id]!;
+export async function quiz(id: string, again = false): Promise<void> {
+  const q = (again ? ALT : QUIZ)[id]!;
   document.body.classList.add("quiz");
   const pick = await choose("パチ", q.q, q.opts, q.mood);
   document.body.classList.remove("quiz");
@@ -59,7 +102,7 @@ export async function quiz(id: string): Promise<void> {
   if (!first.has(id)) {
     first.set(id, good);
     if (!good) wrong.set(id, { q: plain(q.q), mine: q.opts[pick]!, right: q.opts[q.a]! });
-  } else if (good && wrong.has(id)) wrong.get(id)!.again = true;
+  } else if (good && wrong.has(id)) wrong.get(id)!.again = "章末で、似た別の問題をといて、正解した";
   missed = missed.filter((m) => m !== id);
   if (!good) missed.push(id);
   sfx(good ? "ok" : "ng");
@@ -70,7 +113,19 @@ export async function quiz(id: string): Promise<void> {
 
 export async function retryMissed(): Promise<void> {
   if (!missed.length) return;
-  await say("パチ", "なあ、さっきまちがえたやつ、もう一回いこか。今度はいけるやろ。", "normal");
-  for (const id of [...missed]) await quiz(id);
+  await say("パチ", "なあ、さっきまちがえたやつの、**そっくりさん**を出すで。場面がちごても、考え方は同じや。", "normal");
+  for (const id of [...missed]) await quiz(id, true);
   missed = [];
+}
+
+/** 保存しておく記録の形。章のはじめに書き出し、つづきから始めるときに読みこむ */
+export interface Memo { me: string; first: [string, boolean][]; wrong: [string, Item][]; missed: string[] }
+export const dump = (): Memo => ({ me: game.me, first: [...first], wrong: [...wrong], missed });
+export function restore(m: Memo): void {
+  game.me = m.me;
+  first.clear();
+  wrong.clear();
+  m.first.forEach(([k, v]) => first.set(k, v));
+  m.wrong.forEach(([k, v]) => wrong.set(k, v));
+  missed = m.missed;
 }

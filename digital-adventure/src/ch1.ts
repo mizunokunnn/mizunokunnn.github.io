@@ -4,7 +4,7 @@ import { resGame, traceGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { FIELD_SKY, FIELD_W, fieldLayers, roomSvg } from "./scenes.ts";
 import { sfx } from "./sound.ts";
-import { $, addActor, askName, calm, fade, goal, heroA, hush, join, mood, moveTo, pachiA, redraw, say, setFollow, setLook, setScene, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addActor, askName, calm, fade, goal, heroA, hush, join, mood, moveTo, pachiA, redraw, say, setFollow, setLook, setScene, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
 
 // ---- はじまり ----
 export async function prologue(): Promise<void> {
@@ -21,14 +21,14 @@ export async function prologue(): Promise<void> {
   a.setAttribute("tabindex", "0");
   a.setAttribute("aria-label", "撮る");
   room.classList.add("ready");
-  await new Promise<void>((r) => {
+  await act(() => new Promise<void>((r) => {
     const key = (e: KeyboardEvent): void => {
       if ((e.key === "Enter" || (e.key === " " && e.target === a)) && !(e.target as Element).closest("#sound")) go();
     };
     const go = (): void => { removeEventListener("keydown", key); a.onclick = null; r(); };
     a.onclick = go;
     addEventListener("keydown", key);
-  });
+  }));
   room.classList.remove("ready");
   goal("");
   a.classList.add("down");
@@ -117,7 +117,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("ホコリン", "なんと。それなら、わしの友だちも写せるかのう？", "surprise");
   await say("ホーガン先生", "やってみましょう。影が、すっかり消えてしまう前に！", "happy");
   hush();
-  await traceGame();
+  await act(traceGame);
   const dot = addActor(main, "dot", 1628, 604);
   sfx("jump");
   dot.el.classList.add("pop");
@@ -146,7 +146,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("レンさん", "いいよ。でも、先に手伝って！ 道しるべを写したら、**読めなくなっちゃった**の。", "sad");
   await say("レンさん", "ます目の細かさを、**解像度**っていうんだ。ちょうどいい細かさを、さがしてくれる？", "normal");
   hush();
-  await resGame();
+  await act(resGame);
   main.classList.add("sharp");
   sfx("find");
   await say("レンさん", "読めた！ 次の行き先は「**色の工房**」だね。ありがとう！", "happy");

@@ -111,19 +111,20 @@ export async function orderGame(): Promise<void> {
     seg.replaceChildren();
     out.textContent = "";
     tip(card, "");
-    let at = 1;
+    let at = 1, joined = "";
     tiles.replaceChildren(...order.map(([t, no]) => {
       const b = make(t, no);
       b.onclick = () => {
         if (no !== at) { sfx("ng"); tip(card, `次は**${at}番**の荷物。`); return; }
         sfx("click");
-        out.textContent += t;
+        joined += t;
+        out.textContent = joined;
         b.disabled = true;
         b.classList.add("used");
         tip(card, "");
         if (at++ === order.length) {
           sfx("ok");
-          tip(card, `正解！ 「**${out.textContent}**」だった。`);
+          tip(card, `正解！ 「**${joined}**」だった。`);
           setTimeout(end, 1800);
         }
       };

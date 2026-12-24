@@ -3,7 +3,7 @@ import { orderGame, shareGame, tagGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { STATION_W, cableLayers, roomSvg, stationLayers } from "./scenes.ts";
 import { sfx } from "./sound.ts";
-import { $, addActor, askName, calm, fade, goal, heroA, hush, join, load, mood, pachiA, say, setFollow, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addActor, askName, calm, fade, goal, heroA, hush, join, load, mood, pachiA, say, setFollow, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
 
 // ---- はじまり ----
 export async function prologue(): Promise<void> {
@@ -20,14 +20,14 @@ export async function prologue(): Promise<void> {
   a.setAttribute("tabindex", "0");
   a.setAttribute("aria-label", "送信ボタン");
   room.classList.add("ready");
-  await new Promise<void>((r) => {
+  await act(() => new Promise<void>((r) => {
     const key = (e: KeyboardEvent): void => {
       if ((e.key === "Enter" || (e.key === " " && e.target === a)) && !(e.target as Element).closest("#sound")) go();
     };
     const go = (): void => { removeEventListener("keydown", key); a.onclick = null; r(); };
     a.onclick = go;
     addEventListener("keydown", key);
-  });
+  }));
   room.classList.remove("ready");
   goal("");
   a.classList.add("down");
@@ -97,7 +97,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("ネジまる", "……それがわからぬから、旅をしておるのでござる。", "sad");
   await say("ネジまる", "この先の線は、みなで使う1本道。大きいまま通ると、どうなるか。試してみるでござる。", "normal");
   hush();
-  await shareGame();
+  await act(shareGame);
   load(heroA, "", 0, true);
   load(heroA, "ソラが");
   load(heroA, "ない", 0, true);
@@ -116,11 +116,11 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("パチ", "4つに分けたけど、届いた先でちゃんと元に戻るん？", "think");
   await say("ネジまる", "よい問いでござる。先に着いた荷物を、見てみるでござる。", "normal");
   hush();
-  await orderGame();
+  await act(orderGame);
   await quiz("order");
   await say("ネジまる", "では荷札を作るでござる。何を書けばよいか、もうおわかりのはず。", "proud");
   hush();
-  await tagGame(game.me);
+  await act(() => tagGame(game.me));
   load(heroA, "ソラが", 1);
   load(heroA, "ない", 4, true);
   load(pachiA, "きらい", 2);

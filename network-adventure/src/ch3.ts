@@ -4,7 +4,7 @@ import { routeGame, speedGame } from "./games2.ts";
 import { quiz, retryMissed, tell } from "./quiz.ts";
 import { CITY_SKY, cityLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, join, leave, load, mood, pachiA, say, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, join, leave, load, mood, pachiA, say, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter3(seen: Set<string>): Promise<void> {
   const { main, neji, hoko } = enter(cityLayers(), CITY_SKY);
@@ -30,7 +30,7 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   await say("ルーさんのいとこ", "ぼくらは荷札の宛先を見て、**次に渡す相手**を決めます。それをくり返して、遠くまで運ぶんです。", "normal");
   await say("ルーさんのいとこ", "どんな道があるか、地図で試してみてください。", "proud");
   hush();
-  await routeGame();
+  await act(routeGame);
   await say("ルーさんのいとこ", "道は混み具合でも変わります。荷物ごとに**別々の道**を案内することも、ありますよ。", "happy");
   await quiz("road");
   await say("ルーさんのいとこ", "では、2番と3番のお二人は、あちらの道へどうぞ。", "normal");
@@ -59,7 +59,7 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   await say("パチ", "ところで、この塔の「**bps**」って何？ ビーピーエス？", "think");
   await say("ホコリン", "1秒に何**ビット**送れるか、という速さの単位じゃ。計算してみようかの。", "normal");
   hush();
-  await speedGame();
+  await act(speedGame);
   await quiz("bps");
   hush();
   join(p);

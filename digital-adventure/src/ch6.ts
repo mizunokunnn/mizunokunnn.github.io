@@ -5,7 +5,7 @@ import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { roomSvg } from "./scenes.ts";
 import { savedPicture, THEATER_SKY, theaterLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { $, addActor, calm, fade, heroA, hush, leave, mood, moveTo, say, setLook, setShot, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addActor, calm, fade, heroA, hush, leave, mood, moveTo, say, setLook, setShot, wait, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter6(seen: Set<string>): Promise<void> {
   const { main, dot, hoko } = enter(theaterLayers(), THEATER_SKY);
@@ -38,11 +38,11 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("ドット", "おどり……。おどってたきがする。でも、**うごきかた、わすれちゃった**。", "sad");
   await say("パラ座長", "ご安心を。少しずつ違う絵を、順番に見せれば、動きが生まれます。1枚の絵を**フレーム**といいます。", "normal");
   hush();
-  await frameGame();
+  await act(frameGame);
   await say("ドット", "あっ、おもいだした！ ぴょん、って！", "happy");
   await say("パラ座長", "すばらしい。では、1秒に何枚見せるか、お決めください。", "normal");
   hush();
-  await fpsGame();
+  await act(fpsGame);
   await quiz("movie");
   mood(para, "happy");
   await say("パラ座長", "準備は整いました。ドットさん、どうぞ**大舞台**へ！", "happy");
@@ -52,13 +52,13 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   setShot(0.9);
   await say("パラ座長", "開演の前に、おさらいです。ここまでの旅を、思い出してください。", "normal");
   hush();
-  await sortGame("旅のおさらい", "これは、どの仕事？", ["標本化", "量子化", "符号化", "圧縮"], [
+  await act(() => sortGame("旅のおさらい", "これは、どの仕事？", ["標本化", "量子化", "符号化", "圧縮"], [
     { t: "影を、8×8のます目に区切った", a: 0, hint: "ホーガン先生の仕事。**区切って**、値を取り出した。" },
     { t: "玉の高さを、いちばん近い段の数にした", a: 1, hint: "ノボルさんの仕事。**段の数**にそろえた。" },
     { t: "黄色を「111100」に直した", a: 2, hint: "オリヨさんの仕事。**0と1の並び**にした。" },
     { t: "メトロさんの合図で、波を1秒に何回も読んだ", a: 0, hint: "音の場合は、**時間**を区切って読み取った。" },
     { t: "同じ空の色を「200個」とまとめた", a: 3, hint: "ギュウさんの仕事。**データを小さく**した。" },
-  ]);
+  ]));
   setLook(200);
   await say("ドット", "……いってくるね。みててね、ホコリン。", "happy");
   hush();

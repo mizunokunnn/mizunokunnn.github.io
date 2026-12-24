@@ -135,6 +135,35 @@ export async function capsGame(): Promise<void> {
   closePanel();
 }
 
+/** 2進数の小数で、0.1にいちばん近い数を作る（ぴったりにはならない） */
+export async function tenthGame(): Promise<void> {
+  const W = [0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625], best = 0.09375;
+  const card = openPanel("0と1で「0.1」を作れ", "CPUは、小数も0と1で表す。スイッチを入れた数だけを足して、**0.1にいちばん近い数**を作ろう。",
+    `<div class="sws six">${W.map((w) => `<button class="sw" aria-pressed="false"><b>${w}</b><i></i><em>0</em></button>`).join("")}</div><p class="sum"></p><button class="big">これが一番近い！</button>`);
+  const btns = [...card.querySelectorAll<HTMLButtonElement>(".sw")];
+  const on = (b: HTMLButtonElement): boolean => b.getAttribute("aria-pressed") === "true";
+  const total = (): number => btns.reduce((s, b, i) => s + (on(b) ? W[i]! : 0), 0);
+  const show = (): void => { rich($(".sum", card), `合計 **${total()}**　（目標 0.1）`); };
+  btns.forEach((b) => b.addEventListener("click", () => {
+    b.setAttribute("aria-pressed", String(!on(b)));
+    $("em", b).textContent = on(b) ? "1" : "0";
+    sfx("click");
+    tip(card, "");
+    show();
+  }));
+  show();
+  for (;;) {
+    await tap(card, ".big");
+    const t = total();
+    if (t === best) break;
+    no(card, t === 0 ? "まず、0.1より**小さい数**のスイッチを入れてみよう。" : t > 0.2 ? "0.1より**ずっと大きい**。大きい数のスイッチを切ろう。" : t > 0.1 ? "おしい、少し**はみ出した**。もっと近い組み合わせがある。" : "まだ**足りない**。あと1つ入れると、もっと近づく。");
+  }
+  await yes(card, "0.0625＋0.03125＝**0.09375**。この6けたでは、これが一番近い。", 2600);
+  sfx("off");
+  await yes(card, "けたを増やすと0.1に近づく。でも、どこまで増やしても**ぴったりにはならない**。", 3200);
+  closePanel();
+}
+
 export interface Card { t: string; a: number; hint: string }
 export async function sortGame(title: string, text: string, bins: string[], cards: Card[]): Promise<void> {
   const card = openPanel(title, "", `<p class="big-card"></p><div class="pair wrap">${bins.map((b, i) => `<button class="big" data-v="${i}">${b}</button>`).join("")}</div>`);

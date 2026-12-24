@@ -4,7 +4,7 @@ import { codeGame, passGame, sortGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { GATE_SKY, gateLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, leave, mood, moveTo, pachiA, say, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, leave, mood, moveTo, pachiA, say, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter2(seen: Set<string>): Promise<void> {
   const main = enter(gateLayers(), GATE_SKY), jo = addActor(main, "jo", 1420, 604);
@@ -36,7 +36,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   mood(heroA, "normal");
   await say("ジョーさん", "名前、誕生日、「1234」は、真っ先に試される。強い合言葉を、いっしょに作ろうぜ。", "normal");
   hush();
-  await passGame();
+  await act(passGame);
   await say("ジョーさん", "上出来！ **長く**て、当てにくいのが一番だ。関係のない単語を、いくつかつなげる手もあるぜ。", "happy");
   await quiz("reuse");
   await say("ジョーさん", "だが、どんなに強い合言葉も、フィッシングでしゃべったら終わりだ。だから、二の関所を作った。", "normal");
@@ -48,13 +48,13 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("ジョーさん", "本人かどうかを確かめることを、**認証**っていう。手がかりは3種類だ。", "normal");
   await say("ジョーさん", "**知っていること**、**持っている物**、**自分の体**。どれがどれか、わかるか？", "proud");
   hush();
-  await sortGame("認証の3種類", "これは、どの種類の手がかり？", ["知っていること", "持っている物", "自分の体"], [
+  await act(() => sortGame("認証の3種類", "これは、どの種類の手がかり？", ["知っていること", "持っている物", "自分の体"], [
     { t: "暗証番号", a: 0, hint: "頭の中に**覚えておく**ものだ。" },
     { t: "指紋", a: 2, hint: "いつも**体についている**ものだ。" },
     { t: "自分のスマホに届く、確認番号", a: 1, hint: "番号を覚えていなくても、**スマホを持っていれば**わかる。" },
     { t: "顔", a: 2, hint: "カメラに**自分の体の一部**を見せる。" },
     { t: "銀行のカード", a: 1, hint: "さいふに入れて、**持ち歩く**物だ。" },
-  ]);
+  ]));
   await say("ジョーさん", "ちがう種類を2つ組み合わせるのが、**二要素認証**。1つ盗まれても、もう1つで止まる。", "proud");
   await quiz("two");
   await say("パチ", "ほな、オレの体で証明や！ この顔を見てくれ！", "proud");
@@ -66,7 +66,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("ジョーさん", `落ち着け。${game.me}は自分の登録がある。おまえが先に通りな。`, "normal");
   mood(heroA, "normal");
   hush();
-  await codeGame();
+  await act(codeGame);
   await say("ジョーさん", `よし、${game.me}は本人だ。パチには、${game.me}の連れとして**お客さん用の札**をやるよ。`, "happy");
   await say("ジョーさん", "入れるのは、村と図書館と工房だけ。だれがどこまで入れるかを決めるのが、**アクセス権**だ。", "normal");
   await quiz("guest");

@@ -4,7 +4,7 @@ import { matrixGame, pressGame, switchGame } from "./games.ts";
 import { game, quiz, retryMissed } from "./quiz.ts";
 import { KEY_W, cableLayers, keyboardLayers, roomSvg } from "./scenes.ts";
 import { sfx } from "./sound.ts";
-import { $, addNpc, askName, calm, choose, fade, goal, heroA, hush, mood, pachiA, say, setFollow, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra, type Spot } from "./ui.ts";
+import { $, act, addNpc, askName, calm, choose, fade, goal, heroA, hush, mood, pachiA, say, setFollow, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra, type Spot } from "./ui.ts";
 
 // ---- はじまり ----
 export async function prologue(): Promise<void> {
@@ -20,14 +20,14 @@ export async function prologue(): Promise<void> {
   a.setAttribute("tabindex", "0");
   a.setAttribute("aria-label", "Aのキー");
   room.classList.add("ready");
-  await new Promise<void>((r) => {
+  await act(() => new Promise<void>((r) => {
     const key = (e: KeyboardEvent): void => {
       if (e.key.toLowerCase() === "a" || (e.target === a && (e.key === "Enter" || e.key === " "))) go();
     };
     const go = (): void => { removeEventListener("keydown", key); a.onclick = null; r(); };
     a.onclick = go;
     addEventListener("keydown", key);
-  });
+  }));
   room.classList.remove("ready");
   goal("");
   a.classList.add("down");
@@ -98,7 +98,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("パチ", "見てみ、でっかいプリンみたいやろ。キーの下にある**ゴムのバネ**や。", "happy");
   await say("パチ", "人間がキーを押すとこれがつぶれて、下にある2枚の回路がくっつく。", "normal");
   await say("パチ", `${game.me}、上に乗って思いっきりつぶしてみて！`, "proud");
-  await pressGame();
+  await act(pressGame);
   main.querySelector(".spark")?.classList.add("on");
   mood(heroA, "happy");
   await say("パチ", "いけた！ 回路がつながって電気が流れた。これが「押されたで」の合図や。", "happy");
@@ -109,7 +109,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await go("光を追って、配線の交差点へ行こう", { id: "matrix", x: 1660, y: 200, stop: 1470, label: "ここ！" });
   await say("パチ", "ここが配線の交差点。縦の線と横の線が、碁盤の目に並んどる。", "normal");
   await say("パチ", "キーを押すと、その場所で縦線と横線がつながる。光った線をたどったら、場所がわかるっちゅうわけや。", "proud");
-  await matrixGame();
+  await act(matrixGame);
   await quiz("wires");
   await say("パチ", "次は、パソコン本体へつながるケーブルや。もうすぐ門が見えてくるで。", "happy");
   hush();
@@ -120,9 +120,9 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("パチ", "え、「A」のままやとあかんの？", "surprise");
   await say("モンバン", "ここを通れるのは**0と1**だけだ。キーにはすべて番号がある。");
   await say("モンバン", "Aのキーは4番。スイッチのオンとオフで、4を作れ。");
-  await switchGame(4, "A", true);
+  await act(() => switchGame(4, "A", true));
   await say("モンバン", "まぐれかもしれん。もう1問だ。Kのキーは14番。");
-  await switchGame(14, "K", false);
+  await act(() => switchGame(14, "K", false));
   main.querySelectorAll(".gl").forEach((g, i) => g.classList.toggle("on", i === 2));
   heroA.el.classList.add("coded");
   main.classList.add("open");

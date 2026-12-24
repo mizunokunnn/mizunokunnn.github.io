@@ -1,4 +1,4 @@
-/** クイズと、章をまたいで持ち歩く記録（ブラウザには保存しない） */
+/** クイズと、章をまたいで持ち歩く記録 */
 import { plain, type Item } from "../../shared/record.ts";
 import type { Mood } from "./chars.ts";
 import { sfx } from "./sound.ts";
@@ -54,13 +54,54 @@ const QUIZ: Record<string, Quiz> = {
   pass: { q: "Wi-Fiのあいことばは、仲よしの友だちやったら、**SNSに書いて教えてもええ**よな。", opts: YN, a: 1, mood: "proud",
     ok: "せやな。SNSは、だれが見とるかわからへん。", ng: "あかんで！ SNSは、だれが見とるかわからへん。勝手に家のネットワークへ入られてまう。" },
 };
+/** 章末の「もう一度」で出す、同じことを別の場面で聞く問題 */
+const ALT: Record<string, Quiz> = {
+  wifi: { q: "学校のパソコンが、線だけでつながっとる。これも**ネットワーク**なんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 線でも電波でも、つながっとったらネットワークや。", ng: "これはほんま！ 線でも電波でも、機械どうしがつながっとったら、ネットワークやで。" },
+  split: { q: "もし荷物を**分けずに**、動画を丸ごと1つで送ったら、どうなる？", opts: ["ほかの人の荷物が長く待たされる", "動画がきれいになる", "送る量が半分になる"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 大きい荷物が、線をずっとふさいでまうんやな。", ng: "**ほかの人の荷物が長く待たされる**んや。大きい荷物が、線をずっとふさいでまうからな。" },
+  order: { q: "荷物が**3番、1番、2番**の順に届いた。受け取った側は、どうする？", opts: ["届いた順に組み立てる", "番号の順に並べ直す", "全部送り直してもらう"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 番号のおかげで、1番、2番、3番に戻せるんやな。", ng: "**番号の順に並べ直す**んや。全部届いとるから、送り直してもらわんでも大丈夫やで。" },
+  addr: { q: "機械どうしで荷物を届けるとき、宛先に使うんは、どれや？", opts: ["持ち主のあだ名", "機械の番号", "機械の色"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 番号なら、同じ名前の人がおっても、まちがえへんもんな。", ng: "**機械の番号**や。名前やと、同じ名前の人が世界中におるからな。" },
+  router: { q: "家のルーターが止まったら、家のスマホの**Wi-Fiで外のサイトを見る**のは、どうなる？", opts: ["今までどおり見られる", "見られなくなる", "速くなる"], a: 1, mood: "think", after: "happy",
+    ok: "せやな。外への出口が止まったら、荷物が出ていかれへん。", ng: "**見られなくなる**んや。ルーターは、家と外をつなぐ出口やからな。" },
+  ip: { q: "「192.168.1.300」。これ、**IPv4のIPアドレスとして使える**んやで。", opts: YN, a: 1, mood: "proud",
+    ok: "うっ、300は大きすぎたな。1つの数は**0〜255**までや。", ng: "うそやねん。1つの数は**0〜255**まで。300は使われへんのや。" },
+  dns: { q: "サイトの名前を入れたとき、スマホが**最初に知りたい**のは、どれや？", opts: ["そのサイトのIPアドレス", "サイトを作った人の名前", "サイトの色"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ それを教えてくれるんが、案内所の**DNS**やな。", ng: "**IPアドレス**や。名前だけでは荷物を送られへんから、DNSに番号を聞くんやで。" },
+  road: { q: "いつもの道が混んどるとき、**空いとる別の道**に荷物を回すこともできるんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 荷物ごとに、道を選べるからな。", ng: "これはほんま！ 荷物ごとに道を選べるから、混んどる所をよけられるんや。" },
+  cut: { q: "線が切れても回り道できるんは、**どんなつなぎ方**をしとるからや？", opts: ["1本の線で順番に", "あみの目のように", "どこともつながない"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 道がいくつもあるから、1か所切れても届くんやな。", ng: "**あみの目のように**、や。1本の線だけやと、切れたらそこで終わりやからな。" },
+  bps: { q: "**80Mbps**の通信で、1秒に送れるんは、一番多くて何M**バイト**や？", opts: ["8Mバイト", "10Mバイト", "80Mバイト"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 80÷8で**10Mバイト**。8ビットで1バイトやもんな。", ng: "**10Mバイト**や。bpsの「b」はビットやから、80÷8＝10やで。" },
+  sea: { q: "日本からアメリカのサイトを見るとき、荷物はたいてい**海の底**を通るんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 海底ケーブルの中を、光で走っていくんや。", ng: "これはほんま！ 外国との通信は、ほとんど**海底ケーブル**を通るんやで。" },
+  resend: { q: "1番から5番まで送ってもろたのに、**2番と5番が来てへん**。何て頼む？", opts: ["「全部もう一度」", "「2番と5番だけもう一度」", "「もういりません」"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 足りん番号だけ頼んだら、むだがないもんな。", ng: "**「2番と5番だけもう一度」**や。番号があるから、足りん分だけ頼めるんやで。" },
+  copy: { q: "「届いたよ」の返事が途中でなくなった。送った側が**同じ荷物をもう一度送る**こともあるんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ それで2つ届いても、番号でわかるから大丈夫や。", ng: "これはほんま！ 返事が来んと、届いたかわからへん。2つ届いても、番号が同じなら片方だけ使えばええんや。" },
+  server: { q: "スマホで動画のサイトを見とる。このとき、**クライアント**はどっちや？", opts: ["スマホ", "動画を配る側のコンピューター"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 「見せて」とお願いする側が、クライアントやな。", ng: "**スマホ**や。お願いする側がクライアント、応えて配る側が**サーバー**やで。" },
+  keys: { q: "「3つ後ろへずらす」だけの暗号は、**鍵の種類が少ない**から、破られやすいんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 順番に試したら、すぐ読めてまうもんな。", ng: "これはほんま！ ずらす数は少ししかないから、順番に試したらすぐ読めてまうんや。" },
+  https: { q: "「https」で守られるんは、どれや？", opts: ["途中で中身をのぞかれること", "相手が悪者かもしれないこと", "パスワードを忘れること"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 途中の道は守ってくれる。けど、相手は自分で確かめなあかん。", ng: "**途中で中身をのぞかれること**から守るんや。相手が本物かどうかは、アドレスを見て自分でも確かめてな。" },
+  cable: { q: "Wi-Fiで見とる動画。**電波で飛んどる**のは、だいたいどこまでや？", opts: ["動画のサーバーまで全部", "近くのルーターまで", "となりの国まで"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ そこから先は、ほとんど線の旅やな。", ng: "**近くのルーターまで**や。その先は、光ファイバーや海底ケーブルの線を通っていくんやで。" },
+  proto: { q: "もし機械ごとに**ちがう約束ごと**で話したら、どうなる？", opts: ["速く届く", "話が通じない", "安全になる"], a: 1, mood: "think", after: "happy",
+    ok: "せやな！ せやから、みんな同じ**プロトコル**を守っとるんや。", ng: "**話が通じない**んや。荷札の書き方がばらばらやと、だれも読まれへん。せやから、同じプロトコルを守るんやで。" },
+  pass: { q: "Wi-Fiのあいことばに、**一番ええ**のはどれや？", opts: ["長くて、当てにくいもの", "自分の誕生日", "「12345678」"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 長くて当てにくいほど、勝手に入られへんもんな。", ng: "**長くて、当てにくいもの**や。誕生日や簡単な数字は、すぐ当てられてまうで。" },
+};
 export const first = new Map<string, boolean>();
 /** まちがえた問題の、最初の答え。記録の画面で使う */
 export const wrong = new Map<string, Item>();
 let missed: string[] = [];
 
-export async function quiz(id: string): Promise<void> {
-  const q = QUIZ[id]!;
+export async function quiz(id: string, again = false): Promise<void> {
+  const q = (again ? ALT : QUIZ)[id]!;
   document.body.classList.add("quiz");
   const pick = await choose("パチ", q.q, q.opts, q.mood);
   document.body.classList.remove("quiz");
@@ -68,7 +109,7 @@ export async function quiz(id: string): Promise<void> {
   if (!first.has(id)) {
     first.set(id, good);
     if (!good) wrong.set(id, { q: plain(q.q), mine: q.opts[pick]!, right: q.opts[q.a]! });
-  } else if (good && wrong.has(id)) wrong.get(id)!.again = true;
+  } else if (good && wrong.has(id)) wrong.get(id)!.again = "章末で、似た別の問題をといて、正解した";
   missed = missed.filter((m) => m !== id);
   if (!good) missed.push(id);
   sfx(good ? "ok" : "ng");
@@ -79,7 +120,19 @@ export async function quiz(id: string): Promise<void> {
 
 export async function retryMissed(): Promise<void> {
   if (!missed.length) return;
-  await say("パチ", "なあ、さっきまちがえたやつ、もう一回いこか。今度はいけるやろ。", "normal");
-  for (const id of [...missed]) await quiz(id);
+  await say("パチ", "なあ、さっきまちがえたやつの、**そっくりさん**を出すで。場面がちごても、考え方は同じや。", "normal");
+  for (const id of [...missed]) await quiz(id, true);
   missed = [];
+}
+
+/** 保存しておく記録の形。章のはじめに書き出し、つづきから始めるときに読みこむ */
+export interface Memo { me: string; first: [string, boolean][]; wrong: [string, Item][]; missed: string[] }
+export const dump = (): Memo => ({ me: game.me, first: [...first], wrong: [...wrong], missed });
+export function restore(m: Memo): void {
+  game.me = m.me;
+  first.clear();
+  wrong.clear();
+  m.first.forEach(([k, v]) => first.set(k, v));
+  m.wrong.forEach(([k, v]) => wrong.set(k, v));
+  missed = m.missed;
 }

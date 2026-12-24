@@ -4,7 +4,7 @@ import { rateGame, sampleGame, waveGame } from "./games.ts";
 import { quiz, retryMissed, tell } from "./quiz.ts";
 import { BEACH_SKY, beachLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, mood, moveTo, say, setLook, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, mood, moveTo, say, setLook, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter3(seen: Set<string>): Promise<void> {
   const { main, dot } = enter(beachLayers(), BEACH_SKY);
@@ -33,7 +33,7 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   await say("カセばあ", "よく覚えているねえ。でも、テープが**のびて**しまってね。鳴らすたびに、音がくずれるんだよ。", "sad");
   await say("カセばあ", "すり切れる前に、数にして残しておくれ。まずは、**波の読み方**を教えようかね。", "normal");
   hush();
-  await waveGame();
+  await act(waveGame);
   await say("カセばあ", "1秒間にふるえる回数が**周波数**。単位は**ヘルツ**（Hz）だよ。", "normal");
   await quiz("pitch");
   await say("カセばあ", "この先の**メトロさん**が、波を数にしてくれる。最後の1回、心をこめて鳴らすからね。", "happy");
@@ -49,10 +49,10 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   await say("メトロさん", "ええ。絵は「場所」、音は「時間」で区切るだけの違いです。では、カセばあ、お願いします！", "happy");
   hush();
   sfx("song");
-  await sampleGame();
+  await act(sampleGame);
   await say("メトロさん", "お見事。では、1秒に**何回**読み取りましょう。少なすぎると、大変なことになりますよ。", "think");
   hush();
-  await rateGame();
+  await act(rateGame);
   await say("メトロさん", "1秒間に読み取る回数を、**標本化周波数**といいます。", "normal");
   await quiz("cd");
   await quiz("double");

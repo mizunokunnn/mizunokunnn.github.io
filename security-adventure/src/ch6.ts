@@ -5,7 +5,7 @@ import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { roomSvg } from "./scenes.ts";
 import { SQUARE_SKY, squareLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { $, addActor, calm, fade, heroA, hush, leave, mood, moveTo, pachiA, say, setLook, setShot, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addActor, calm, fade, heroA, hush, leave, mood, moveTo, pachiA, say, setLook, setShot, wait, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter6(seen: Set<string>): Promise<void> {
   const main = enter(squareLayers(), SQUARE_SKY, ["neji", "hoko"]);
@@ -33,12 +33,12 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("カベ山さん", "許された人だけが見られる**機密性**。勝手に書きかえられない**完全性**。使いたいときに使える**可用性**。", "normal");
   await say("カベ山さん", "何が起きたかを思い出せば、柱を直せます。お力を！", "happy");
   hush();
-  await sortGame("3本の柱を直そう", "この事件で傷ついたのは、どの柱？", ["機密性", "完全性", "可用性"], [
+  await act(() => sortGame("3本の柱を直そう", "この事件で傷ついたのは、どの柱？", ["機密性", "完全性", "可用性"], [
     { t: "日記を、勝手に読まれた", a: 0, hint: "**見てはいけない人に、見られた**。" },
     { t: "関所の登録を、ニセパチの顔に書きかえられた", a: 1, hint: "正しかった情報が、**勝手に変えられた**。" },
     { t: "図書館の本が凍って、読めなくなった", a: 2, hint: "必要なときに、**使えなくなった**。" },
     { t: "入力した名前を、ほかの人に知られた", a: 0, hint: "**知られてはいけない相手**に、もれてしまった。" },
-  ]);
+  ]));
   main.classList.add("fixed");
   mood(kabe, "happy");
   sfx("find");
@@ -60,7 +60,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("ネジまる", `${game.me}殿、頼む。どうすれば、見分けられるのでござるか！`, "surprise");
   mood(heroA, "normal");
   hush();
-  await finalGame();
+  await act(finalGame);
   sfx("ok");
   mood(heroA, "happy");
   mood(pachiA, "happy");
@@ -89,12 +89,12 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   mood(mane, "happy");
   await say("マネル", "うん……！", "happy");
   hush();
-  await sortGame("旅のおさらい", "この困りごとに、一番役立つのは？", ["バックアップ", "二要素認証", "更新", "デジタル署名"], [
+  await act(() => sortGame("旅のおさらい", "この困りごとに、一番役立つのは？", ["バックアップ", "二要素認証", "更新", "デジタル署名"], [
     { t: "大事なデータが、急に開けなくなった", a: 0, hint: "ホコリンの**昔話**が、助けてくれた。" },
     { t: "合言葉を知られても、勝手に入られないようにしたい", a: 1, hint: "ジョーさんの**二の関所**を思い出そう。" },
     { t: "ソフトに、弱点の穴が見つかった", a: 2, hint: "ネジまるの**分身**が、ふさいでくれた。" },
     { t: "この手紙は、本人が書いて、書きかえられていない？", a: 3, hint: "ヒミちゃんの**印**を、公開鍵で調べた。" },
-  ]);
+  ]));
   setShot();
   hush();
 

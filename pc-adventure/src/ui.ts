@@ -1,5 +1,6 @@
 /** 会話、選択、カメラ、歩く動きなど、どの章でも使う部品 */
 import { hero, pachi, type Mood } from "./chars.ts";
+import { asleep, furi, note, step } from "../../shared/story.ts";
 import type { Layer } from "./scenes.ts";
 import { sfx } from "./sound.ts";
 
@@ -8,7 +9,7 @@ export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode
   if (!e) throw new Error(`見つからない: ${sel}`);
   return e;
 };
-export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+export const wait = (ms: number): Promise<void> => (asleep() ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
 export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** **太字** だけ使える、安全な文字の流しこみ */
@@ -157,7 +158,7 @@ function place(snap = false): void {
   world.querySelectorAll<HTMLElement>(".spot.opt").forEach((b) => b.classList.toggle("dodge", Math.abs(Number(b.dataset.x) - pachiA.x) < 130 && Number(b.dataset.y) > 300));
   for (const a of [heroA, pachiA]) a.el.style.transform = `translate(${a.x.toFixed(1)}px,${a.y}px)`;
 }
-export const snapCamera = (): void => place(true);
+export const snapCamera = (): void => { if (world.childElementCount) place(true); };
 requestAnimationFrame(frame);
 
 const toWorldX = (clientX: number): number => (clientX - stage.getBoundingClientRect().left) / ((stage.clientHeight / 720) * zoom) + camX;
@@ -177,7 +178,7 @@ addEventListener("blur", () => held.clear());
 export function explore(main: HTMLElement, spots: Spot[], limit: number): Promise<string> {
   limitX = limit;
   setTalking(false);
-  return new Promise((done) => {
+  return step("go", () => new Promise<string>((done) => {
     const finish = (id: string): void => {
       atLimit = null;
       onArrive = null;
@@ -204,6 +205,10 @@ export function explore(main: HTMLElement, spots: Spot[], limit: number): Promis
       main.append(b);
       return b;
     });
+  }), (id) => {
+    // 早送りでは、着いた所に立たせるだけ
+    heroA.x = spots.find((s) => s.id === id)?.stop ?? heroA.x;
+    pachiA.x = heroA.x - 175 - 72; // 歩いて着いたときの、少しおくれた位置
   });
 }
 
@@ -213,13 +218,13 @@ let advance: (() => void) | null = null;
 dlg.addEventListener("click", (e) => { if (!(e.target as Element).closest("button.choice, .ask")) advance?.(); });
 stage.addEventListener("click", () => { if (talking) advance?.(); });
 addEventListener("keydown", (e) => {
-  if ((e.key === "Enter" || e.key === " ") && advance && !(e.target as Element).closest("input, button.choice, #sound")) {
+  if ((e.key === "Enter" || e.key === " ") && advance && !(e.target as Element).closest("input, button.choice, #more, #talk")) {
     e.preventDefault();
     if (!e.repeat) advance();
   }
 });
 
-export type Who = "パチ" | "モンバン" | "バンチさん" | "カチコ" | "シマウ館長" | "ピカ三兄弟" | "？？？" | "";
+export type Who = "パチ" | "モンバン" | "バンチさん" | "カチコ" | "オエスさん" | "シマウ館長" | "ピカ三兄弟" | "？？？" | "";
 async function type(who: Who, text: string): Promise<void> {
   dlg.hidden = false;
   dlg.dataset.who = who;
@@ -228,6 +233,7 @@ async function type(who: Who, text: string): Promise<void> {
   choices.replaceChildren();
   next.hidden = true;
   rich(textEl, text);
+  furi(textEl);
   if (calm) return;
   // 文字は最初から置き、見えない部分を順に出す（行の折り返しが途中で動かない）
   const spans: HTMLElement[] = [];
@@ -241,6 +247,12 @@ async function type(who: Who, text: string): Promise<void> {
         f.append(s);
       }
       (n as ChildNode).replaceWith(f);
+    } else if ((n as Element).tagName === "RUBY") {
+      // ふりがなのついた語は、まとめて1つとして出す
+      const s = document.createElement("i");
+      (n as Element).replaceWith(s);
+      s.append(n);
+      spans.push(s);
     } else [...n.childNodes].forEach(split);
   };
   [...textEl.childNodes].forEach(split);
@@ -253,16 +265,20 @@ async function type(who: Who, text: string): Promise<void> {
   }
   advance = null;
   rich(textEl, text);
+  furi(textEl);
 }
 
 export async function say(who: Who, text: string, m?: Mood): Promise<void> {
   setTalking(true);
   if (m && who === npcName && npcA) mood(npcA, m);
   else if (m) mood(pachiA, m);
-  await type(who, text);
-  next.hidden = false;
-  await new Promise<void>((r) => { advance = () => { advance = null; r(); }; });
-  next.hidden = true;
+  note(who, text);
+  await step("say", async () => {
+    await type(who, text);
+    next.hidden = false;
+    await new Promise<void>((r) => { advance = () => { advance = null; r(); }; });
+    next.hidden = true;
+  });
 }
 export function hush(): void {
   dlg.hidden = true;
@@ -272,35 +288,43 @@ export function hush(): void {
 export async function choose(who: Who, text: string, opts: string[], m?: Mood): Promise<number> {
   setTalking(true);
   if (m && who === "パチ") mood(pachiA, m);
-  await type(who, text);
-  return new Promise((r) => {
-    choices.replaceChildren(...opts.map((o, i) => {
-      const b = document.createElement("button");
-      b.className = "choice";
-      b.textContent = o;
-      b.onclick = () => { sfx("click"); choices.replaceChildren(); r(i); };
-      return b;
-    }));
+  note(who, text);
+  const pick = await step("choose", async () => {
+    await type(who, text);
+    return new Promise<number>((r) => {
+      choices.replaceChildren(...opts.map((o, i) => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = o;
+        b.onclick = () => { sfx("click"); choices.replaceChildren(); r(i); };
+        return b;
+      }));
+    });
   });
+  note("自分の答え", opts[pick] ?? "");
+  return pick;
 }
 
 export async function askName(text: string): Promise<string> {
   setTalking(true);
-  await type("パチ", text);
-  return new Promise((r) => {
-    // <form> の送信は、アプリ内プレビューなど制限つきの枠では止められるので使わない
-    const f = document.createElement("div");
-    f.className = "ask";
-    f.innerHTML = `<label for="nick">ニックネーム（6文字まで）</label><input id="nick" maxlength="6" autocomplete="off"><button type="button" class="choice">これでいく</button>`;
-    const ok = (): void => {
-      const name = $<HTMLInputElement>("input", f).value.trim() || "ななし";
-      choices.replaceChildren();
-      r(name);
-    };
-    $<HTMLButtonElement>("button", f).onclick = ok;
-    $<HTMLInputElement>("input", f).onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); ok(); } };
-    choices.replaceChildren(f);
-    $<HTMLInputElement>("input", f).focus({ preventScroll: true });
+  note("パチ", text);
+  return step("name", async () => {
+    await type("パチ", text);
+    return new Promise<string>((r) => {
+      // <form> の送信は、アプリ内プレビューなど制限つきの枠では止められるので使わない
+      const f = document.createElement("div");
+      f.className = "ask";
+      f.innerHTML = `<label for="nick">ニックネーム（6文字まで）</label><input id="nick" maxlength="6" autocomplete="off"><button type="button" class="choice">これでいく</button>`;
+      const ok = (): void => {
+        const name = $<HTMLInputElement>("input", f).value.trim() || "ななし";
+        choices.replaceChildren();
+        r(name);
+      };
+      $<HTMLButtonElement>("button", f).onclick = ok;
+      $<HTMLInputElement>("input", f).onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); ok(); } };
+      choices.replaceChildren(f);
+      $<HTMLInputElement>("input", f).focus({ preventScroll: true });
+    });
   });
 }
 
@@ -346,7 +370,7 @@ export function closePanel(): void { $("#panel").hidden = true; }
 export async function fade(on: boolean, cls = ""): Promise<void> {
   const f = $("#fade");
   f.className = `${cls} ${on ? "on" : ""}`;
-  await wait(calm ? 60 : 480);
+  if (!asleep()) await wait(calm ? 60 : 480);
 }
 
 /** 調べる場所。done は一度だけ調べられる寄り道の会話 */
@@ -364,3 +388,6 @@ export async function walkTo(main: HTMLElement, goalText: string, spot: Spot, ex
     hush();
   }
 }
+
+/** ミニゲームなど、とちゅうの様子は保存せず、終わったかどうかだけを記録する場面 */
+export const act = (play: () => Promise<void>): Promise<void> => step("game", play);

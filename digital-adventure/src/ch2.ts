@@ -5,7 +5,7 @@ import { gradGame, rgbGame, stepGame } from "./games.ts";
 import { quiz, retryMissed, tell } from "./quiz.ts";
 import { WORKS_SKY, worksLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, mood, moveTo, redraw, say, setLook, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, mood, moveTo, redraw, say, setLook, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter2(seen: Set<string>): Promise<void> {
   const { main, dot } = enter(worksLayers(), WORKS_SKY, 1);
@@ -35,7 +35,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("パチ", "ドットに、元の色をつけたってほしいねん！", "normal");
   await say("ピカ三兄弟", "まかせて！ つぼの底に、**元の色のかけら**が残ってたんだ。同じ色を作ってみて！", "happy");
   hush();
-  await rgbGame();
+  await act(rgbGame);
   await say("ピカ三兄弟", "ばっちり！ 3つの**光の強さを数で**残せば、同じ色をいつでも作れるよ！", "happy");
   await quiz("white");
   await quiz("eight");
@@ -49,11 +49,11 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("ノボルさん", "本当の明るさは、坂道のように**なめらか**。でも数で残すには、**どれかの段**に乗せなくてはいけません。", "think");
   await say("ノボルさん", "いちばん近い段の数にすること。これを**量子化**といいます。", "proud");
   hush();
-  await stepGame();
+  await act(stepGame);
   await say("パチ", "段と段の間は、近いほうに寄せてまうんやな。", "think");
   await say("ノボルさん", "はい。そして段の数を**階調**といいます。では、何段あれば、きれいに見えるでしょう？", "normal");
   hush();
-  await gradGame();
+  await act(gradGame);
   await quiz("million");
   await say("ノボルさん", "では、256段でいきましょう。ドットさん、舞台の前へどうぞ！", "happy");
   hush();

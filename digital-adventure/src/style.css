@@ -66,8 +66,7 @@ button{cursor:pointer}
 .spot.opt span{background:#fff;font-size:21px}
 .spot:focus-visible{outline:0}.spot:focus-visible span{outline:5px solid #1669d6;outline-offset:3px}
 
-#goal{position:fixed;left:16px;top:14px;max-width:calc(100% - 140px);background:var(--paper);border:4px solid var(--ink);border-radius:14px;padding:4px 16px;z-index:5}
-#sound{position:fixed;right:16px;top:14px;z-index:40;background:var(--paper);border:4px solid var(--ink);border-radius:14px;padding:4px 14px;min-height:44px}
+#goal{position:fixed;left:16px;top:14px;max-width:calc(100% - 160px);background:var(--paper);border:4px solid var(--ink);border-radius:14px;padding:4px 16px;z-index:5}
 #dialog{position:fixed;left:50%;bottom:20px;width:min(900px,calc(100% - 32px));transform:translateX(-50%);background:var(--paper);border:5px solid var(--ink);border-radius:26px;padding:26px 60px 22px 32px;min-height:136px;font-size:24px;line-height:1.55;z-index:32;cursor:pointer}
 #who{position:absolute;left:24px;top:-24px;background:var(--leaf);border:5px solid var(--ink);border-radius:14px;padding:0 18px;font-size:20px;line-height:1.7}
 [data-who="ホコリン"] #who{background:#cfc6de}[data-who="ホーガン先生"] #who{background:#a5e0d4}[data-who="レンさん"] #who{background:#ffbe7d}[data-who="ドット"] #who{background:#fff}[data-who="ヒナタ"] #who,[data-who="ピカ三兄弟"] #who{background:#ffd23f}[data-who="ノボルさん"] #who,[data-who="オリヨさん"] #who{background:#cfc6e8}[data-who="カセばあ"] #who{background:#ffc4b0}[data-who="メトロさん"] #who{background:#e3b98a}[data-who="ハカルさん"] #who{background:#a5e0d4}[data-who="ギュウさん"] #who{background:#b9d3f0}[data-who="ハブキチ"] #who{background:#ffbe7d}[data-who="パラ座長"] #who{background:#ffb0a0}
@@ -223,3 +222,12 @@ span.tile{font-size:20px}
 .think{margin:18px 0;padding:12px 16px 16px;border:3px solid #c9bfae;border-radius:16px;background:#fff;text-align:left}
 .think label{display:block}.think textarea{display:block;width:100%;min-height:78px;margin:6px 0;padding:8px 10px;border:3px solid var(--ink);border-radius:10px;background:#fff;resize:vertical;user-select:text;-webkit-user-select:text}
 .think p{font-size:15px}.think .rec{display:block;margin:8px auto 0;min-height:46px;font-size:17px;padding:5px 18px}
+#title #saved{width:min(560px,100%);margin:18px 0 0;font-size:16px;line-height:1.6;background:#fffaf0dd;border-radius:14px;padding:8px 14px}
+#title:has(#pick:not([hidden])) #saved{order:1}
+#forget{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 14px;min-height:44px}
+.sheet .quit{margin-top:14px}
+.furi #line{line-height:1.95}.furi :is(.card .lead,.card .tip,.sheet li){line-height:1.9}
+#menu:has(#resume:not([hidden])) .big{font-size:20px;padding:8px 20px}
+#menu #resume{white-space:nowrap}
+#forget{display:block;margin:4px auto 0}
+.furi :is(.fact,.row,.big-card,.seg button){word-break:normal;overflow-wrap:anywhere;min-width:0}

@@ -1,4 +1,4 @@
-/** クイズと、章をまたいで持ち歩く記録（ブラウザには保存しない） */
+/** クイズと、章をまたいで持ち歩く記録 */
 import { plain, type Item } from "../../shared/record.ts";
 import type { Mood } from "./chars.ts";
 import { sfx } from "./sound.ts";
@@ -54,13 +54,54 @@ const QUIZ: Record<string, Quiz> = {
   paper: { q: "これで写しは残ったし、**元の紙の絵は、もう捨ててもええ**よな？", opts: YN, a: 1, mood: "think",
     ok: "せやな。写しきれんかったもんは、**元の絵にしか残ってへん**。両方大事にせな。", ng: "あかんで！ 写すときにこぼれた細かい所は、**元の絵にしか残ってへん**。両方大事にするんや。" },
 };
+/** 章末の「もう一度」で出す、同じことを別の場面で聞く問題 */
+const ALT: Record<string, Quiz> = {
+  digital: { q: "針がなめらかに回る時計と、「10:25」と数字が出る時計。**デジタル**はどっちや？", opts: ["針の時計", "数字の時計"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 区切った数で見せるんがデジタルやな。", ng: "**数字の時計**や。針みたいに、なめらかに続く量で見せるんは**アナログ**やで。" },
+  same: { q: "ますを細かくして写したら、元の絵に**近づくことはできる**んやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ まったく同じにはならへんけど、近づくことはできるんや。", ng: "これはほんま！ まったく同じにはならへんけど、細かくするほど**近づく**んやで。" },
+  four: { q: "ほな、**10×10**の絵を、縦も横も3倍の**30×30**にしたら、画素の数は何倍や？", opts: ["3倍", "6倍", "9倍"], a: 2, mood: "think", after: "happy",
+    ok: "せや！ 縦で3倍、横で3倍やから、3×3で**9倍**。100個が、900個や。", ng: "**9倍**や。縦で3倍、横で3倍やから、3×3＝9。100個が、900個になるんやな。" },
+  zoom: { q: "友だちに小さくぼやけた写真をもろた。**細かい所まで見たい**とき、どうするんがええ？", opts: ["画面いっぱいに引きのばす", "元の大きい写真を、もらい直す", "何回も保存し直す"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 細かい情報が残っとるんは、元の写真のほうやもんな。", ng: "**もらい直す**んや。写すときに取らんかった情報は、引きのばしても出てこうへんからな。" },
+  white: { q: "赤・緑・青の光を、**3つとも消したら**、画面は何色になる？", opts: ["白", "黒", "灰色"], a: 1, mood: "think", after: "happy",
+    ok: "せや、真っ暗やから**黒**！ 光がないんやもんな。", ng: "**黒**や。光がないから、真っ暗なんやな。白は、3つとも強く光らせたときや。" },
+  eight: { q: "ほな、赤・緑・青をそれぞれ「**消す・弱い・強い**」の3段にしたら、何色作れる？", opts: ["9色", "27色", "81色"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 3×3×3で、**27色**やな。", ng: "**27色**や。赤で3通り、緑で3通り、青で3通り。かけて、3×3×3＝27やな。" },
+  million: { q: "光の強さを分ける**段の数を増やしたら**、作れる色の数も増えるんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 段が多いほど、色の変わり目がなめらかになるんや。", ng: "これはほんま！ 組み合わせが増えるから、作れる色も増えて、変わり目がなめらかになるんやで。" },
+  pitch: { q: "同じ高さの声のまま、**小さい声**にしたら、波はどう変わる？", opts: ["波の数が減る", "波の幅が小さくなる", "何も変わらない"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 高さは同じやから、**波の数**はそのままなんやな。", ng: "**波の幅が小さくなる**んや。波の数が減ったら、低い声になってまうで。" },
+  cd: { q: "一番高い音が**4,000Hz**の歌。元の波に戻せる標本化周波数は、どれや？", opts: ["4,000Hz", "6,000Hz", "10,000Hz"], a: 2, mood: "think", after: "happy",
+    ok: "せや！ 4,000の2倍は8,000。それより**多い**のは、10,000だけやな。", ng: "**10,000Hz**や。4,000の2倍の8,000より、多く読まなあかんからな。" },
+  double: { q: "同じ読み取り方で、**10秒の歌を30秒**にしたら、データの量は何倍になる？", opts: ["変わらない", "3倍", "9倍"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 時間が3倍なら、残す数も**3倍**やもんな。", ng: "**3倍**や。時間が3倍になったら、残す数も3倍になるからな。" },
+  bit: { q: "3けたで8通り。ほな、**5けた**やったら、何通り表せる？", opts: ["10通り", "13通り", "32通り"], a: 2, mood: "think", after: "happy",
+    ok: "せや！ 8、16、32。**1けたで2倍**ずつ増えるんやな。", ng: "**32通り**や。1けた増えるごとに2倍やから、8、16、32と増えるんやで。" },
+  byte: { q: "ほな、**24ビット**は、何バイトや？", opts: ["2バイト", "3バイト", "24バイト"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 8ビットで1バイトやから、24÷8で**3バイト**やな。", ng: "**3バイト**や。8ビットで1バイトやから、24÷8＝3やで。" },
+  twice: { q: "1画素の色は24ビットのまま、**画素の数だけ半分**にした。絵のデータの量は、どうなる？", opts: ["半分になる", "4分の1になる", "変わらない"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 画素の数×1画素のビット数やから、画素が半分なら量も半分や。", ng: "**半分**や。データの量は、画素の数×1画素のビット数。片方が半分なら、量も半分やな。" },
+  undo: { q: "「同じもんが何個続くか」で縮める技。**一番短くなる**のは、どの並びや？", opts: ["白黒白黒白黒", "白白白白白白", "白黒黒白黒白"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 「白6」だけですむもんな。続くほど、よう縮むんや。", ng: "**白白白白白白**や。「白6」だけですむからな。白黒白黒みたいやと、かえって長くなるで。" },
+  text: { q: "ハブキチの技みたいに、**気づきにくい所を省いて**縮めてもええのは、どれや？", opts: ["ゲームのプログラム", "景色の写真", "住所の一覧"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 写真なら、少し省いても人の目には気づきにくいもんな。", ng: "**景色の写真**や。プログラムや住所は、1文字変わっただけで困るから、元に戻せる方法で縮めるんや。" },
+  space: { q: "**JPEG**で縮めた写真も、開いたら**ぴったり元のデータ**に戻るんやで。", opts: YN, a: 1, mood: "proud",
+    ok: "うっ。JPEGは、省いた分が戻らん**非可逆圧縮**やったな。", ng: "うそやねん。JPEGは**非可逆圧縮**。省いた分は戻らへん。ぴったり戻るんは、ZIPみたいな可逆圧縮や。" },
+  copy: { q: "写真のデータを友だちに送ったら、**手もとの写真は少しぼやける**んやろ？", opts: YN, a: 1, mood: "think",
+    ok: "せやな。0と1を書き写して送るだけやから、元のデータは変わらへん。", ng: "うそやで。0と1を書き写して送るだけ。送っても、手もとのデータは変わらへん。" },
+  movie: { q: "**1秒24枚**の動画を10秒とった。写真で言うたら、何枚ぶんや？", opts: ["24枚", "34枚", "240枚"], a: 2, mood: "think", after: "happy",
+    ok: "せや！ 24×10で**240枚**。圧縮せんと、大変な量やな。", ng: "**240枚**や。1秒で24枚やから、10秒なら24×10＝240やな。" },
+  paper: { q: "古い手紙をスマホで撮った。**写真に残らん**のは、どれや？", opts: ["書いてある言葉", "紙の手ざわり", "紙の色"], a: 1, mood: "think", after: "happy",
+    ok: "せやな。手ざわりは、**本物にしか残ってへん**。", ng: "**紙の手ざわり**や。写真に取りこめるんは、目に見えるもんだけ。せやから、本物も大事にするんや。" },
+};
 export const first = new Map<string, boolean>();
 /** まちがえた問題の、最初の答え。記録の画面で使う */
 export const wrong = new Map<string, Item>();
 let missed: string[] = [];
 
-export async function quiz(id: string): Promise<void> {
-  const q = QUIZ[id]!;
+export async function quiz(id: string, again = false): Promise<void> {
+  const q = (again ? ALT : QUIZ)[id]!;
   document.body.classList.add("quiz");
   const pick = await choose("パチ", q.q, q.opts, q.mood);
   document.body.classList.remove("quiz");
@@ -68,7 +109,7 @@ export async function quiz(id: string): Promise<void> {
   if (!first.has(id)) {
     first.set(id, good);
     if (!good) wrong.set(id, { q: plain(q.q), mine: q.opts[pick]!, right: q.opts[q.a]! });
-  } else if (good && wrong.has(id)) wrong.get(id)!.again = true;
+  } else if (good && wrong.has(id)) wrong.get(id)!.again = "章末で、似た別の問題をといて、正解した";
   missed = missed.filter((m) => m !== id);
   if (!good) missed.push(id);
   sfx(good ? "ok" : "ng");
@@ -79,7 +120,19 @@ export async function quiz(id: string): Promise<void> {
 
 export async function retryMissed(): Promise<void> {
   if (!missed.length) return;
-  await say("パチ", "なあ、さっきまちがえたやつ、もう一回いこか。今度はいけるやろ。", "normal");
-  for (const id of [...missed]) await quiz(id);
+  await say("パチ", "なあ、さっきまちがえたやつの、**そっくりさん**を出すで。場面がちごても、考え方は同じや。", "normal");
+  for (const id of [...missed]) await quiz(id, true);
   missed = [];
+}
+
+/** 保存しておく記録の形。章のはじめに書き出し、つづきから始めるときに読みこむ */
+export interface Memo { me: string; first: [string, boolean][]; wrong: [string, Item][]; missed: string[] }
+export const dump = (): Memo => ({ me: game.me, first: [...first], wrong: [...wrong], missed });
+export function restore(m: Memo): void {
+  game.me = m.me;
+  first.clear();
+  wrong.clear();
+  m.first.forEach(([k, v]) => first.set(k, v));
+  m.wrong.forEach(([k, v]) => wrong.set(k, v));
+  missed = m.missed;
 }

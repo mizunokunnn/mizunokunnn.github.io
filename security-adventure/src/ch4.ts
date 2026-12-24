@@ -4,7 +4,7 @@ import { backupGame, restoreGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { ICE_SKY, iceLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, join, leave, mood, moveTo, say, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, join, leave, mood, moveTo, say, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter4(seen: Set<string>): Promise<void> {
   const main = enter(iceLayers(), ICE_SKY, ["neji"]);
@@ -51,7 +51,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await quiz("ransom");
   await say("シマウ館長", "……次は、失敗しません。控えの置き場所を、いっしょに、考えてください。", "normal");
   hush();
-  await backupGame();
+  await act(backupGame);
   await say("シマウ館長", "……なるほど。**バックアップ**は、離して、置く。ですが、今回の分は、もう……。", "sad");
   await say("？？？", "昔々、あるところに、パチという子がおってのう……。", "normal", "hoko");
   hush();
@@ -66,7 +66,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("ホコリン", "10年分、一字一句じゃ。長すぎると言って、だれも最後まで聞いてくれんがのう。", "sad");
   await say("ネジまる", "ご老体の昔話こそ、**離れた場所にある控え**でござる！", "proud");
   hush();
-  await restoreGame();
+  await act(restoreGame);
   main.classList.add("thaw");
   mood(shima, "happy");
   sfx("find");

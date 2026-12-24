@@ -4,7 +4,7 @@ import { addressGame, dnsGame } from "./games2.ts";
 import { quiz, retryMissed, tell } from "./quiz.ts";
 import { HOUSE_SKY, houseLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, mood, say, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, mood, say, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter2(seen: Set<string>): Promise<void> {
   const { main } = enter(houseLayers(), HOUSE_SKY);
@@ -33,7 +33,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("ルーさん", "おそれながら、それでは届きません。宛先は**IPアドレス**でお願いいたします。", "sad");
   await say("ルーさん", "ネットワークの中で機械を見分ける、住所のような番号でございます。", "normal");
   hush();
-  await addressGame();
+  await act(addressGame);
   mood(heroA, "happy");
   await say("ルーさん", "お見事です。家の中あてはそのまま、外あては外へ。それがルーターの仕事でございます。", "happy");
   await say("ルーさん", "今の番号は、**IPv4**という形。もっと長い**IPv6**も、広く使われております。", "normal");
@@ -48,7 +48,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("フクロ先生", "メッセージは、まずアプリの**サーバー**へ送るんじゃ。そこから、ソラのスマホへ届く。", "think");
   await say("フクロ先生", "サーバーの名前は「chat.example.jp」。よく似た名前が多いから、気をつけるんじゃぞ。", "normal");
   hush();
-  await dnsGame();
+  await act(dnsGame);
   sfx("find");
   await tell("4つの荷札に、宛先「203.0.113.25」を書きこんだ。");
   await say("フクロ先生", "そっくりな名前で、**にせのサイト**へ連れていく悪者もおる。1文字ずつ見るんじゃ。", "think");

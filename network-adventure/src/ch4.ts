@@ -4,7 +4,7 @@ import { ackGame, sortGame } from "./games2.ts";
 import { quiz, retryMissed, tell } from "./quiz.ts";
 import { SEA_SKY, seaLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, calm, fade, heroA, hush, join, leave, load, mood, moveTo, pachiA, say, wait, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, calm, fade, heroA, hush, join, leave, load, mood, moveTo, pachiA, say, wait, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter4(seen: Set<string>): Promise<void> {
   const { main, neji, hoko } = enter(seaLayers(), SEA_SKY);
@@ -52,7 +52,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("タコ局長", "これを**パケットロス**という。だから、届いた番号を確かめる決まりがある。", "proud");
   await say("タコ局長", "ちょうど、行き先のサーバーから確認の電報が来ている。8本の手では足りん、手伝ってくれ。", "think");
   hush();
-  await ackGame();
+  await act(ackGame);
   await quiz("resend");
   await say("タコ局長", "送り主のパソコンは、届いたとわかるまで**控えを取ってある**。もう一度、送ってもらおう。", "happy");
   sfx("zap");
@@ -70,12 +70,12 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await quiz("copy");
   await say("タコ局長", "ただし、いつも送り直すとは限らん。通話のように、**待っていられない**通信もあるのだ。", "think");
   hush();
-  await sortGame("送り直す？ 先へ急ぐ？", "少し抜けたとき、どっちが向いている？", ["送り直して正確に", "気にせず先へ急ぐ"], [
+  await act(() => sortGame("送り直す？ 先へ急ぐ？", "少し抜けたとき、どっちが向いている？", ["送り直して正確に", "気にせず先へ急ぐ"], [
     { t: "友だちへのメッセージ", a: 0, hint: "「ない」が抜けたら、意味が**逆**になってしまう。" },
     { t: "ビデオ通話", a: 1, hint: "1秒前の声を待っていると、**会話が止まって**しまう。" },
     { t: "レポートのファイル", a: 0, hint: "一部が欠けると、ファイルが**開けなく**なるかもしれない。" },
     { t: "オンラインゲームの動き", a: 1, hint: "昔の位置より、**今の位置**が大事。待つとカクカクする。" },
-  ]);
+  ]));
   await say("タコ局長", "うむ、よくわかっている。目的に合わせて、送り方を選ぶのだ。", "happy");
   hush();
   join(back);

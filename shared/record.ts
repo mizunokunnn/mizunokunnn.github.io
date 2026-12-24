@@ -1,8 +1,8 @@
 /** 学習の記録：まちがえた問題と、自分の言葉で書いたふり返りを1枚にまとめ、画像か印刷で提出できるようにする。
  *  どのゲームからも使う共通の部品。デジタ島ぐらしだけはビルドがないので、直したら次の命令で js/record.js を作り直す
  *  （white-hacker で）npx esbuild ../shared/record.ts --bundle --format=iife --global-name=RECORD --target=es2022 --charset=utf8 --outfile=../digita-island/js/record.js
- *  ブラウザにも外部にも、何も送らず残さない */
-export interface Item { q: string; mine: string; right?: string; again?: boolean }
+ *  外部には何も送らない。この部品は保存もしない（残すかどうかは、使うゲームが決める） */
+export interface Item { q: string; mine: string; right?: string; /** もう一度といて正解した。別の問題だったときは、その説明の文 */ again?: boolean | string }
 export interface Part { title: string; score: string; items: Item[]; ask: string; text: string }
 
 const CSS = `#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9edf1;color:#222;padding:16px 12px 40px;font-size:16px;line-height:1.6;text-align:left;font-weight:400;user-select:text;-webkit-user-select:text}
@@ -29,7 +29,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = ""):
 export const plain = (t: string): string => t.replace(/\*\*|\u2060/g, "");
 const two = (n: number): string => String(n).padStart(2, "0");
 const stamp = (d: Date): string => `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
-const lines = (it: Item): string[] => [`自分の答え：${it.mine}`, ...(it.right ? [`正しい答え：${it.right}`] : []), ...(it.again ? ["もう一度といて、正解した"] : [])];
+const lines = (it: Item): string[] => [`自分の答え：${it.mine}`, ...(it.right ? [`正しい答え：${it.right}`] : []), ...(it.again ? [it.again === true ? "もう一度といて、正解した" : it.again] : [])];
 /** 組・番号・名前は、記録を開きなおしても入れ直さずにすむように、画面を閉じるまで覚えておく */
 let owner = "";
 

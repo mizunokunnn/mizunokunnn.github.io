@@ -4,7 +4,7 @@ import { binGame, codeGame, sizeGame } from "./games.ts";
 import { quiz, retryMissed, tell } from "./quiz.ts";
 import { LOOM_SKY, loomLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, mood, say, setLook, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, mood, say, setLook, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter4(seen: Set<string>): Promise<void> {
   const { main, hoko } = enter(loomLayers(), LOOM_SKY);
@@ -33,12 +33,12 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("パチ", "数字も、2とか7とかあるで。0と1だけで、どうやって書くん？", "think");
   await say("オリヨさん", "けたごとに、**1、2、4、8……**と重みをつけますの。使うけたを1に。これが**2進数**です。", "normal");
   hush();
-  await binGame();
+  await act(binGame);
   await say("オリヨさん", "まあ、お上手！ 0か1の、1けたぶんを**1ビット**と呼びますのよ。", "happy");
   await quiz("bit");
   await say("オリヨさん", "数にできたものは、何でも0と1に直せます。これを**符号化**といいますの。", "normal");
   hush();
-  await codeGame();
+  await act(codeGame);
   await say("ドット", "きいろが、いち、いち、いち、いち、ぜろ、ぜろ！ うたみたい！", "happy");
   await say("オリヨさん", "標本化、量子化、符号化。この3つで、**デジタル化の完成**です。さあ、織りますわよ！", "proud");
   hush();
@@ -57,7 +57,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("ハカルさん", "はい、次の方どうぞ。データの重さをはかる、**ハカル**です。単位は**バイト**です。", "normal");
   await quiz("byte");
   hush();
-  await sizeGame();
+  await act(sizeGame);
   cloth(hoko, "83,456");
   main.classList.add("lit");
   mood(hakaru, "surprise");

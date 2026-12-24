@@ -168,6 +168,19 @@ export function kachiko(mood: Mood = "normal"): string {
   <g class="arm"><path d="M84 214 Q48 214 40 184 Q50 168 64 180 Q72 194 92 192Z" fill="#fff" ${line()}/></g><path d="M216 214 Q252 226 252 250 Q240 262 228 250 Q222 238 208 238Z" fill="#fff" ${line()}/>`;
 }
 
+/** オエスさん：OS。アプリの頼みを聞いて、仕事と場所を割りふる案内係 */
+export function oesu(mood: Mood = "normal"): string {
+  return `${shoes("#3d4759")}<path d="M96 196 Q150 178 204 196 L222 290 H78Z" fill="#2f7f8f" ${line(7)}/><path d="M188 190 L204 196 L222 290 H196Z" fill="#22626f"/>
+  <path d="M132 190 L150 214 L168 190Z" fill="#fff" ${line(5)}/><path d="M150 214 V290" ${line(5)}/>
+  <rect x="68" y="46" width="164" height="142" rx="34" fill="#dff3f1" ${line(7)}/><path d="M206 50 Q228 58 228 84 V152 Q228 180 204 184 Q216 160 214 112 Q214 72 206 50Z" fill="#b5dcd9"/>
+  <path d="M66 104 Q64 20 150 20 Q236 20 234 104" fill="none" ${line(15)}/><path d="M66 104 Q64 20 150 20 Q236 20 234 104" fill="none" stroke="#ffd23f" stroke-width="6"/>
+  <rect x="46" y="92" width="34" height="56" rx="15" fill="#ffd23f" ${line()}/><rect x="220" y="92" width="34" height="56" rx="15" fill="#ffd23f" ${line()}/>
+  <path d="M64 148 Q66 196 112 186" fill="none" ${line(6)}/><circle cx="116" cy="184" r="8" fill="${INK}"/>
+  ${cheeks(150, 142, 46)}${face(mood, 150, 112, 32, 0.92)}
+  <g class="arm"><path d="M88 214 Q50 210 42 180 Q52 164 66 176 Q74 190 96 194Z" fill="#dff3f1" ${line()}/></g>
+  <path d="M206 210 Q232 214 236 232 L214 248 Q206 236 198 236Z" fill="#dff3f1" ${line()}/><rect x="178" y="224" width="70" height="52" rx="6" fill="#fff" ${line()}/><path d="M190 240 h46 M190 252 h46 M190 264 h28" ${line(4)}/>`;
+}
+
 /** シマウ館長：ストレージ図書館の主。ゆっくりだが絶対に忘れないシマウマ */
 export function shimau(mood: Mood = "normal"): string {
   return `${shoes("#5b4038")}<path d="M88 208 Q150 190 212 208 L222 288 H78Z" fill="#6b5bb0" ${line(7)}/><path d="M150 206 V288" ${line(5)}/>

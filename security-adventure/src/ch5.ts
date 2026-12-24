@@ -4,7 +4,7 @@ import { keyGame, signGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { FORGE_SKY, forgeLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, mood, say, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, mood, say, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter5(seen: Set<string>): Promise<void> {
   const main = enter(forgeLayers(), FORGE_SKY, ["neji", "hoko"]);
@@ -35,7 +35,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await say("ネジまる", "以前の旅では、閉めるのも開けるのも、**同じ鍵**でござった。", "think");
   await say("コウちゃん", "それは**共通鍵暗号**。速いけど、鍵をこっそり渡すのが大変でしょ？ わたしたちは**公開鍵暗号**！", "happy");
   hush();
-  await keyGame();
+  await act(keyGame);
   await say("コウちゃん", "すごーい、ばっちり！ 本物のインターネットでは、2つのやり方を組み合わせて使ってるよ。", "happy");
   await quiz("pub");
   await say("パチ", "ほんで、このサインの模様は、何なん？", "think");
@@ -49,7 +49,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await say("ヒミちゃん", "みんなに配った**公開鍵**で、調べられるの。箱を閉めるのとは別の、もう1つの役目です。", "normal");
   await say("ヒミちゃん", "まずは、印のもとになる番号から見てみましょう。", "normal");
   hush();
-  await signGame();
+  await act(signGame);
   await quiz("sign");
   await say("ホコリン", "じゃが、その公開鍵が、ニセモノの配ったものじゃったら、どうするんじゃ？", "think");
   await say("ヒミちゃん", "いい質問です。だから、信頼できる**認証局**が「この鍵は本人のもの」と**電子証明書**を出すの。", "happy");

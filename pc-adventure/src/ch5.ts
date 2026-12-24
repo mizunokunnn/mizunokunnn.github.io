@@ -5,7 +5,7 @@ import { game, quiz, retryMissed } from "./quiz.ts";
 import { roomSvg } from "./scenes.ts";
 import { W2, stageLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { $, addNpc, calm, fade, heroA, hush, mood, moveNpc, say, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addNpc, calm, fade, heroA, hush, mood, moveNpc, say, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter5(seen: Set<string>): Promise<void> {
   const main = setScene(stageLayers(), W2, 330);
@@ -34,7 +34,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await say("ピカ三兄弟", "画面の色は、ぜーんぶ、ぼくらの光を混ぜて作るんだ！", "happy");
   await quiz("mix");
   await say("ピカ三兄弟", "百聞は一見にしかず！ やってみて！", "happy");
-  await rgbGame();
+  await act(rgbGame);
   await say("ピカ三兄弟", "ばっちり！ 明るさも変えると、約1677万色も作れるよ！", "happy");
   hush();
 
@@ -44,7 +44,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await quiz("pixel");
   await say("パチ", `いよいよやな、${game.me}。「A」を、光に変える時や。`, "normal");
   await say("ピカ三兄弟", "「A」の形の設計図は、これ！ 1の所を光らせて！", "proud");
-  await pixelGame();
+  await act(pixelGame);
   main.classList.add("lit");
   heroA.el.classList.remove("coded", "code8");
   mood(heroA, "happy");
@@ -56,13 +56,13 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   moveNpc(2360);
   await walkTo(main, "外の光が見える。画面の出口へ行こう", { id: "exit", x: 2240, y: 96, stop: 2080, label: "ここ！" }, extras, seen);
   await say("パチ", "この先が、外の世界や。……その前に、最後のおさらいしよか。", "normal");
-  await sortGame("旅のおさらい", "この場所の役目は、どれ？", ["入力", "記憶", "制御と演算", "出力"], [
+  await act(() => sortGame("旅のおさらい", "この場所の役目は、どれ？", ["入力", "記憶", "制御と演算", "出力"], [
     { t: "キーボード", a: 0, hint: "人間のしたいことを、パソコンに**伝える**所だった。" },
     { t: "メモリの町", a: 1, hint: "番地をつけて、データを**覚えておく**所だった。" },
     { t: "CPU工場", a: 2, hint: "カチコが合図を出して、**計算と判断**をしていた。" },
     { t: "ストレージ図書館", a: 1, hint: "電源を切っても**消えない**本棚があった。" },
     { t: "画面の舞台", a: 3, hint: "人間に**見せる**所。キーボードとは反対の向き。" },
-  ]);
+  ]));
   await say("パチ", "入力、記憶、制御、演算、出力。合わせて**五大装置**や。これはほんまやで。", "proud");
   await retryMissed();
   await say("パチ", "ほな、ここでお別れやな。オレは電気の子やから、外には出られへん。", "normal");

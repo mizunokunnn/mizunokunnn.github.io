@@ -6,7 +6,7 @@ import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { roomSvg } from "./scenes.ts";
 import { SORA_SKY, soraLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { $, addActor, calm, fade, heroA, hush, leave, load, mood, moveTo, pachiA, say, setLook, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addActor, calm, fade, heroA, hush, leave, load, mood, moveTo, pachiA, say, setLook, wait, walkTo, type Extra } from "./ui.ts";
 
 /** スマホの画面。got は届いた数 */
 function screen(main: HTMLElement, got: number): void {
@@ -60,7 +60,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("ルーさんのまご", "あとは置き場所なの。いちばん電波が届く場所、いっしょに探して！", "normal");
   mood(heroA, "normal");
   hush();
-  await wifiGame();
+  await act(wifiGame);
   main.classList.remove("off");
   sfx("find");
   await say("ルーさんのまご", "飛んだ飛んだ！ これでスマホまで、ひとっ飛びだよ！", "happy");
@@ -96,7 +96,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("ホコリン", "機械も国もちがうのに、よく届くもんじゃ。みんなが、同じ約束を守っとるおかげじゃのう。", "normal");
   await quiz("proto");
   hush();
-  await stepsGame();
+  await act(stepsGame);
   await retryMissed();
   sfx("find");
   await tell("ピコン。スマホが光った。ソラが、返事を書いている。");

@@ -1,4 +1,4 @@
-/** クイズと、章をまたいで持ち歩く記録（ブラウザには保存しない） */
+/** クイズと、章をまたいで持ち歩く記録 */
 import { plain, type Item } from "../../shared/record.ts";
 import type { Mood } from "./chars.ts";
 import { sfx } from "./sound.ts";
@@ -52,13 +52,52 @@ const QUIZ: Record<string, Quiz> = {
   law: { q: "友だちの合言葉を、いたずらで使って入るだけなら、**悪いことにはならへん**よな。", opts: YN, a: 1, mood: "think",
     ok: "せやな。**不正アクセス禁止法**っちゅう法律で、禁止されとる。", ng: "あかんで！ いたずらでも、人の合言葉で勝手に入るんは、**不正アクセス禁止法**で禁止されとる。" },
 };
+/** 章末の「もう一度」で出す、同じことを別の場面で聞く問題 */
+const ALT: Record<string, Quiz> = {
+  hurry: { q: "「今日中に手続きしないと、使えなくなります」。こんなメールが来たら、**まずどうする**？", opts: ["急いでボタンを押す", "いったん止まって確かめる", "友だちにも送る"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 期限で急がせるんも、よくある手口やもんな。", ng: "**いったん止まって確かめる**んや。期限で急がせて、考える時間をうばうんは、よくある手口やで。" },
+  check: { q: "宅配便の会社から「お荷物の確認はこちら」とメッセージ。**一番安全なん**はどれや？", opts: ["書いてあるリンクを開く", "公式アプリで荷物を調べる", "名前と住所を返信する"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 自分の知っとる道から調べたら、だまされへんな。", ng: "**公式アプリで調べる**んや。届いたリンクは、ニセモノのサイトにつながっとることがあるからな。" },
+  tell: { q: "友だちが「変なサイトにパスワードを入れてもうた」やって。**何て言うたらええ**？", opts: ["だまっておこう", "すぐ大人に相談して、パスワードを変えよう", "来週考えよう"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 早いほど、被害を小さくできるもんな。", ng: "**すぐ大人に相談して、パスワードを変える**んや。待っとる間に、使われてまうかもしれへん。" },
+  wall: { q: "壁があっても、**更新や合言葉などの守りも重ねとく**んが大事なんやで。", opts: YN, a: 0, mood: "proud", after: "happy",
+    ok: "せやろ！ 1つ破られても、次の守りで止められるからな。", ng: "これはほんま！ 1つの守りだけやと、破られたら終わり。重ねとくから、次で止められるんや。" },
+  reuse: { q: "ゲームのサイトから合言葉がもれた。**同じ合言葉**を使っとった通販サイトは、どうなる？", opts: ["関係ないから安全", "勝手に入られるかもしれない", "自動で合言葉が変わる"], a: 1, mood: "think", after: "happy",
+    ok: "せや。もれた合言葉は、ほかのサイトでも試されるんやな。", ng: "**勝手に入られるかもしれない**んや。悪者は、もれた合言葉をほかのサイトでも試すからな。" },
+  two: { q: "**二要素認証**になっとるんは、どれや？", opts: ["合言葉と、誕生日", "合言葉と、スマホに届く番号", "指紋と、顔"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 「知っとること」と「持っとる物」で、種類がちがうもんな。", ng: "**合言葉と、スマホに届く番号**や。「知っとること」と「持っとる物」やな。指紋と顔は、どっちも体の一部で同じ種類や。" },
+  guest: { q: "文化祭の会計ファイル。**見たり直したりできる人**は、どう決める？", opts: ["クラス全員にする", "会計の係だけにする", "だれでもよいことにする"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 必要な人だけにしといたら、うっかり消されることも減るな。", ng: "**会計の係だけ**や。必要な人にだけ、必要な分だけ許すんが、アクセス権の考え方やで。" },
+  trojan: { q: "アプリを入れる前に、**見ておくとええ**のはどれや？", opts: ["アイコンのかわいさ", "作った人や評判、求められる許可", "名前の長さ"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ ライトのアプリが連絡先を見たがったら、あやしいもんな。", ng: "**作った人や評判、求められる許可**や。ライトのアプリが連絡先を見たがるような、変なところに気づけるで。" },
+  silent: { q: "スマホが普通に動いとっても、**感染しとることはある**んやで。", opts: YN, a: 0, mood: "proud", after: "sad",
+    ok: "……せやねん。静かに隠れるやつもおるから、普段の対策が大事なんや。", ng: "これはほんまや。気づかれんように隠れるやつもおる。せやから、対策ソフトで調べとくんやで。" },
+  update: { q: "ソフトの**更新**をする、一番大事な理由はどれや？", opts: ["弱点の穴をふさぐため", "画面を明るくするため", "写真を増やすため"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 穴をふさがんと、そこから入られてまうもんな。", ng: "**弱点の穴をふさぐため**や。見つかった穴をそのままにすると、そこをねらわれるんやで。" },
+  pay: { q: "ランサムウェアにやられてもうた。**まずどうする**？", opts: ["すぐお金を払う", "ネットから切り離して、大人や警察に相談する", "だまって使い続ける"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 切り離したら、ほかの機械にうつるんも防げるな。", ng: "**切り離して相談**や。払っても戻るとは限らんし、つないだままやと、ほかの機械にうつることがあるで。" },
+  ransom: { q: "ランサムウェアは、データを**勝手に暗号にして**、開けられんようにするんやで。", opts: YN, a: 0, mood: "proud", after: "sad",
+    ok: "せやねん。ほんで「戻してほしければ払え」って言うてくるんや。", ng: "これはほんまや。暗号にして開けられんようにして、戻す代わりにお金を要求するんやで。" },
+  backup: { q: "控えを入れた外付けの機械。取り終わったら、**どうしとくんがええ**？", opts: ["ずっとつないでおく", "外して、別の所にしまう", "中身を消しておく"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ つないだままやと、いっしょに凍らされるかもしれんもんな。", ng: "**外して、別の所にしまう**んや。つないだままやと、感染したときに控えまでやられてまうで。" },
+  pub: { q: "友だちがオレの公開鍵で閉めた箱。**開けられる**のは、どの鍵や？", opts: ["オレの公開鍵", "オレの秘密鍵", "友だちの秘密鍵"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 組になる秘密鍵を持っとる、オレだけが開けられるんやな。", ng: "**オレの秘密鍵**や。公開鍵で閉めた箱は、組になる秘密鍵でしか開けられへんのやで。" },
+  sign: { q: "届いた手紙の署名を、**確かめる**ときに使うんは、どの鍵や？", opts: ["送った人の公開鍵", "送った人の秘密鍵", "自分の秘密鍵"], a: 0, mood: "think", after: "happy",
+    ok: "せや！ 公開鍵やから、だれでも確かめられるんやな。", ng: "**送った人の公開鍵**や。作るときは本人の秘密鍵、確かめるときは公開鍵やで。" },
+  cert: { q: "電子証明書は、**自分で「本物です」と書いたら**、それで信じてもらえるんやで。", opts: YN, a: 1, mood: "proud",
+    ok: "うっ。それやと、ニセモンでも書けてまうもんな。認証局が確かめるんやった。", ng: "うそやねん。それやと、ニセモンでも書けてまう。信頼できる**認証局**に確かめてもらうんや。" },
+  avail: { q: "テストの点が、**だれかに勝手に書きかえられた**。傷ついたのは、どの柱や？", opts: ["機密性", "完全性", "可用性"], a: 1, mood: "think", after: "happy",
+    ok: "せや！ 勝手に書きかえられず、正しいままなんが**完全性**やな。", ng: "**完全性**や。機密性は見られへんこと、可用性は使いたいときに使えることやで。" },
+  law: { q: "合言葉を知ってもうたけど、**見るだけで何もせえへん**のやったら、勝手に入ってもええよな？", opts: YN, a: 1, mood: "think",
+    ok: "せやな。**勝手に入ること自体**が、禁止されとるんや。", ng: "あかんで！ 見るだけでも、他人の合言葉で**勝手に入ること自体**が、不正アクセス禁止法で禁止されとる。" },
+};
 export const first = new Map<string, boolean>();
 /** まちがえた問題の、最初の答え。記録の画面で使う */
 export const wrong = new Map<string, Item>();
 let missed: string[] = [];
 
-export async function quiz(id: string): Promise<void> {
-  const q = QUIZ[id]!;
+export async function quiz(id: string, again = false): Promise<void> {
+  const q = (again ? ALT : QUIZ)[id]!;
   document.body.classList.add("quiz");
   const pick = await choose("パチ", q.q, q.opts, q.mood);
   document.body.classList.remove("quiz");
@@ -66,7 +105,7 @@ export async function quiz(id: string): Promise<void> {
   if (!first.has(id)) {
     first.set(id, good);
     if (!good) wrong.set(id, { q: plain(q.q), mine: q.opts[pick]!, right: q.opts[q.a]! });
-  } else if (good && wrong.has(id)) wrong.get(id)!.again = true;
+  } else if (good && wrong.has(id)) wrong.get(id)!.again = "章末で、似た別の問題をといて、正解した";
   missed = missed.filter((m) => m !== id);
   if (!good) missed.push(id);
   sfx(good ? "ok" : "ng");
@@ -77,7 +116,19 @@ export async function quiz(id: string): Promise<void> {
 
 export async function retryMissed(): Promise<void> {
   if (!missed.length) return;
-  await say("パチ", "なあ、さっきまちがえたやつ、もう一回いこか。今度はいけるやろ。", "normal");
-  for (const id of [...missed]) await quiz(id);
+  await say("パチ", "なあ、さっきまちがえたやつの、**そっくりさん**を出すで。場面がちごても、考え方は同じや。", "normal");
+  for (const id of [...missed]) await quiz(id, true);
   missed = [];
+}
+
+/** 保存しておく記録の形。章のはじめに書き出し、つづきから始めるときに読みこむ */
+export interface Memo { me: string; first: [string, boolean][]; wrong: [string, Item][]; missed: string[] }
+export const dump = (): Memo => ({ me: game.me, first: [...first], wrong: [...wrong], missed });
+export function restore(m: Memo): void {
+  game.me = m.me;
+  first.clear();
+  wrong.clear();
+  m.first.forEach(([k, v]) => first.set(k, v));
+  m.wrong.forEach(([k, v]) => wrong.set(k, v));
+  missed = m.missed;
 }

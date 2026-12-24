@@ -4,7 +4,7 @@ import { folderGame, loadGame, sortGame } from "./games2.ts";
 import { game, quiz, retryMissed } from "./quiz.ts";
 import { W2, libraryLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addNpc, fade, heroA, hush, mood, moveNpc, pachiA, say, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
+import { act, addNpc, fade, heroA, hush, mood, moveNpc, pachiA, say, setScene, setShot, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter4(seen: Set<string>): Promise<void> {
   const main = setScene(libraryLayers(), W2, 330);
@@ -33,13 +33,13 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("パチ", "館長、急いどるねん！ 先生が電源を切りに来るんや！", "surprise");
   await say("シマウ館長", "……私は、ゆっくりです。ですが、しまったものは、忘れません。", "happy");
   await say("シマウ館長", "まず、町と図書館の、ちがいを、確かめましょう。", "normal");
-  await sortGame("メモリ？ ストレージ？", "この説明は、どっちのこと？", ["メモリの町", "ストレージ図書館"], [
+  await act(() => sortGame("メモリ？ ストレージ？", "この説明は、どっちのこと？", ["メモリの町", "ストレージ図書館"], [
     { t: "電源を切ると、中身が消える", a: 0, hint: "バンチさんが「電気が止まった夜は**空っぽ**」と言っていた。" },
     { t: "写真を何年もとっておく", a: 1, hint: "電源を切っても**残る**のはどっち？" },
     { t: "作業中のデータを広げておく", a: 0, hint: "**机**の役目をするのはどっち？" },
     { t: "読み書きがとても速い", a: 0, hint: "館長は「私は**ゆっくり**」と言っている。" },
     { t: "ふつう、入る量がずっと多い", a: 1, hint: "**本棚**の役目をするのはどっち？" },
-  ]);
+  ]));
   await quiz("save");
   await quiz("ssd");
   hush();
@@ -48,7 +48,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await walkTo(main, "右へ進んで、フォルダの木へ行こう", { id: "tree", x: 1580, y: 66, stop: 1430, label: "ここ！" }, extras, seen);
   await say("シマウ館長", "……ここが、フォルダの木です。枝をたどれば、必ず、見つかります。", "normal");
   await say("シマウ館長", "まず、あなたの**レポート**を。「A」の1文字だけでも、りっぱなレポートです。", "happy");
-  await folderGame();
+  await act(folderGame);
   await quiz("name");
   hush();
 
@@ -80,7 +80,7 @@ export async function chapter4(seen: Set<string>): Promise<void> {
   await say("パチ", "で、自分、名前は？ ……どないしたん、そんな顔して。", "think");
   await say("シマウ館長", "……大丈夫。本は、ここに、ありますよ。", "happy");
   mood(heroA, "normal");
-  await loadGame(game.me);
+  await act(() => loadGame(game.me));
   await say("パチ", "…………あ。", "surprise");
   await say("パチ", `クッキーの岩。せっかちなカチコ。それから……**${game.me}！**`, "surprise");
   mood(heroA, "happy");

@@ -4,7 +4,7 @@ import { careGame, patchGame, sortGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { VILLAGE_SKY, villageLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, fade, heroA, hush, join, mood, moveTo, say, setLook, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, fade, heroA, hush, join, mood, moveTo, say, setLook, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter3(seen: Set<string>): Promise<void> {
   const main = enter(villageLayers(), VILLAGE_SKY);
@@ -42,14 +42,14 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   await say("ワク先生", "**ウイルス**は、ほかのファイルにくっついて増えます。**ワーム**は、自分だけで広がります。", "think");
   await say("ワク先生", "そして**トロイの木馬**は、便利なふりをして入りこみます。", "normal");
   hush();
-  await sortGame("診察を手伝おう", "この症状は、どの種類？", ["ウイルス", "ワーム", "トロイの木馬"], [
+  await act(() => sortGame("診察を手伝おう", "この症状は、どの種類？", ["ウイルス", "ワーム", "トロイの木馬"], [
     { t: "無料ゲームのふりをして、中で書類を盗んでいた", a: 2, hint: "**便利なふり、楽しいふり**をして入りこんだ。" },
     { t: "文書ファイルにくっつき、開くたびにほかの文書にもくっついた", a: 0, hint: "**ほかのファイルにくっついて**増えている。" },
     { t: "だれも何も開いていないのに、ネットワークを通って村中に広がった", a: 1, hint: "くっつく相手も要らない。**自分だけで**広がった。" },
-  ]);
+  ]));
   await say("ワク先生", "お見事。フォルさんは、トロイの木馬ですね。すぐ手当てをしましょう。", "happy");
   hush();
-  await careGame();
+  await act(careGame);
   mood(foru, "happy");
   main.classList.add("clean");
   sfx("find");
@@ -77,7 +77,7 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   setLook(120);
   await say("ネジまる", "これは、作った者も気づかなかった弱点。悪者は、こういう穴をねらうのでござる。", "think");
   hush();
-  await patchGame();
+  await act(patchGame);
   main.classList.add("plugged");
   await say("ネジまる", "弱点をふさぐ部品を配って当てる。これが**更新（アップデート）**でござる！", "proud");
   await quiz("update");

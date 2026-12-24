@@ -4,7 +4,7 @@ import { codeGame, houseGame } from "./games2.ts";
 import { game, quiz, retryMissed } from "./quiz.ts";
 import { W2, townLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addNpc, fade, heroA, hush, mood, moveNpc, say, setScene, setShot, setTalking, snapCamera, walkTo, type Extra } from "./ui.ts";
+import { act, addNpc, fade, heroA, hush, mood, moveNpc, say, setScene, setShot, setTalking, snapCamera, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter2(seen: Set<string>): Promise<void> {
   const main = setScene(townLayers(), W2, 330);
@@ -34,7 +34,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await say("バンチさん", "00100、キーの4番ね。これを**文字の番号**に直しましょう。", "normal");
   await say("バンチさん", "どの文字を何番にするか、決めた約束があるの。それが**文字コード**よ。", "proud");
   await say("バンチさん", "約束は1つじゃないわ。ちがう約束で読むと、**文字化け**しちゃうの。", "think");
-  await codeGame();
+  await act(codeGame);
   heroA.el.classList.add("code8");
   await say("バンチさん", "はい、「A」は01000001になりました。8つの0と1で、ちょうど家1軒ぶんね。", "happy");
   await say("パチ", "おお、長なった！ 強そうや。", "happy");
@@ -44,7 +44,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await walkTo(main, "右へ進んで、家の並ぶ通りへ行こう", { id: "house2", x: 1624, y: 220, stop: 1440, label: "ここ！" }, extras, seen);
   await say("バンチさん", "ちょうどよかった。荷物が多くてね、運ぶのを手伝ってくれる？", "normal");
   await say("バンチさん", "家には1軒ずつ**番地**があるの。番地をまちがえたら大変よ。", "think");
-  await houseGame();
+  await act(houseGame);
   mood(heroA, "happy");
   await say("バンチさん", "助かったわ！ 作業中のデータは、みんなこの町に広げておくの。", "happy");
   mood(heroA, "normal");

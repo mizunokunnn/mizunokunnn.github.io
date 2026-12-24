@@ -4,7 +4,7 @@ import { gateGame, huffGame, lossyGame, rleGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { PASS_SKY, passLayers } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { addActor, choose, fade, heroA, hush, join, mood, say, setLook, setShot, walkTo, type Extra } from "./ui.ts";
+import { act, addActor, choose, fade, heroA, hush, join, mood, say, setLook, setShot, walkTo, type Extra } from "./ui.ts";
 
 export async function chapter5(seen: Set<string>): Promise<void> {
   const { main, dot, hoko } = enter(passLayers(), PASS_SKY);
@@ -32,10 +32,10 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await say("パチ", "ちょ、待って！ つぶしたら、ドットまでぺちゃんこや！", "surprise");
   await say("ギュウさん", "はっはっは。力まかせじゃない。**同じものの続きを、まとめる**だけさ。", "normal");
   hush();
-  await rleGame();
+  await act(rleGame);
   await say("ギュウさん", "この書き方を、**ランレングス圧縮**という。お次は、歌詞だ！", "normal");
   hush();
-  await huffGame();
+  await act(huffGame);
   await quiz("undo");
   cloth(hoko, "70,000");
   sfx("ok");
@@ -50,7 +50,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await say("ドット", "いらないもの……？", "sad");
   await say("ハブキチ", "人の目や耳って、案外おおざっぱでね。**なくても気づかない**ものが、けっこうあるんだ。", "proud");
   hush();
-  await lossyGame();
+  await act(lossyGame);
   cloth(hoko, "20,400");
   await say("ハブキチ", "ほら、**20,400バイト**！ 写真のJPEG、音楽のMP3も、この仲間だよ。", "happy");
   await quiz("text");
@@ -84,7 +84,7 @@ export async function chapter5(seen: Set<string>): Promise<void> {
   await say("ドット", "ねえ。おそらって、**ずーっとおなじいろ**だね。", "happy");
   await say("パチ", "空……？ それや！ ギュウさんの技が、まだ使えるで！", "surprise");
   hush();
-  await gateGame();
+  await act(gateGame);
   cloth(hoko, "20,000");
   sfx("find");
   await say("パチ", "20,000バイト、**ぴったり**や！ 通れるで！", "happy");

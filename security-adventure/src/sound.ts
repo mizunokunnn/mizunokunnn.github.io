@@ -1,4 +1,6 @@
 /** 音はすべてその場で合成する（音声ファイルなし）。最初は切ってある */
+import { asleep } from "../../shared/story.ts";
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let timer = 0;
@@ -53,6 +55,7 @@ function startBgm(): void {
 
 export type Sfx = "talk" | "talkNeji" | "talkHoko" | "ok" | "ng" | "zap" | "jump" | "click" | "off" | "find";
 export function sfx(k: Sfx): void {
+  if (asleep()) return;
   if (!ctx || !soundOn) return;
   const t = ctx.currentTime;
   switch (k) {

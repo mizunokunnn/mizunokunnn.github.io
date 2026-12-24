@@ -3,7 +3,7 @@ import { mailGame, sortGame } from "./games.ts";
 import { game, quiz, retryMissed, tell } from "./quiz.ts";
 import { PLAZA_SKY, PLAZA_W, plazaLayers, roomSvg } from "./scenes.ts";
 import { sfx } from "./sound.ts";
-import { $, addActor, askName, calm, fade, goal, heroA, hush, leave, mood, moveTo, pachiA, say, setFollow, setLook, setScene, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
+import { $, act, addActor, askName, calm, fade, goal, heroA, hush, leave, mood, moveTo, pachiA, say, setFollow, setLook, setScene, setTalking, snapCamera, wait, walkTo, type Extra } from "./ui.ts";
 
 // ---- はじまり ----
 export async function prologue(): Promise<void> {
@@ -20,14 +20,14 @@ export async function prologue(): Promise<void> {
   a.setAttribute("tabindex", "0");
   a.setAttribute("aria-label", "助ける");
   room.classList.add("ready");
-  await new Promise<void>((r) => {
+  await act(() => new Promise<void>((r) => {
     const key = (e: KeyboardEvent): void => {
       if ((e.key === "Enter" || (e.key === " " && e.target === a)) && !(e.target as Element).closest("#sound")) go();
     };
     const go = (): void => { removeEventListener("keydown", key); a.onclick = null; r(); };
     a.onclick = go;
     addEventListener("keydown", key);
-  });
+  }));
   room.classList.remove("ready");
   goal("");
   a.classList.add("down");
@@ -110,17 +110,17 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   await say("パチ", "釣りか！ オレらは魚やったんか！", "surprise");
   await say("ポスミさん", "落ち着いて見れば、手がかりがあるの。いっしょに調べましょ。", "happy");
   hush();
-  await mailGame();
+  await act(mailGame);
   await say("ポスミさん", "お見事！ でもね、最近は**怪しい所が見当たらない**、よくできたにせものもあるの。", "think");
   await say("ポスミさん", "差出人のアドレスまで、本物そっくりに見せる手口もあるのよ。", "think");
   await say("ポスミさん", "だから、見た目だけで決めないこと。残りのお便りも、手伝ってくれる？", "normal");
   hush();
-  await sortGame("お便りを仕分けよう", "このお便り、どうする？", ["開いてよさそう", "開く前に確かめる"], [
+  await act(() => sortGame("お便りを仕分けよう", "このお便り、どうする？", ["開いてよさそう", "開く前に確かめる"], [
     { t: "宅配便「荷物を預かっています。リンクから住所を入力してください」", a: 1, hint: "**リンクから入力**させようとしている。本当に荷物を頼んだかな？" },
     { t: "先生が授業で「今から送るよ」と言って、すぐに届いた課題の連絡", a: 0, hint: "**本人から直接**、送ると聞いている。中身も話のとおりだ。" },
     { t: "友だちから「急いでプリペイドカードを買って、番号を送って！」", a: 1, hint: "友だちのアカウントが、**乗っ取られている**かもしれない。電話や直接会って確かめよう。" },
     { t: "銀行「口座が止まります。今すぐ暗証番号を入力してください」", a: 1, hint: "**急がせる**のと、**入力させる**のと、手がかりが2つもある。" },
-  ]);
+  ]));
   await quiz("check");
   await say("ポスミさん", "そういえば、さっき門のほうへ、あなたにそっくりな子が走っていったわよ。", "surprise");
   await say("パチ", "それや！ 追いかけるで！", "proud");
@@ -138,12 +138,12 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   mood(kabe, "sad");
   await say("カベ山さん", "その間に通信がたまってしまいました。仕分けを、手伝っていただけますか。", "sad");
   hush();
-  await sortGame("門番の仕事を手伝おう", "中のみんなが頼んだのは「**天気のページ**」と「**動画**」。この通信、通す？", ["通す", "止める"], [
+  await act(() => sortGame("門番の仕事を手伝おう", "中のみんなが頼んだのは「**天気のページ**」と「**動画**」。この通信、通す？", ["通す", "止める"], [
     { t: "天気のページです。頼まれたので持ってきました", a: 0, hint: "中のみんなが**頼んだもの**の返事だ。" },
     { t: "こんばんは。パソコンの中を、ちょっと見せてください", a: 1, hint: "外から急に来た。**だれも頼んでいない**。" },
     { t: "お待たせしました。動画の続きです", a: 0, hint: "動画も、中のみんなが**頼んだもの**だ。" },
     { t: "無料のゲームを、勝手に入れておきますね", a: 1, hint: "ゲームは、**だれも頼んでいない**。" },
-  ]);
+  ]));
   await say("カベ山さん", "完璧です。許可した通信だけを通し、ほかは止める。これが**ファイアウォール**の仕事です。", "happy");
   await say("パチ", "ファイアは火、ウォールは壁。火事を防ぐ壁、から来た名前やな。これはほんまやで。", "proud");
   await quiz("wall");
