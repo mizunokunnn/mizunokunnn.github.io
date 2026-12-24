@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/* トップページ専用。以前のツールの見た目は bk/css/style.css */
+/* トップページ専用 */
 :root {
 	color-scheme: light dark;
 	--bg: #ffffff;
