@@ -1,9 +1,9 @@
 /** 2〜5章のミニゲーム。どれもまちがえて減点はなく、ヒントを見てやり直せる */
 import { LETTER_A } from "./scenes2.ts";
 import { sfx } from "./sound.ts";
-import { $, closePanel, openPanel, rich, tip, wait } from "./ui.ts";
+import { $, closePanel, lock, openPanel, renew, rich, tip } from "./ui.ts";
 
-const lead = (card: HTMLElement, t: string): void => rich($(".lead", card), t);
+const lead = (card: HTMLElement, t: string): void => rich(renew($(".lead", card)), t);
 /** card の中で sel に合うボタンが1つ押されるまで待つ */
 const tap = (card: HTMLElement, sel: string): Promise<HTMLButtonElement> => new Promise((r) => {
   const on = (e: Event): void => {
@@ -18,9 +18,7 @@ const no = (card: HTMLElement, t: string): void => { sfx("ng"); tip(card, t); };
 async function yes(card: HTMLElement, t: string, ms = 1700): Promise<void> {
   sfx("ok");
   tip(card, t);
-  card.inert = true;
-  await wait(ms);
-  card.inert = false;
+  await lock(card, ms);
 }
 
 /** 文字コード表を引く */
@@ -142,7 +140,7 @@ export async function sortGame(title: string, text: string, bins: string[], card
   const card = openPanel(title, "", `<p class="big-card"></p><div class="pair wrap">${bins.map((b, i) => `<button class="big" data-v="${i}">${b}</button>`).join("")}</div>`);
   for (const [n, c] of cards.entries()) {
     lead(card, `${n + 1}/${cards.length}　${text}`);
-    $(".big-card", card).textContent = c.t;
+    renew($(".big-card", card)).textContent = c.t;
     while (Number((await tap(card, ".pair .big")).dataset.v) !== c.a) no(card, c.hint);
     await yes(card, `正解！ これは「**${bins[c.a]}**」。`, 1100);
     tip(card, "");

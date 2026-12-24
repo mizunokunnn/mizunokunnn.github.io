@@ -186,6 +186,7 @@ rect.px1,rect.px0{transition:fill .3s}
  #panel{padding:8px 120px 8px 8px}.card{padding:10px 18px}.card h2{font-size:20px}.card .lead{font-size:15px}.card svg{max-height:36vh}.card .tip{min-height:28px;font-size:15px;padding-top:4px}.sw{padding:4px 0;gap:4px}.sw i{height:44px;width:30px}.sw[aria-pressed=true] i::after{bottom:12px}.sws{margin:4px 0}.gauge{margin:4px 0 8px}
  .cell b{font-size:17px}.cell small{font-size:12px}.cell{padding:1px 0}.codes{gap:4px;grid-template-columns:repeat(13,1fr)}.prog{grid-template-columns:repeat(3,1fr);font-size:15px}.houses .cell{padding:9px 0 2px}.acc,.slots,.path{font-size:17px;margin:4px 0}.big-card{padding:8px;font-size:19px;margin:4px 0}.lamps p{padding:4px;font-size:16px}.lamps b{font-size:19px}.lamps,.pair,.mix,.trio{margin:6px 0}.lampbtn{width:62px;height:62px;font-size:18px}.mix i{height:44px}.pixels{gap:2px;margin:0 0 6px}.px{height:23px;border-width:3px}.pixels span{font-size:14px;line-height:1.2;padding:0 8px;border-width:2px}.big{min-height:42px;padding:2px 20px}.folders{min-height:70px;margin:14px 0 2px}.folder{padding:8px 14px;font-size:17px}
 }
+.fresh{animation:fresh .4s ease-out}@keyframes fresh{from{translate:36px 0;opacity:0}}.card[data-busy] button:not(.hot,[aria-pressed=true]){opacity:.55}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spark.on{stroke-dasharray:none}}
 
 #line,.lead,.tip,.rule,.big,.sheet li,.score{word-break:auto-phrase;overflow-wrap:anywhere}

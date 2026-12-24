@@ -384,6 +384,27 @@ export function openPanel(title: string, lead: string, body: string): HTMLElemen
   return $(".card", p);
 }
 export const tip = (card: HTMLElement, text: string): void => rich($(".tip", card), text);
+/** 問題が変わったとき、文の入れ物ごと新しくする。書きかえだけだと、変わったことに気づきにくく、画面に残ることもある */
+export function renew(el: HTMLElement): HTMLElement {
+  const n = el.cloneNode(false) as HTMLElement;
+  n.classList.add("fresh");
+  el.replaceWith(n);
+  return n;
+}
+/** 正解を見せているあいだ、板のボタンを効かなくする */
+export async function lock(card: HTMLElement, ms: number): Promise<void> {
+  const stop = (e: Event): void => {
+    if (e instanceof KeyboardEvent && e.key === "Tab") return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  const kinds = ["click", "keydown", "pointerdown", "input"];
+  kinds.forEach((k) => card.addEventListener(k, stop, true));
+  card.dataset.busy = "1";
+  await wait(ms);
+  delete card.dataset.busy;
+  kinds.forEach((k) => card.removeEventListener(k, stop, true));
+}
 export function closePanel(): void { $("#panel").hidden = true; }
 
 export async function fade(on: boolean, cls = ""): Promise<void> {

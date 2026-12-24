@@ -176,6 +176,7 @@ span.tile{font-size:20px}
  #panel{padding:8px 120px 8px 8px}.card{padding:10px 18px}.card h2{font-size:20px}.card .lead{font-size:15px}.card svg{max-height:36vh}.card .tip{min-height:28px;font-size:15px;padding-top:4px}.rows{gap:5px;margin:4px 0}.row{min-height:40px;font-size:16px}.mono .row{font-size:18px}.dns .row b{margin-left:0}.pair{gap:8px;margin:4px 0}.big-card{padding:6px;font-size:20px;margin:4px 0}.big{min-height:44px}.nums{margin:6px 0}.out{font-size:20px}.dial{margin:4px 0}.done{display:flex;flex-wrap:wrap;gap:0 30px;font-size:15px;min-height:26px}.card .rows:has([data-i="4"]){grid-template-columns:repeat(3,1fr)}
  .seg,.tiles,.facts,.tag{margin:4px 0;font-size:16px}.tag{margin:4px auto}.seg button,.fact{min-height:44px}.tile{min-height:44px;font-size:20px;padding:2px 12px}.tiles{min-height:48px}.out{min-height:44px;line-height:36px;font-size:22px}
 }
+.fresh{animation:fresh .4s ease-out}@keyframes fresh{from{translate:36px 0;opacity:0}}.card[data-busy] button:not(.hot,[aria-pressed=true]){opacity:.55}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #line,.lead,.tip,.sheet li,.score{word-break:auto-phrase;overflow-wrap:anywhere}
