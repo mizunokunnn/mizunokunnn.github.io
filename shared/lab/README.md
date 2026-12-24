@@ -1,6 +1,6 @@
 # 情報Ⅰの体験教材の共通部分
 
-`mail-check`、`ai-words`、`digital-lab`、`web-studio`、`cipher-lab`、`data-cleaning`、`exam-practice`、`design-fix` の `index.html` は、ここのビルドで作る。それぞれ1ファイルで動き、外部とは通信しない。直すときは各フォルダの `src/` を直してから作り直す。
+`mail-check`、`ai-words`、`digital-lab`、`web-studio`、`cipher-lab`、`data-cleaning`、`exam-practice`、`design-fix`、`rights-court`、`media-check` の `index.html` は、ここのビルドで作る。それぞれ1ファイルで動き、外部とは通信しない。直すときは各フォルダの `src/` を直してから作り直す。
 
 ```
 npm ci
@@ -26,3 +26,6 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `cipher-lab/src/rsa.ts` は、しくみを見るために数を小さくしたもの。本物の暗号には使えない
 - `design-fix` の作品は `src/data.ts`。`good` が直した例で、`play.cjs` はその形まで実際に操作して、点検が全部できることを確かめる。点検の中身は `src/check.ts`
 - `flow-studio`（フローチャート工房）も同じビルドで作る。課題は `flow-studio/src/tasks.ts`（`id` は記録に使うので変えない）、図の形は `chart.ts`、動かすしくみは `engine.ts`。確認は `flow-studio/test.cjs` で、`play.cjs` から呼ばれる（`ONLY=課題` か `ONLY=ほか` で半分ずつ動く）
+- `rights-court`（SNSトラブル裁判所）と `media-check`（うわさの出どころをさがせ！）は、`kit.ts` と `kit.css` の部品（仕分けカード、確認問題、記入欄、途中の保存）を使う。問題と事件は、それぞれの `src/data.ts`。確認は各フォルダの `test.cjs` で、`play.cjs` から呼ばれる
+- `rights-court` の法律の内容は2026年12月に公式資料で確かめた（資料名は `data.ts` の `SOURCES`）。著作権法と個人情報保護法は2026年に改正が公布され、施行日がこれから決まるので、授業の前に見直す。模擬裁判の事実カードは、原告に有利な3まい、被告に有利な3まい、関係なし1まいをくずさない
+- `media-check` の人の並び（`art.ts` の `PEOPLE`）や、こみぐあいの基準（`main.ts` の `mood`）を変えたら、「大にぎわい」と「がらがら」の両方が撮れることを確かめる

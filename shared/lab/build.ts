@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 
-const APPS: Record<string, { title: string; /** プレイグラウンドと同じ見た目。丸い書体と lab.css を使わない */ plain?: true }> = {
+const APPS: Record<string, { title: string; /** プレイグラウンドと同じ見た目。丸い書体と lab.css を使わない */ plain?: true; /** kit.ts の部品を使う */ kit?: true }> = {
   "mail-check": { title: "詐欺メール判定チャレンジ" },
   "ai-words": { title: "生成AIのしくみ体験" },
   "digital-lab": { title: "デジタル化の実験室" },
@@ -18,6 +18,8 @@ const APPS: Record<string, { title: string; /** プレイグラウンドと同�
   "exam-practice": { title: "情報Ⅰ 問題道場" },
   "design-fix": { title: "ダメなデザイン改善チャレンジ" },
   "flow-studio": { title: "フローチャート工房" },
+  "rights-court": { title: "SNSトラブル裁判所", kit: true },
+  "media-check": { title: "うわさの出どころをさがせ！", kit: true },
 };
 const only = process.argv.slice(2);
 const root = new URL("../../", import.meta.url).pathname;
@@ -41,7 +43,7 @@ for (const [name, app] of Object.entries(APPS)) {
     nodePaths: [`${root}shared/lab/node_modules`],
   });
   const script = result.outputFiles[0].text.replaceAll("</script", "<\\/script");
-  const style = (app.plain ? "" : `${fonts(script + app.title)}\n${readFileSync(`${root}shared/lab/lab.css`, "utf8")}`) + readFileSync(`${root}${name}/src/style.css`, "utf8");
+  const style = (app.plain ? "" : `${fonts(script + app.title)}\n${readFileSync(`${root}shared/lab/lab.css`, "utf8")}`) + (app.kit ? readFileSync(`${root}shared/lab/kit.css`, "utf8") : "") + readFileSync(`${root}${name}/src/style.css`, "utf8");
   const html = `<!DOCTYPE html>
 <html lang="ja">
 <head>

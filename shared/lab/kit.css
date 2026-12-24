@@ -1,0 +1,19 @@
+/* kit.ts の部品の見た目 */
+.tabs{gap:8px}.tabs button{position:relative;padding:4px 12px 4px 8px;gap:6px;min-height:50px;font-size:15px;white-space:nowrap}.tabs .icon{width:28px;height:28px}
+.tabs .done::after{content:"✓";position:absolute;right:-7px;top:-9px;width:24px;height:24px;border-radius:50%;background:#1d7a4c;color:#fff;font-size:14px;line-height:24px;text-align:center}
+.tabs .done[aria-selected=false]{background:var(--goodbg)}
+.resume{background:#fff3c4;border-radius:14px;padding:8px 16px;max-width:none}.resume button{border:2px solid var(--ink);background:#fff;border-radius:16px;padding:2px 14px;min-height:36px}
+.panel>:last-child{margin-bottom:0}.panel>.row:last-child{margin-top:16px}
+.now{position:relative;display:flex;gap:16px;align-items:center;justify-content:center;min-height:104px;border:3px solid var(--ink);border-radius:18px;background:#fff3c4;padding:18px 70px;margin-bottom:14px}
+.now p{margin:0;font-size:20px;font-weight:800;line-height:1.5}.now .icon{width:64px;height:64px;flex:none}.now .count{position:absolute;left:16px;top:8px;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bins{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin-bottom:16px}
+.bin{background:var(--soft);border-radius:18px;padding:10px}.bin .btn{width:100%;line-height:1.4;font-size:16px;padding:6px 8px;background:#fff}.bin .btn:hover{background:var(--run)}.bin .name{display:block;text-align:center;padding:4px 0}
+.bin ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}.bin li{background:#fff;border:2px solid var(--good);border-radius:10px;padding:5px 10px;font-size:15px;line-height:1.5}.bin li.ng{border-color:var(--bad)}.bin li.ng::after{content:" ×";color:var(--bad);font-weight:800}
+.whys summary{cursor:pointer;font-weight:800;padding:8px 0}.whys ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.whys li{background:var(--soft);border-radius:12px;padding:8px 14px}.whys b{display:block}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0 0 14px}.choices .btn{text-align:left;line-height:1.5;padding:8px 18px}
+.btn.yes:disabled{background:var(--goodbg);border-color:var(--good);color:var(--ink)}.btn.no:disabled{background:var(--badbg);border-color:var(--bad);color:var(--ink)}
+.q{font-weight:800;max-width:none}.quiz{margin:0;padding-left:1.5em;display:grid;gap:18px}.quiz li::marker{font-weight:800}.quiz .say{padding:8px 16px;margin:0}.quiz .say strong{font-size:17px}.quiz .say p{margin:0}
+.write{margin:0 0 18px}.write label{display:block;font-weight:800;margin-bottom:6px}.write .sub{margin:0 0 6px}
+.terms{margin:0 0 16px;display:grid;gap:8px}.terms div{display:grid;grid-template-columns:190px 1fr;gap:4px 18px;background:#fff3c4;border-radius:12px;padding:10px 18px;align-items:baseline}.terms dt{font-weight:800;color:var(--key)}.terms dd{margin:0;line-height:1.65}
+@media(max-width:760px){.now{padding:32px 14px 14px;min-height:0;gap:12px}.now p{font-size:18px}.now .icon{width:52px;height:52px}
+.bins{gap:8px}.bin{padding:6px;border-radius:14px}.bin .btn{font-size:14px;padding:4px 2px}.bin li{font-size:13px;padding:4px 6px}.bin .name{font-size:14px}.terms div{grid-template-columns:1fr;padding:9px 14px}.tabs button{padding:3px 10px 3px 6px}}

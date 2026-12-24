@@ -551,6 +551,8 @@ const SCRIPTS = {
     await page.goto(`${page.url().split("#")[0]}#net`); await page.reload(); ok((await page.locator(".cat input:checked").count()) === 1 && await page.getByLabel(/^ネットワーク/).isChecked(), "分野を付けたURL");
   },
   "flow-studio": require("../../flow-studio/test.cjs")(ok),
+  "rights-court": require("../../rights-court/test.cjs")(ok),
+  "media-check": require("../../media-check/test.cjs")(ok),
 };
 (async () => {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
