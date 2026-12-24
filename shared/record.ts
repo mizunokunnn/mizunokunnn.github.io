@@ -70,7 +70,7 @@ function paint(game: string, when: string, nick: string, parts: Part[]): HTMLCan
   return c;
 }
 
-export function openRecord(game: string, nick: string, parts: Part[], onClose?: () => void): void {
+export function openRecord(game: string, nick: string, parts: Part[], onClose?: () => void, quitText = "ゲームにもどる"): void {
   document.querySelector("#rec")?.remove();
   if (!document.querySelector("#rec-css")) { const s = el("style", CSS); s.id = "rec-css"; document.head.append(s); }
   const back = document.activeElement as HTMLElement | null, when = stamp(new Date());
@@ -79,7 +79,7 @@ export function openRecord(game: string, nick: string, parts: Part[], onClose?: 
   for (const k of ["keydown", "keyup", "pointerdown"]) root.addEventListener(k, (e) => { e.stopPropagation(); if ((e as KeyboardEvent).key === "Escape") close(); });
   const close = (): void => { root.remove(); onClose?.(); back?.focus({ preventScroll: true }); };
   const bar = el("div", "", "bar"), note = el("p"); note.setAttribute("aria-live", "polite");
-  const shot = el("button", "画像で保存"), print = el("button", "印刷する", "sub"), quit = el("button", "ゲームにもどる", "sub");
+  const shot = el("button", "画像で保存"), print = el("button", "印刷する", "sub"), quit = el("button", quitText, "sub");
   note.textContent = "組・番号・名前を入れて、画像か印刷で提出しよう。この記録は、どこにも送られません。";
   shot.onclick = () => paint(game, when, nick, parts).toBlob((b) => {
     if (!b) { note.textContent = "画像を作れませんでした。「印刷する」を使ってください。"; return; }
