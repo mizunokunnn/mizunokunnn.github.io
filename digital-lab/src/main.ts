@@ -1,0 +1,31 @@
+import { h, tabs } from "../../shared/lab/lab.ts";
+import { openRecord, type Part } from "../../shared/record.ts";
+import { drill, score } from "./drill.ts";
+import { imageLab } from "./image.ts";
+import { numberLab } from "./numbers.ts";
+import { soundLab } from "./sound.ts";
+import { log, unit } from "./units.ts";
+
+const app = document.querySelector<HTMLElement>("#app")!;
+const toggle = h("button", { onclick: () => { unit.k = unit.k === 1024 ? 1000 : 1024; label(); document.dispatchEvent(new Event("unit")); } });
+const label = (): void => { toggle.textContent = `1KB＝${unit.k}B`; toggle.setAttribute("aria-label", `1KBを${unit.k}Bで計算中。押すと切りかえ`); };
+label();
+document.querySelector("#tools")!.append(toggle);
+
+const reflect: Part[] = [
+  { title: "画像のデジタル化", score: "", items: [], ask: "画素の数や階調を変えると、見た目とデータ量はどうなったか。", text: "" },
+  { title: "音のデジタル化", score: "", items: [], ask: "声の録音と音楽の録音では、どんな条件を選ぶか。理由も書こう。", text: "" },
+];
+const box = h("div");
+function result(): void {
+  const lists = [log.image, log.sound];
+  const areas = reflect.map((p, i) => h("textarea", { class: "field", id: `r${i}`, rows: 4, maxlength: 300, value: p.text, oninput: () => { p.text = areas[i].value; } }));
+  box.replaceChildren(h("h2", {}, "まとめ"),
+    ...reflect.map((p, i) => h("div", {}, h("h3", {}, p.title), lists[i].length ? h("ul", {}, ...lists[i].map((t) => h("li", {}, t))) : h("p", { class: "sub" }, "まだ記録がありません。実験の画面で「この条件を記録する」を押すと、ここに出ます。"), h("p", {}, h("label", { for: `r${i}` }, h("b", {}, p.ask))), areas[i])),
+    h("h3", {}, "計算の練習"), h("p", {}, score.all ? `1回目で正解 ${score.right} / ${score.all}問` : "まだ解いていません。"),
+    h("button", { class: "btn main", onclick: () => {
+      reflect.forEach((p, i) => { p.score = lists[i].length ? `実験の記録\n${lists[i].join("\n")}` : "実験の記録なし"; });
+      openRecord("デジタル化の実験室", "", [...reflect, { title: "計算の練習", score: `1回目で正解 ${score.right} / ${score.all}問`, items: score.items.slice(-10), ask: "", text: "" }], result, "教材にもどる");
+    } }, "記録を提出用に出す"));
+}
+tabs(app, [{ id: "image", title: "画像", draw: imageLab }, { id: "sound", title: "音", draw: soundLab }, { id: "number", title: "2進数", draw: numberLab }, { id: "drill", title: "計算の練習", draw: drill }, { id: "result", title: "まとめと提出", draw: () => box }], (id) => id === "result" && result());

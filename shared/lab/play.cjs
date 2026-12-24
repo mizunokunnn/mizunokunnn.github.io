@@ -1,0 +1,196 @@
+// 教材を実際の画面で動かして確かめる。使い方: PLAYWRIGHT=<場所> LC_ALL=C.UTF-8 node play.cjs <教材名|all> [画像の保存先]
+const { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
+const path = require("node:path");
+const [, , which = "all", shots] = process.argv;
+let failed = 0;
+const ok = (pass, name, more = "") => { if (!pass) failed++; console.log(pass ? "ok" : "NG", name, more); };
+const SCRIPTS = {
+  "mail-check": async (page, shot) => {
+    await page.locator(".spot").first().click();
+    await shot("1");
+    for (let i = 0; i < 10; i++) {
+      const title = await page.locator(".mail h2").textContent();
+      const kind = /停止しました|別の端末|お荷物/.test(title) ? "フィッシング詐欺" : /ご請求/.test(title) ? "ワンクリック詐欺" : /90％/.test(title) ? "ショッピング詐欺" : /あした/.test(title) ? "フィッシング詐欺" : "本物";
+      await page.getByRole("group", { name: "判定" }).getByText(kind, { exact: true }).click();
+    }
+    await page.click("#open");
+    await shot("2");
+    await page.getByRole("tab", { name: "まとめと提出" }).click();
+    ok((await page.locator("#panel-result h2").textContent()) === "10通のうち 9通が正解", "採点");
+    await page.fill("#r0", "ためし書き");
+    await shot("3");
+    await page.getByText("記録を提出用に出す").click();
+    ok((await page.locator("#rec textarea").first().inputValue()) === "ためし書き", "記録に移る");
+    await shot("4");
+  },
+  "ai-words": async (page, shot) => {
+    for (let i = 0; i < 12 && !(await page.locator(".made li").count()); i++) await page.getByText("確率にまかせて選ぶ").click();
+    ok((await page.locator(".made li").count()) === 1, "文ができる", await page.locator(".made li").textContent());
+    await page.getByText("もう1文つくる").click();
+    await page.fill("#mine", "朝は納豆を食べる");
+    await page.getByLabel("入れる回数").selectOption("20");
+    await page.getByText("学習させる", { exact: true }).click();
+    const first = await page.locator(".bar").first().textContent();
+    ok(/^朝\d+%/.test(first), "学習で確率が変わる", first);
+    await page.locator(".bar").first().click();
+    await shot("1");
+    await page.getByRole("tab", { name: "もっともらしい誤り" }).click();
+    for (const [ken, look, zero] of [["0", "4", true], ["9", "4", false], ["0", "1", false]]) {
+      await page.selectOption("#ken", ken);
+      await page.locator("#look").fill(look);
+      await page.getByText("10回答えさせる").click();
+      await page.getByText("資料で確かめる").click();
+      const say = await page.locator("#panel-mistake .say strong").textContent();
+      ok(/ 0回/.test(say) === zero, `誤りの数 ken${ken} look${look}`, say);
+    }
+    await shot("2");
+    await page.getByRole("tab", { name: "使い方のルール" }).click();
+    for (const li of await page.locator(".cases>li").all()) await li.getByText("使ってよい", { exact: true }).click();
+    await page.fill("#r0", "ためし");
+    await shot("3");
+    await page.getByText("記録を提出用に出す").click();
+    ok((await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
+    await page.locator("#rec textarea").first().fill("直した");
+    await page.getByText("教材にもどる").click();
+    ok((await page.locator("#r0").inputValue()) === "直した", "記録で直した文がもどる");
+  },
+  "digital-lab": async (page, shot) => {
+    await page.waitForFunction(() => document.querySelectorAll("#panel-image tbody tr").length === 3);
+    await page.getByText("この条件を記録する").click();
+    await shot("1");
+    await page.locator("#cols").fill("2"); await page.locator("#bits").fill("2");
+    ok(/576 B/.test(await page.locator("#panel-image .calc").textContent()), "画像の計算 32×24×3×2÷8", await page.locator("#panel-image .calc").textContent());
+    await page.getByRole("button", { name: "会場案内の図" }).click();
+    await page.waitForTimeout(400);
+    ok(true, "図の圧縮", await page.locator("#panel-image tbody").textContent());
+    await shot("2");
+    await page.getByRole("tab", { name: "音" }).click();
+    ok(/12,000 B/.test(await page.locator("#panel-sound .calc").textContent()), "音の計算");
+    await page.getByText("この条件で鳴らす").click();
+    ok(/鳴らして/.test(await page.locator("#panel-sound .sub").last().textContent()), "音が鳴る");
+    await shot("3");
+    await page.getByRole("tab", { name: "2進数" }).click();
+    await page.locator(".bulb").first().click();
+    ok(/＝ 205$/.test(await page.locator("#panel-number .calc").textContent()), "2進数");
+    await shot("4");
+    await page.getByRole("tab", { name: "計算の練習" }).click();
+    for (const kind of (await page.locator("#kind option").allTextContents()).slice(1)) for (let i = 0; i < 6; i++) {
+      await page.selectOption("#kind", { label: "まぜて出す" }); await page.selectOption("#kind", { label: kind });
+      const q = await page.locator(".ask").textContent();
+      await page.fill("#ans", "9z"); await page.getByRole("button", { name: "答え合わせ" }).click();
+      await page.getByText("解き方と答えを見る").click();
+      const a = (await page.locator("#panel-drill .say p").last().textContent()).replace("答えは ", "");
+      const n = (q.match(/[\d,.]+/g) || []).map((x) => Number(x.replace(/,/g, "")));
+      const want = kind === "2進数から10進数" ? String(parseInt(String(n[1]), 2)) : kind === "10進数から2進数" ? n[1].toString(2) : kind === "画像のデータ量" ? String(n[0] * n[1] * n[3] / 8) : kind === "動画のデータ量" ? String(n[0] * n[1] * 3 * n[5] * n[7]) : a;
+      ok(a === want && !/NaN|undefined/.test(q + a) && (!/^\d+$/.test(a) || Number.isInteger(Number(a))), `${kind}`, `${q} → ${a}`);
+    }
+    await shot("5");
+    await page.getByRole("tab", { name: "まとめと提出" }).click();
+    await page.getByText("記録を提出用に出す").click();
+    ok(/64×48画素/.test(await page.locator("#rec").textContent()), "記録に移る");
+  },
+  "web-studio": async (page, shot) => {
+    const frame = page.frameLocator("iframe");
+    const goals = async () => { await page.waitForTimeout(700); return page.locator(".goals b").textContent(); };
+    const write = async (k, text) => {
+      await page.getByRole("tab", { name: k }).click();
+      await page.locator(".host:not([hidden]) .cm-content").click();
+      await page.keyboard.press("Control+a"); await page.keyboard.press("Delete");
+      await page.evaluate((t) => document.execCommand("insertText", false, t), text);
+      await page.waitForTimeout(700);
+    };
+    ok((await frame.locator("h1").textContent()) === "推しの名前", "ひな形が出る");
+    ok(/2 \/ 5|1 \/ 5/.test(await goals()), "目標", await goals());
+    await page.getByRole("button", { name: "見本" }).click();
+    ok(/5 \/ 5/.test(await goals()), "見本はHTMLの目標を満たす", await goals());
+    await page.getByRole("tab", { name: "CSS" }).click();
+    ok(/5 \/ 5/.test(await goals()), "見本はCSSの目標を満たす", await goals());
+    await shot("1");
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "作品を保存" }).click()]);
+    const file = "/tmp/web-studio-test.html"; await d.saveAs(file);
+    ok(d.suggestedFilename() === "夜の水族館.html", "作品の名前", d.suggestedFilename());
+    for (const [k, t, want] of [["HTML", "<h1>あ</h1>\n<p>い", "2行目"], ["HTML", "<h1>あ</p>", "<h1> が閉じて"], ["HTML", "＜h1＞", "全角"], ["HTML", '<img src="a>', "閉じ忘れ"], ["CSS", "h1 {\n  color: red\n  margin: 1px;\n}", "; が抜けて"], ["CSS", "h1 {\n  colr: red;\n}", "colr"], ["CSS", "h1 {\n  color: rad;\n}", "rad"], ["CSS", "h1 {\n  color: red;\nh2 {\n color: red;\n}", "閉じて"]]) {
+      if (k === "CSS") await write("HTML", "<h1>あ</h1>");
+      await write(k, t);
+      const got = await page.locator(".problem").textContent();
+      ok(got.includes(want), `まちがい ${JSON.stringify(t)}`, got);
+    }
+    await write("HTML", '<h1>x</h1><script>parent.document.title="NG"</script><img src="https://example.com/a.png" onerror="parent.document.title=1"><a href="https://example.com/">y</a>');
+    await frame.locator("a").click().catch(() => {});
+    ok((await page.title()) === "Webページ工房" && /リンク先は/.test(await page.locator("#toast").textContent()), "スクリプトは動かず、外のページも開かない");
+    await page.locator('input[accept=".html,.htm"]').setInputFiles(file);
+    await write("CSS", "h1 {\n  color: red;\n}\n");
+    ok((await frame.locator("h1").textContent()) === "夜の水族館", "保存した作品を開ける");
+    await page.getByRole("button", { name: "画像", exact: true }).first().click();
+    await shot("2");
+    await page.locator("dialog").getByText("guitar.svg").click();
+    await page.waitForTimeout(600);
+    ok((await frame.locator('img[data-file="guitar.svg"]').count()) === 1, "画像が入る");
+    await page.getByRole("button", { name: "ふり返りを提出" }).click();
+    ok(/夜の水族館/.test(await page.locator("#rec").textContent()), "記録に移る");
+  },
+  "cipher-lab": async (page, shot) => {
+    const tab = (name) => page.getByRole("tab", { name }).click();
+    ok((await page.locator("#caesar-out").textContent()) === "PHHW DW QLQH", "シーザー暗号");
+    while (await page.getByText("鍵を5つずつ試す").isEnabled()) await page.getByText("鍵を5つずつ試す").click();
+    for (const b of await page.locator(".tries button").all()) { await b.click(); if (await page.locator("#panel-caesar .say.good").count()) break; }
+    ok((await page.locator("#panel-caesar .say.good").count()) === 1, "総当たりで破れる");
+    await shot("1");
+    await tab("共通鍵");
+    ok((await page.locator("#got").textContent()) === "9JI", "同じ鍵で戻る");
+    await page.fill("#kb", "91");
+    ok((await page.locator("#got").textContent()) !== "9JI", "違う鍵では戻らない");
+    await page.locator("details summary").click();
+    await shot("2");
+    await tab("公開鍵");
+    for (let i = 0; i < 60; i++) {
+      await page.getByText("ソラが新しい鍵を作る").click();
+      const v = await page.evaluate(() => { const t = (l) => [...document.querySelectorAll("#panel-public button")].find((b) => b.textContent === l); const h = document.querySelector("#hour"); h.value = String(8 + Math.floor(Math.random() * 13)); h.dispatchEvent(new Event("change")); t("秘密鍵で開ける").click(); t("公開鍵で開けてみる").click(); return [document.querySelector("#hour").value + "時", document.querySelector("#opened").textContent, document.querySelector("#panel-public .net p:last-child").textContent]; });
+      if (v[0] !== v[1] || v[2].includes(` ${parseInt(v[0])}。`)) ok(false, "RSA", v.join(" "));
+    }
+    ok(true, "RSA 60組");
+    await shot("3");
+    await tab("ハッシュ");
+    ok(/けたが違います/.test(await page.locator("#panel-hash .calc").textContent()), "ハッシュ");
+    await shot("4");
+    await tab("デジタル署名");
+    const verify = async () => { await page.getByRole("button", { name: "署名を確かめる" }).click(); return page.locator("#panel-sign .you .say strong").textContent(); };
+    ok(/^一致。/.test(await verify()), "正しい署名");
+    await page.fill("#received", "土曜の撮影は、8時に港へ集合。");
+    ok(/一致しません/.test(await verify()), "書きかえが分かる");
+    await page.getByText("なりすまして署名する").click();
+    ok(/一致しません/.test(await verify()), "なりすましが分かる");
+    await shot("5");
+    await tab("つなげて使う");
+    const want = ["ブラウザが、サ", "サーバーが、", "ブラウザが、認", "公開鍵のしくみ", "共通鍵で暗号化"];
+    await page.getByText("順番を確かめる").click();
+    for (let i = 0; i < 5; i++) for (;;) { const t = await page.locator(".flow li>span:first-child").allTextContents(); const at = t.findIndex((x) => x.startsWith(want[i])); if (at === i) break; await page.locator(".flow li").nth(at).getByText("上へ").click(); }
+    await page.getByText("順番を確かめる").click();
+    ok((await page.locator("#panel-tls .say.good").count()) === 1, "順番の正解");
+    await shot("6");
+    await page.getByText("記録を提出用に出す").click();
+    ok(/2回目で正解/.test(await page.locator("#rec").textContent()), "記録に移る");
+  },
+};
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  for (const name of which === "all" ? Object.keys(SCRIPTS) : [which]) {
+    for (const width of [1280, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      page.setDefaultTimeout(8000);
+      page.on("pageerror", (e) => ok(false, name, e.message));
+      page.on("console", (m) => m.type() === "error" && !/^Blocked script|example\.com\/a\.png/.test(m.text()) && ok(false, name, m.text()));
+      page.on("request", (r) => /^https?:/.test(r.url()) && !r.url().endsWith("example.com/a.png") && ok(false, "通信", r.url()));
+      await page.goto("file://" + path.resolve(__dirname, "../..", name, "index.html"));
+      const shot = async (n) => {
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        ok(wide <= 0, `${name} ${width} ${n} 横はみ出しなし`, wide > 0 ? wide : "");
+        if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-${n}.png`, fullPage: true });
+      };
+      try { await SCRIPTS[name](page, shot); } catch (e) { ok(false, name, e.message); if (shots) await page.screenshot({ path: `${shots}/${name}-${width}-error.png` }); }
+      await page.close();
+    }
+  }
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})();

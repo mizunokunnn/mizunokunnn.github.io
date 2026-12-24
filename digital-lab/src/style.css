@@ -1,0 +1,21 @@
+.tabs{margin-top:10px}
+h2.next{margin-top:48px}
+.view{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--rule)}
+.wave{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:8px;margin-bottom:6px}
+.calc{background:var(--soft);border-radius:8px;padding:10px 14px;font-variant-numeric:tabular-nums;max-width:none}
+.try{border-left:0;background:#fff6d8;border-radius:10px;padding:12px 16px;margin-top:20px;max-width:none}
+.half{max-width:460px}
+figure{margin:0}figcaption{font-size:15px;color:var(--sub);margin-top:4px}
+.scroll{overflow-x:auto;margin-top:16px}
+.bulbs{display:grid;grid-template-columns:repeat(8,minmax(0,92px));gap:8px;margin:12px 0}
+.bulb{border:2px solid #a9b1c0;border-radius:10px;background:#fff;padding:6px 0 4px;display:grid;justify-items:center;gap:4px}
+.bulb small{color:var(--sub);font-size:15px}.bulb b{font:700 24px/1.2 var(--mono)}
+.lamp{width:34px;height:34px;border-radius:50%;background:#dfe3ea;border:2px solid #a9b1c0}
+.bulb[aria-pressed=true]{border-color:#c79a00;background:#fffbe9}
+.bulb[aria-pressed=true] .lamp{background:#ffd049;border-color:#c79a00;box-shadow:0 0 14px #ffd049}
+code{font:700 19px var(--mono)}
+.chip{height:120px;border-radius:10px;border:1px solid var(--rule);margin-bottom:10px}
+.ask{font-size:20px;font-weight:700;margin:18px 0}
+.drill .field.mono{flex:0 1 280px;font-size:20px}
+@media(max-width:480px){.bulbs{gap:4px}.lamp{width:24px;height:24px}.bulb b{font-size:20px}}
+.scroll th,.scroll td{white-space:nowrap}

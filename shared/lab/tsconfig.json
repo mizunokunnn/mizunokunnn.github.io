@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": { "*": ["./node_modules/*", "./node_modules/@types/*"] }
+  },
+  "include": ["*.ts", "../../mail-check/src", "../../ai-words/src", "../../digital-lab/src", "../../web-studio/src", "../../cipher-lab/src"]
+}

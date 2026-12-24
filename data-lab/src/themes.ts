@@ -139,6 +139,39 @@ plt.show()
     tries: ["分類を '菓子類' や '酒類' に変える。", "県名を変えて、内訳の違いを探す。"],
   },
   {
+    id: "box", title: "散らばりを比べる（箱ひげ図）", kind: "散らばりを見る",
+    question: "街による差がいちばん大きいのは、ぎょうざ、プリン、せんべいのどれだろう？",
+    explain: "平均だけでは、街ごとの差は分かりません。箱ひげ図の箱には、小さい順に並べたときの真ん中の半分が入ります。箱の中の線が中央値、離れた丸は外れ値の候補です。",
+    code: `${START}
+# 比べる品目を決める
+names = ["ぎょうざ", "プリン", "せんべい"]
+
+# 品目ごとに、47都市の金額をリストに集める
+data = []
+for name in names:
+    df = pd.read_sql(
+        "SELECT 金額 FROM 買い物 WHERE 品目 = ?",
+        con, params=[name])
+    data.append(df["金額"])
+
+    # 小さい方から4分の1、真ん中、4分の3にあたる値を出す
+    print(name)
+    print("  第1四分位数", df["金額"].quantile(0.25))
+    print("  中央値　　　", df["金額"].median())
+    print("  第3四分位数", df["金額"].quantile(0.75))
+
+# 箱ひげ図を3つ並べてかく
+plt.boxplot(data)
+
+# 横の目盛り1、2、3を、品目の名前に変える
+plt.xticks([1, 2, 3], names)
+plt.title("47都市の買い物の散らばり")
+plt.ylabel("金額（円）")
+plt.show()
+`,
+    tries: ["names の品目を変えて、散らばりの大きいものを探す。", "外れ値の街はどこか、SQLの ORDER BY で確かめる。"],
+  },
+  {
     id: "scatter", title: "暑い街はアイスを買う？", kind: "関係を見る",
     question: "8月の気温が高い街ほど、アイスをたくさん買うのだろうか？",
     explain: "2つの数の関係は散布図で見ます。相関係数は関係の強さを表す数で、1に近いと「片方が大きいほど、もう片方も大きい」、-1に近いとその逆、0に近いと関係が弱いという意味です。",
@@ -175,6 +208,43 @@ plt.ylabel("アイスの金額（円）")
 plt.show()
 `,
     tries: ["品目を '緑茶' や 'りんご' に変えて、相関係数を比べる。", "月を1に変える。"],
+  },
+  {
+    id: "fake", title: "映画館と図書館のなぞ（疑似相関）", kind: "関係を見る",
+    question: "映画館が多い県ほど、図書館も多い。映画館を建てれば、図書館も増えるのだろうか？",
+    explain: "相関があっても、片方がもう片方の原因とはかぎりません。人口が多い県には、映画館も図書館も多くあります。人口という別の原因が作る見かけの関係を、疑似相関といいます。人口あたりの数に直すと確かめられます。",
+    code: `${START}
+# 県ごとの人口、映画館の数、図書館の数を取り出す
+df = pd.read_sql("""
+SELECT 県名, 人口, 映画館数, 図書館数
+FROM 都道府県
+""", con)
+
+# そのままの数で、相関係数を出す
+r1 = df["映画館数"].corr(df["図書館数"])
+print("そのままの数　　", round(r1, 2))
+
+# 人口100万人あたりの数に直してから、もう一度出す
+eiga = df["映画館数"] / df["人口"] * 1000000
+tosho = df["図書館数"] / df["人口"] * 1000000
+r2 = eiga.corr(tosho)
+print("100万人あたり", round(r2, 2))
+
+# 1枚目：そのままの数の散布図
+plt.scatter(df["映画館数"], df["図書館数"])
+plt.title("映画館と図書館の数")
+plt.xlabel("映画館数")
+plt.ylabel("図書館数")
+plt.show()
+
+# 2枚目：人口100万人あたりの散布図
+plt.scatter(eiga, tosho)
+plt.title("人口100万人あたりの数")
+plt.xlabel("映画館数")
+plt.ylabel("図書館数")
+plt.show()
+`,
+    tries: ["「映画館数」を「飲食店数」に変えて、相関係数がどう変わるか見る。", "身のまわりから、疑似相関の例を1つ考える。"],
   },
   {
     id: "search", title: "寒さと関係の深い買い物を探す", kind: "全部調べる",
@@ -292,6 +362,127 @@ plt.legend()
 plt.show()
 `,
     tries: ["WHERE 年 >= 2016 を足して、最近のデータだけで予想する。", "予想が外れるとしたら、どんな理由があるか考える。"],
+  },
+  {
+    id: "dice", title: "サイコロを1000回ふる（シミュレーション）", kind: "試してみる",
+    question: "サイコロを1000回ふると、1から6の目は同じ数だけ出るだろうか？",
+    explain: "手でふる代わりに、コンピュータの乱数でためします。現実を単純にしたものをモデル、モデルを動かして結果を調べることをシミュレーションといいます。ここでは「どの目も同じ確率で出る」というモデルです。",
+    code: `# 使う道具（ライブラリ）を読みこむ
+import random                    # 乱数（でたらめな数）を作る
+import matplotlib.pyplot as plt  # グラフをかく
+
+# ふる回数
+kaisu = 1000
+
+# 出た目を、1つずつリストにためていく
+deme = []
+for i in range(kaisu):
+    deme.append(random.randint(1, 6))
+
+# 1から6の目が、それぞれ何回出たかを数える
+me = [1, 2, 3, 4, 5, 6]
+count = []
+for m in me:
+    count.append(deme.count(m))
+print("出た回数", count)
+
+# 計算で考えた回数（どの目も6分の1）
+riron = kaisu / 6
+print("理論値", round(riron, 1))
+
+# 結果を棒グラフに、理論値を点線にして重ねる
+plt.bar(me, count)
+plt.axhline(riron, color="black", linestyle="--",
+            label="理論値")
+plt.title("サイコロを1000回ふった結果")
+plt.xlabel("出た目")
+plt.ylabel("回数")
+plt.legend()
+plt.show()
+`,
+    tries: ["何回か実行して、結果が毎回変わることを確かめる。", "kaisu を 60 や 100000 に変える。理論値とのずれの割合はどう変わる？ 題名も直す。"],
+  },
+  {
+    id: "pi", title: "雨つぶで円周率（モンテカルロ法）", kind: "試してみる",
+    question: "正方形の庭に、でたらめに雨が降る。円い池に入った割合から、円周率が分かるだろうか？",
+    explain: "1辺が1の正方形と、その中の円の4分の1を考えます。面積の比は 円周率÷4 なので、入った割合を4倍すると円周率に近づきます。乱数をたくさん使って答えを見積もる方法を、モンテカルロ法といいます。",
+    code: `# 使う道具（ライブラリ）を読みこむ
+import random                    # 乱数（でたらめな数）を作る
+import matplotlib.pyplot as plt  # グラフをかく
+
+# 雨つぶの数
+kazu = 2000
+
+# 池に入った雨つぶと、外に落ちた雨つぶの場所
+naka_x, naka_y = [], []
+soto_x, soto_y = [], []
+
+for i in range(kazu):
+    # 横と縦の場所を、0から1のでたらめな数で決める
+    x = random.random()
+    y = random.random()
+    # 角からの距離が1以下なら、池の中
+    if x * x + y * y <= 1:
+        naka_x.append(x)
+        naka_y.append(y)
+    else:
+        soto_x.append(x)
+        soto_y.append(y)
+
+# 入った割合を4倍すると、円周率の見積もりになる
+print("円周率の見積もり", len(naka_x) / kazu * 4)
+
+# 池の中と外を色分けして、点でかく（s は点の大きさ）
+plt.scatter(naka_x, naka_y, s=6, label="池の中")
+plt.scatter(soto_x, soto_y, s=6, label="池の外")
+
+# 縦と横の目盛りの幅をそろえる
+plt.axis("square")
+plt.title("雨つぶの落ちた場所")
+plt.legend(loc="upper right")
+plt.show()
+`,
+    tries: ["kazu を 100、2000、50000 に変え、3回ずつ実行して、見積もりのばらつきを比べる。", "けた数を1つ正確にするには、雨つぶを何倍にすればよさそうか考える。"],
+  },
+  {
+    id: "queue", title: "コンビニの行列（待ち行列）", kind: "試してみる",
+    question: "昼休みのコンビニ。レジを1台から2台にすると、行列はどれだけ短くなるだろう？",
+    explain: "本物の店で何度も試すのはたいへんですが、モデルなら条件を変えて何回でも試せます。ここでは「1分に0〜3人が来る」「レジ1台で1分に1人の会計が終わる」と単純にしました。単純にしたぶん、現実と違うところもあります。",
+    code: `# 使う道具（ライブラリ）を読みこむ
+import random                    # 乱数（でたらめな数）を作る
+import matplotlib.pyplot as plt  # グラフをかく
+
+# 60分の間に、毎分何人の客が来るかを先に決める
+# （同じ客の来かたで、レジの数だけを変えて比べるため）
+kyaku = []
+for i in range(60):
+    kyaku.append(random.randint(0, 3))
+print("来た客の数", sum(kyaku), "人")
+
+# レジの台数を渡すと、毎分の行列の長さを返す関数
+def gyoretsu(reji):
+    nagasa = 0
+    kiroku = []
+    for ninzu in kyaku:
+        # 客が来て増え、会計が終わった分だけ減る
+        # 0人より少なくはならない
+        nagasa = max(0, nagasa + ninzu - reji)
+        kiroku.append(nagasa)
+    return kiroku
+
+# レジ1台と2台で試して、折れ線グラフに重ねる
+for reji in [1, 2]:
+    kekka = gyoretsu(reji)
+    print("レジ", reji, "台　いちばん長い行列", max(kekka), "人")
+    plt.plot(range(1, 61), kekka, label=f"レジ{reji}台")
+
+plt.title("昼休みの行列の長さ")
+plt.xlabel("始まってからの時間（分）")
+plt.ylabel("待っている人数")
+plt.legend()
+plt.show()
+`,
+    tries: ["10回実行して、「レジ1台のいちばん長い行列」を記録する。いつも同じだろうか？", "randint(0, 3) を (0, 4) に変えて、混む日の行列を調べる。何台あれば足りる？", "このモデルが、本物の店と違うところを2つ挙げる。"],
   },
 ];
 

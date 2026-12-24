@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 外部との通信をブラウザ側で禁止する設定。必要なものは全部このファイルに入っていて、読み込みも送信もしない。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>詐欺メール判定チャレンジ</title>
+<!-- 自動で作られるファイル。直すときは src/ を直して、shared/lab で npm run build -->
+<style>:root{color-scheme:light;--ink:#1b2233;--sub:#56607a;--head:#243050;--rule:#cfd5e1;--soft:#f3f5f9;--key:#1d5fae;--run:#ffd049;--good:#146c43;--goodbg:#e3f4ea;--bad:#b3261e;--badbg:#fdeceb;
+--font:"BIZ UDPGothic","BIZ UDPゴシック","Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+--mono:"BIZ UDGothic","BIZ UDゴシック",Consolas,Menlo,"Noto Sans Mono CJK JP","MS Gothic",monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;font:17px/1.7 var(--font);color:var(--ink);background:#fff}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #2f6fde;outline-offset:2px}
+header{background:var(--head);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 20px}
+h1{font-size:20px;line-height:1.4;margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.tools button{border:1px solid #ffffff59;background:none;color:#fff;border-radius:8px;min-height:40px;padding:4px 14px}
+.tools button:hover{background:#33426b}
+main{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+.tabs{display:flex;flex-wrap:wrap;gap:0 4px;border-bottom:1px solid var(--rule);margin-bottom:24px}
+.tabs button{border:0;border-bottom:4px solid transparent;background:none;padding:12px 16px 8px;min-height:52px;color:var(--sub);font-weight:700}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--key)}
+h2{font-size:23px;line-height:1.5;margin:0 0 6px;word-break:auto-phrase}
+h3{font-size:18px;line-height:1.5;margin:28px 0 6px;word-break:auto-phrase}
+p{margin:0 0 12px;word-break:auto-phrase;max-width:46em}
+.sub{color:var(--sub);font-size:15px}
+.btn{border:2px solid var(--key);background:#fff;color:var(--key);font-weight:700;border-radius:10px;min-height:46px;padding:6px 18px}
+.btn:hover{background:#eaf1fa}
+.btn.main{background:var(--key);color:#fff}
+.btn.main:hover{background:#174e90}
+.btn:disabled{border-color:#a9b1c0;color:#68718a;background:#eef0f4;cursor:default}
+.btn[aria-pressed=true]{background:var(--key);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px}
+.field{border:2px solid #7c88a0;border-radius:8px;background:#fff;padding:7px 12px;min-height:46px}
+textarea.field{display:block;width:100%;resize:vertical}
+.say{border-radius:10px;padding:12px 16px;margin:0 0 14px;background:var(--soft);max-width:none}
+.say p:last-child{margin:0}
+.say.good{background:var(--goodbg)}.say.good strong{color:var(--good)}
+.say.bad{background:var(--badbg)}.say.bad strong{color:var(--bad)}
+.mono{font-family:var(--mono)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;align-items:start}
+input[type=range]{width:100%;height:32px;accent-color:var(--key);cursor:pointer}
+label.slide{display:block;margin:0 0 10px}label.slide b{float:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse}th,td{border:1px solid var(--rule);padding:6px 12px;text-align:left}th{background:var(--soft)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}main{padding:0 14px 48px}.tabs button{padding:10px 10px 6px}}
+.btn:disabled[aria-pressed=true]{background:#56607a;border-color:#56607a;color:#fff}
+.lead{margin:18px 0 4px;max-width:none}
+.desk{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+.inbox{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.inbox button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:#fff;padding:8px 12px;display:grid;line-height:1.45}
+.inbox button:hover{background:var(--soft)}
+.inbox button[aria-current]{background:#e4edf8}
+.inbox span{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox small{font-size:14px;color:var(--sub)}
+.known{background:#fff6d8;border-radius:10px;padding:10px 16px;max-width:none}
+.known b{display:block;font-size:14px}
+.meta{border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:16px;font-size:15px}
+.body{white-space:pre-wrap;margin-bottom:18px;line-height:1.9}
+.spot{border:0;background:none;padding:1px 3px;border-radius:4px;text-align:left;display:inline;border-bottom:2px dotted #8d97ab;line-height:1.6}
+.spot:hover:not(:disabled){background:#eef2f8}
+.spot.link{color:#0b57d0;text-decoration:underline;border-bottom:0}
+.spot[aria-pressed=true]{background:#ffd9d6;border-bottom:2px solid var(--bad)}
+.spot:disabled{color:inherit;cursor:default}
+.spot.sign{background:#ffd9d6;border-bottom:2px solid var(--bad)}
+.linkbox{display:inline-block;max-width:100%}
+.dest{display:block;font-size:14px;color:var(--sub);white-space:normal;overflow-wrap:anywhere}
+.dest code{font-family:var(--mono);color:var(--ink)}
+.why{list-style:none;padding:0;margin:0 0 14px}
+.why li{display:grid;grid-template-columns:84px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--rule)}
+.why .sign b{color:var(--bad)}.why .safe b{color:var(--good)}
+.why q{display:block;font-size:15px;color:var(--sub);overflow-wrap:anywhere}
+ol li{margin-bottom:4px}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.inbox{display:flex;overflow-x:auto;border:0}.inbox li{flex:0 0 200px}}
+.peek{border:1px solid #7c88a0;background:#fff;border-radius:6px;font-size:14px;padding:3px 10px;min-height:32px}.peek:hover{background:var(--soft)}
+.spot:disabled[aria-pressed=true]:not(.sign){background:none;border-bottom:2px dotted #8d97ab}
+</style>
+</head>
+<body>
+<header><h1>詐欺メール判定チャレンジ</h1><div class="tools" id="tools"></div></header>
+<main id="app"></main>
+<script>(()=>{function t(e,a={},...r){let c=document.createElement(e);for(let[s,f]of Object.entries(a))f==null||f===!1||(s.startsWith("on")?c.addEventListener(s.slice(2),f):s==="value"?c.value=String(f):c.setAttribute(s,f===!0?"":String(f)));for(let s of r)s&&c.append(s);return c}function P(e,a,r){let c=t("div",{class:"tabs",role:"tablist"}),s=new Map,f=a.map(o=>t("button",{role:"tab",id:`tab-${o.id}`,"aria-controls":o.id,onclick:()=>u(o.id)},o.title));c.append(...f),e.append(c);for(let o of a){let l=t("section",{role:"tabpanel",id:`panel-${o.id}`,"aria-labelledby":`tab-${o.id}`,hidden:!0});f[a.indexOf(o)].setAttribute("aria-controls",l.id),s.set(o.id,l),e.append(l)}function u(o){a.forEach((l,d)=>{let b=l.id===o,h=s.get(l.id);f[d].setAttribute("aria-selected",String(b)),f[d].tabIndex=b?0:-1,b&&!h.childNodes.length&&h.append(l.draw()),h.hidden=!b}),r?.(o)}c.addEventListener("keydown",o=>{let l=o.key==="ArrowRight"?1:o.key==="ArrowLeft"?-1:0;if(!l)return;let d=(f.indexOf(document.activeElement)+l+a.length)%a.length;u(a[d].id),f[d].focus()});let n=location.hash.slice(1);return u(a.some(o=>o.id===n)?n:a[0].id),u}function U(e){let a=[...e];for(let r=a.length-1;r>0;r--){let c=Math.floor(Math.random()*(r+1));[a[r],a[c]]=[a[c],a[r]]}return a}var V=`#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9edf1;color:#222;padding:16px 12px 40px;font-size:16px;line-height:1.6;text-align:left;font-weight:400;user-select:text;-webkit-user-select:text}
+#rec *{box-sizing:border-box;margin:0}
+#rec .bar{max-width:760px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#rec .bar button{font:inherit;font-weight:700;color:#fff;background:#1d5fae;border:2px solid #1d5fae;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:none}
+#rec .bar button.sub{background:#fff;color:#1d5fae}
+#rec .bar p{flex-basis:100%;font-size:15px}
+#rec .doc{max-width:760px;margin:0 auto;background:#fff;border:1px solid #b9c2cb;padding:24px 26px}
+#rec h2{font-size:22px;font-weight:700}#rec h3{font-size:18px;font-weight:700;margin-top:20px;padding-bottom:3px;border-bottom:2px solid #1d5fae}
+#rec .who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px}
+#rec .who input{font:inherit;flex:1 1 220px;min-width:0;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}
+#rec ol{padding-left:1.5em;margin-top:6px}#rec li{margin-top:6px;white-space:pre-wrap}#rec li span{display:block}
+#rec .ask{margin-top:10px;font-weight:700}#rec textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222;min-height:84px;resize:vertical}
+#rec .copy{display:none;white-space:pre-wrap;border:1px solid #7c8894;min-height:84px;padding:8px 10px;margin-top:4px}
+@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .bar{display:none}#rec .doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .copy{display:block}#rec li,#rec .ask{break-inside:avoid}}`,p=(e,a="",r="")=>{let c=document.createElement(e);return a&&(c.textContent=a),r&&(c.className=r),c};var A=e=>String(e).padStart(2,"0"),Y=e=>`${e.getFullYear()}/${A(e.getMonth()+1)}/${A(e.getDate())} ${A(e.getHours())}:${A(e.getMinutes())}`,O=e=>[`自分の答え：${e.mine}`,...e.right?[`正しい答え：${e.right}`]:[],...e.again?[e.again===!0?"もう一度といて、正解した":e.again]:[]],R="";function G(e,a,r,c){let u=document.createElement("canvas"),n=u.getContext("2d"),o=getComputedStyle(document.body).fontFamily,l=b=>{let h=56,x=(i,y,M,m=56,g=0,$="#222")=>{h+=g,n.font=`${M?700:400} ${y}px ${o}`,n.fillStyle=$;for(let L of i.split(`
+`)){let k="",E=()=>{b&&n.fillText(k,m,h+y),h+=y*1.55,k=""};for(let j of L)n.measureText(k+j).width>944-m&&E(),k+=j;E()}};x(`学習の記録　${e}`,34,!0),x(`組・番号・名前：${R||"（未記入）"}`,24,!1,56,6),x(`${r?`ゲームでの名前：${r}　　`:""}${a}`,20,!1,56,0,"#555");for(let i of c)x(i.title,27,!0,56,26,"#1d5fae"),b&&(n.fillStyle="#1d5fae",n.fillRect(56,h-2,888,3)),x(i.score,21,!1,56,8),i.items.length&&x("まちがえた問題と、最初の答え",21,!0,56,8),i.items.forEach((y,M)=>{x(`${M+1}. ${y.q}`,21,!1,64,6),O(y).forEach(m=>x(m,20,!1,96,0,"#444"))}),i.ask&&(x(i.ask,21,!0,56,14),x(i.text||"（まだ書いていない）",22,!1,72,4,i.text?"#222":"#777"));return h+56};u.width=1e3,u.height=10;let d=Math.ceil(l(!1));return u.height=d,n.fillStyle="#fff",n.fillRect(0,0,1e3,d),l(!0),u}function W(e,a,r,c,s="ゲームにもどる"){if(document.querySelector("#rec")?.remove(),!document.querySelector("#rec-css")){let g=p("style",V);g.id="rec-css",document.head.append(g)}let f=document.activeElement,u=Y(new Date),n=p("div");n.id="rec",n.setAttribute("role","dialog"),n.setAttribute("aria-modal","true"),n.setAttribute("aria-label","学習の記録");for(let g of["keydown","keyup","pointerdown"])n.addEventListener(g,$=>{$.stopPropagation(),$.key==="Escape"&&o()});let o=()=>{n.remove(),c?.(),f?.focus({preventScroll:!0})},l=p("div","","bar"),d=p("p");d.setAttribute("aria-live","polite");let b=p("button","画像で保存"),h=p("button","印刷する","sub"),x=p("button",s,"sub");d.textContent="組・番号・名前を入れて、画像か印刷で提出しよう。この記録は、どこにも送られません。",b.onclick=()=>G(e,u,a,r).toBlob(g=>{if(!g){d.textContent="画像を作れませんでした。「印刷する」を使ってください。";return}let $=p("a"),L=URL.createObjectURL(g);$.href=L,$.download=`学習の記録_${e}_${u.replace(/\D/g,"")}.png`,$.click(),setTimeout(()=>URL.revokeObjectURL(L),1e4),d.textContent="画像を作りました。「ダウンロード」のフォルダを見てください。見つからないときは「印刷する」か、画面の写真で提出できます。"}),h.onclick=()=>window.print(),x.onclick=o,l.append(b,h,x,d);let i=p("div","","doc"),y=p("div","","who"),M=p("label","組・番号・名前"),m=p("input");m.id="rec-who",m.maxLength=30,m.autocomplete="off",m.placeholder="例 1年2組3番 情報花子",m.value=R,M.htmlFor=m.id,m.oninput=()=>{R=m.value},y.append(M,m),i.append(p("h2",`学習の記録　${e}`),y,p("p",`${a?`ゲームでの名前：${a}　　`:""}${u}`)),r.forEach((g,$)=>{if(i.append(p("h3",g.title),p("p",g.score)),g.items.length){let j=p("ol");for(let q of g.items){let N=p("li",q.q);N.append(...O(q).map(_=>p("span",_))),j.append(N)}i.append(p("p","まちがえた問題と、最初の答え"),j)}if(!g.ask)return;let L=p("label",g.ask,"ask"),k=p("textarea"),E=p("div",g.text,"copy");L.style.display="block",k.id=`rec-t${$}`,L.htmlFor=k.id,k.maxLength=300,k.value=g.text,k.oninput=()=>{g.text=k.value,E.textContent=k.value},i.append(L,k,E)}),n.append(l,i),document.body.append(n),m.focus({preventScroll:!0})}var z=[{id:"library",name:"みなと市立図書館",date:"4月14日 10:02",to:"情報 花子 様",from:{text:"yoyaku@lib.minato-city.example",sign:!1,why:"利用者カードに書いてあるアドレスと同じ。"},subject:"予約した本が用意できました",known:"先週、図書館で「海辺の自由研究」を予約した。",body:[`情報 花子 様
+
+予約された本が用意できました。
+
+書名：`,{text:"海辺の自由研究",sign:!1,why:"自分が予約した本と合っている。"},`
+受け取り期限：4月21日
+
+`,{text:"利用者カードを持って、カウンターまでお越しください。",sign:!1,why:"リンクを開かせたり、情報を入力させたりしない。"},`
+
+みなと市立図書館`],kind:"本物",point:"自分がしたこと（予約）と内容が合い、何も入力させない。"},{id:"bank",name:"みなと銀行",date:"4月15日 3:12",to:"お客様",from:{text:"support@minato-bank.security-check.example",sign:!0,why:"アドレスは右から読む。持ち主は「security-check.example」で、銀行の「minato-bank.example」ではない。"},subject:"【重要】口座の利用を停止しました",known:"みなと銀行の口座を持っている。銀行のサイトは minato-bank.example。",body:[{text:"お客様",sign:!0,why:"銀行は口座の持ち主の名前を知っている。名前がないのは、大勢に同じ文を送っている印。"},`
+
+不正な利用を確認したため、口座を停止しました。
+`,{text:"24時間以内に確認しない場合、口座は解約されます。",sign:!0,why:"期限で急がせ、考える時間をうばう手口。"},`
+
+`,{text:"https://minato-bank.example/login",sign:!0,to:"https://minato-bank.security-check.example/login",why:"見えている文字と、本当の行き先が違う。"},`
+
+口座番号と暗証番号を入力してください。`],kind:"フィッシング詐欺",point:"急がせて偽のサイトへ連れて行き、暗証番号を入力させる。"},{id:"code",name:"ナミネット",date:"4月15日 19:41",to:"hanako 様",from:{text:"no-reply@naminet.example",sign:!1,why:"いつも届くナミネットのアドレスと同じ。"},subject:"確認コード：482 913",known:"たった今、自分でナミネットにログインしようとして「確認コードを送る」を押した。",body:[`hanako 様
+
+ログインの確認コードは `,{text:"482 913",sign:!1,why:"今、自分で送るように頼んだコード。"},` です。
+`,{text:"10分以内に入力してください。",sign:!1,why:"期限はあるが、コードの安全のため。「急がせる言葉」だけで詐欺とは決められない。"},`
+
+`,{text:"このコードをだれにも教えないでください。心当たりがない場合は、何もしなくてかまいません。",sign:!1,why:"リンクを開かせず、守り方を伝えている。"}],kind:"本物",point:"自分で頼んだ直後に届いた。頼んでいないのに届いたら、だれかがログインしようとした印。"},{id:"parcel",name:"カモメ運輸",date:"4月16日 12:20",to:"（宛先なし）",from:{text:"kamome-unyu@freemail-box.example",sign:!0,why:"会社の連絡なのに、だれでも作れる無料メールのアドレス。"},subject:"お荷物のお届けについて",known:"今週、荷物が届く予定がある。どの会社が運ぶかは知らない。",body:[`お荷物をお届けにあがりましたが、不在のため持ち帰りました。
+
+下のページで再配達をお申しこみください。
+
+`,{text:"再配達を申しこむ",sign:!0,to:"http://kamome-saihaitatsu.example/app-install",why:"行き先の最後が app-install。再配達なのに、アプリを入れさせようとしている。"},`
+
+`,{text:"※伝票番号はページでご確認ください",sign:!0,why:"本当の不在連絡なら、伝票番号が書いてある。番号がないと、公式サイトで確かめられない。"}],kind:"フィッシング詐欺",point:"だれにでも起こりそうな話でつり、不正なアプリや偽の入力画面へ連れて行く。"},{id:"shop-ok",name:"文具のしおり屋",date:"4月17日 18:05",to:"情報 花子 様",from:{text:"order@shioriya.example",sign:!1,why:"注文したサイト shioriya.example と同じ。"},subject:"ご注文ありがとうございます（注文番号 S-20418）",known:"さっき、しおり屋のサイトでノートを3冊注文した。支払いはコンビニ払いにした。",body:[`情報 花子 様
+
+ご注文を受け付けました。
+
+`,{text:"方眼ノート A5　3冊　合計 990円",sign:!1,why:"注文した物、数、金額が合っている。"},`
+お支払い：コンビニ払い（期限 4月24日）
+
+`,{text:"https://shioriya.example/orders",sign:!1,to:"https://shioriya.example/orders",why:"見えている文字と行き先が同じで、注文したサイトの中のページ。"}],kind:"本物",point:"お金の話とリンクがあっても、注文の内容とアドレスが合っていれば本物と考えられる。"},{id:"click",name:"動画チャンネル事務局",date:"4月18日 23:55",to:"ご登録者 様",from:{text:"info@movie-touroku.example",sign:!0,why:"使った覚えのないサービスの名前。"},subject:"ご登録ありがとうございます（料金のご請求）",known:"昼に、友だちが送ってきた動画のリンクを1回押した。登録も購入もしていない。",body:[{text:"リンクを押した時点で、会員登録が完了しました。",sign:!0,why:"押しただけでは契約は成り立たない。料金や申しこみの確認画面が必要。"},`
+
+登録料 98,000円を、3日以内にお支払いください。
+
+お使いの端末：`,{text:"スマートフォン／Webブラウザ",sign:!0,why:"端末の種類は、どのサイトにも伝わる情報。これで名前や住所は分からない。こわがらせるために書いている。"},`
+
+`,{text:"退会をご希望の方は、本日中にお電話ください。",sign:!0,why:"電話をかけると番号を知られ、もっと強く請求される。連絡してはいけない。"}],kind:"ワンクリック詐欺",point:"1回押しただけで「契約した」と思わせ、あわてて払わせる。無視して、大人に相談する。"},{id:"school",name:"みなと高校 事務室",date:"4月20日 8:30",to:"1年生 各位",from:{text:"jimu@minato-h.example",sign:!1,why:"学校のプリントにあるアドレスと同じ。"},subject:"【重要】明日までに提出：健康調査票",known:"先週のホームルームで、健康調査票の紙をもらった。しめ切りは明日と聞いている。",body:[{text:"1年生 各位",sign:!1,why:"個人名はないが、学年全員あての連絡なので自然。"},`
+
+`,{text:"健康調査票のしめ切りは明日です。",sign:!1,why:"「重要」「明日まで」と急いでいるが、教室で聞いた話と合っている。"},`
+まだの人は、`,{text:"紙の調査票を担任に出してください。",sign:!1,why:"メールやサイトに書きこませない。"},`
+
+みなと高校 事務室`],kind:"本物",point:"「重要」や「急ぎ」だけでは詐欺と決められない。別の方法（教室での話）で確かめられた。"},{id:"sale",name:"スニーカー公式アウトレット",date:"4月21日 20:10",to:"お客様",from:{text:"sale@sneaker-90off.example",sign:!0,why:"「公式」と名乗るが、メーカーの名前がどこにもない。"},subject:"【本日限り】人気モデルが90％引き",known:"ほしいスニーカーがある。ふつうの店では16,000円くらい。",body:[`売り切れ続出の人気モデル！
+
+`,{text:"通常 16,000円 → 1,600円",sign:!0,why:"安すぎる。どの店にもない値段は、品物が届かない店のおとり。"},`
+
+`,{text:"お支払いは銀行振込（個人名義）のみ",sign:!0,why:"店なのに個人の口座。先に払わせ、取り返しにくい方法しかない。"},`
+
+`,{text:"会社の住所と電話番号は、購入後にお知らせします。",sign:!0,why:"通信販売では、住所や電話番号を示すことが法律（特定商取引法）で決まっている。"}],kind:"ショッピング詐欺",point:"安さでつり、お金だけ取って品物を送らない。偽物が届くこともある。"},{id:"friend",name:"ソラ",date:"4月22日 16:48",to:"花子",from:{text:"sora.umino@naminet-mail.example",sign:!1,why:"ソラが前から使っているアドレスと同じ。ただし、乗っ取られることもあるので内容も見る。"},subject:"あしたの部活",known:"ソラは同じ写真部。今日の帰りに、集合場所をメールすると言っていた。",body:[`やっほー。
+
+`,{text:"あしたの撮影、集合は9時に港の時計台ね。",sign:!1,why:"帰りに話したことの続きで、内容が合っている。"},`
+
+`,{text:"三脚は私が持っていくよ。",sign:!1,why:"お金、パスワード、コードを求めていない。"},`
+じゃあね！`],kind:"本物",point:"いつもの相手で、話の流れが合い、大事な情報を求めていない。"},{id:"game",name:"ナミネット サポート",date:"4月23日 21:33",to:"hanako 様",from:{text:"support@naminet.example",sign:!1,head:"決め手にならない",why:"本物と同じに見える。でも、差出人の表示は偽ることができる。ここだけで信じない。"},subject:"別の端末からログインがありました",known:"ナミネットを使っている。いつもアプリから開く。最近、新しい端末は使っていない。",body:[`hanako 様
+
+新しい端末からのログインを確認しました。
+心当たりがない場合は、パスワードを変更してください。
+
+`,{text:"パスワードを変更する",sign:!0,to:"https://naminet-support.example/reset",why:"ナミネットのサイトは naminet.example。naminet-support.example は、別の人が取れる別の名前。"},`
+
+`,{text:"変更には、今のパスワードと、届いた確認コードの両方が必要です。",sign:!0,why:"偽の画面にコードまで入力させ、その場で使ってログインする手口。二要素認証も、コードを教えると破られる。"}],kind:"フィッシング詐欺",point:"名前も差出人も本物そっくり。メールのリンクは使わず、いつものアプリから確かめれば安全。"}];var J=["本物","フィッシング詐欺","ワンクリック詐欺","ショッピング詐欺"],B=document.querySelector("#app"),w=U(z),v=new Map,D=new Map(w.map(e=>[e,new Set])),S=0,T=!1,K=[{title:"見抜いた根拠",score:"",items:[],ask:"いちばん迷ったメールはどれか。何を根拠に決めたか。",text:""},{title:"自分のルール",score:"",items:[],ask:"これから自分が守る、メールやSNSの使い方のルールを2つ書こう。",text:""}],H=e=>[e.from,...e.body.filter(a=>typeof a!="string")],C=e=>e!=="本物";function Q(){let e=t("div",{class:"desk"}),a=t("ol",{class:"inbox","aria-label":"受信箱"}),r=t("article",{class:"mail"});e.append(a,r);let c=()=>a.replaceChildren(...w.map((n,o)=>{let l=v.get(n);return t("li",{},t("button",{"aria-current":o===S?"true":void 0,onclick:()=>{S=o,u()}},t("b",{},n.name),t("span",{},n.subject),t("small",{},T?l?.kind===n.kind?"正解":"不正解":l?`判定ずみ：${l.kind}`:"まだ")))})),s=(n,o)=>{let l=D.get(n),d=t("button",{class:`spot${o.to?" link":""}`,"aria-pressed":String(l.has(o)),title:"あやしいと思ったら印をつける"},o.text);if(T&&(d.classList.add(o.sign?"sign":"safe"),d.disabled=!0),d.onclick=()=>{l.has(o)?l.delete(o):l.add(o),d.setAttribute("aria-pressed",String(l.has(o)))},!o.to)return d;let b=t("span",{class:"dest",hidden:!T},"本当の行き先 ",t("code",{},o.to)),h=t("button",{class:"peek",hidden:T,onclick:()=>{b.hidden=!1,h.hidden=!0}},"行き先を確かめる");return t("span",{class:"linkbox"},d," ",h,b)},f=()=>{let n=w[S],o=v.get(n),l=t("div",{class:"body"},...n.body.map(i=>typeof i=="string"?i:s(n,i)));if(r.replaceChildren(t("p",{class:"known"},t("b",{},"あなたが知っていること"),n.known),t("h2",{},n.subject),t("div",{class:"meta"},t("div",{},t("b",{},n.name)," ",s(n,n.from)),t("div",{},`宛先 ${n.to}　${n.date}`)),l),!T){r.append(t("p",{class:"sub"},"あやしいと思った所を押すと、印がつきます。"),t("div",{class:"row judge",role:"group","aria-label":"判定"},...J.map(i=>t("button",{class:"btn","aria-pressed":String(o?.kind===i),onclick:()=>{v.set(n,{kind:i,marks:D.get(n)});let y=w.findIndex((m,g)=>g>S&&!v.has(m)),M=w.findIndex(m=>!v.has(m));y>=0?S=y:M>=0&&(S=M),u(),M<0?e.querySelector("#open")?.focus():r.scrollIntoView({block:"nearest"})}},i)))),v.size===w.length&&r.append(t("p",{},"10通とも判定しました。直すなら、左の一覧から開けます。"),t("button",{class:"btn main",id:"open",onclick:()=>{T=!0,S=0,u(),window.scrollTo(0,0)}},"答え合わせをする"));return}let d=o.kind===n.kind,b=H(n).filter(i=>i.sign&&o.marks.has(i)).length,h=H(n).filter(i=>i.sign).length,x=H(n).filter(i=>!i.sign&&o.marks.has(i)).length;r.append(t("div",{class:`say ${d?"good":"bad"}`},t("p",{},t("strong",{},d?`正解：${n.kind}`:`正しくは「${n.kind}」`),d?"":`（あなたの答え：${o.kind}）`),t("p",{},n.point)),t("h3",{},"見る所"),t("ul",{class:"why"},...H(n).map(i=>t("li",{class:i.sign?"sign":"safe"},t("b",{},i.head??(i.sign?"あやしい":"問題なし")),t("span",{},t("q",{},i.text),i.why)))),t("p",{class:"sub"},h?`あやしい所 ${h}つのうち、${b}つに印をつけました。`:"あやしい所はありません。",x?`問題のない所にも ${x}つ印がありました。`:""),t("div",{class:"row"},S+1<w.length?t("button",{class:"btn main",onclick:()=>{S++,u(),window.scrollTo(0,0)}},"次のメール"):t("button",{class:"btn main",onclick:()=>Z("result")},"まとめを見る")))},u=()=>{c(),f()};return u(),e}function X(){let e=w.filter(r=>v.get(r).kind!==r.kind).map(r=>({q:`「${r.subject}」（${r.name}）`,mine:v.get(r).kind,right:r.kind}));return[{title:"メール10通の判定",score:`正解 ${w.length-e.length} / ${w.length}`,items:e,ask:K[0].ask,text:K[0].text},K[1]]}var I=t("div");function F(){if(!T){I.replaceChildren(t("h2",{},"まとめ"),t("p",{},"10通の判定と答え合わせが終わると、ここに結果が出ます。"));return}let e=w.filter(s=>C(s.kind)&&!C(v.get(s).kind)),a=w.filter(s=>!C(s.kind)&&C(v.get(s).kind)),r=w.filter(s=>v.get(s).kind===s.kind).length,c=(s,f)=>t("div",{},t("h3",{},t("label",{for:`r${f}`},s.ask)),t("textarea",{class:"field",id:`r${f}`,rows:3,maxlength:300,value:s.text,oninput:u=>{s.text=u.target.value}}));I.replaceChildren(t("h2",{},`10通のうち ${r}通が正解`),t("p",{},e.length?`詐欺を本物と判定したのは ${e.length}通です。だまされる危険があります。`:"詐欺を本物と判定したメールはありません。"),t("p",{},a.length?`本物を詐欺と判定したのは ${a.length}通です。大事な連絡を見落とす危険があります。`:"本物を詐欺と判定したメールもありません。"),t("h3",{},"迷ったときの確かめ方"),t("ol",{},t("li",{},"メールのリンクや電話番号は使わず、いつものアプリや公式サイトを自分で開く。"),t("li",{},"差出人の名前は変えられる。アドレスは右から読む。ただし、アドレスも偽れる。"),t("li",{},"お金、パスワード、確認コードを求められたら止まる。"),t("li",{},"1人で決めずに、家の人や先生に相談する。困ったら消費者ホットライン 188 もある。")),...K.map(c),t("div",{class:"row",style:"margin-top:18px"},t("button",{class:"btn main",onclick:()=>W("詐欺メール判定チャレンジ","",X(),F,"教材にもどる")},"記録を提出用に出す"),t("button",{class:"btn",onclick:()=>location.reload()},"はじめからやる")))}B.append(t("p",{class:"lead"},"花子さんに届いた10通のメール。本物か、詐欺かを判定しよう。会社もアドレスも、全部つくりものです。"));var Z=P(B,[{id:"play",title:"メールを判定する",draw:Q},{id:"result",title:"まとめと提出",draw:()=>I}],e=>e==="result"&&F());})();
+</script>
+</body>
+</html>
