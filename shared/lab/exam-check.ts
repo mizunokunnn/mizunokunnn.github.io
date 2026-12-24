@@ -4,7 +4,8 @@ import { FIXED } from "../../exam-practice/src/bank/index.ts";
 import { ARROW } from "../../exam-practice/src/data.ts";
 import { DONE, PROGRAM } from "../../exam-practice/src/program.ts";
 import { execute } from "../../exam-practice/src/run.ts";
-import { groupsOf, SETS } from "../../exam-practice/src/sets.ts";
+import { garden, GRID, NAMES, PORTS, REST, SHELF, WEEK } from "../../exam-practice/src/mock1.ts";
+import { EVERY as SETS, full, groupsOf, PAPERS } from "../../exam-practice/src/sets.ts";
 import { DRINKS, SCORES } from "../../exam-practice/src/stats.ts";
 import type { Block } from "../../exam-practice/src/types.ts";
 
@@ -14,11 +15,11 @@ const answer = (id: string, keys: string): string => { const g = groupsOf(SETS.f
 const same = (id: string, keys: string, v: unknown): void => ok(answer(id, keys) === String(v), `${id} ${keys}`, `${answer(id, keys)} / 計算 ${v}`);
 const digits = (n: number, d: number): string => n.toFixed(d).replace(".", "");
 
-// 形：20点満点、記号が順番どおりで、本文にも解答欄にも1回ずつ、選択肢の数が合う
+// 形：分野別の大問は20点、模試は合わせて100点、記号が順番どおりで、本文にも解答欄にも1回ずつ、選択肢の数が合う
 for (const s of SETS) {
   const gs = groupsOf(s), keys = gs.map((g) => g.keys).join("");
-  ok(gs.reduce((n, g) => n + g.pts, 0) === 20, `${s.id} 配点`);
-  ok(keys === "アイウエオカキクケコサシスセソ".slice(0, keys.length), `${s.id} 記号の順`, keys);
+  ok(s.level === "模試" || full(s) === 20, `${s.id} 配点`);
+  ok(keys === "アイウエオカキクケコサシスセソタチツテト".slice(0, keys.length), `${s.id} 記号の順`, keys);
   const texts: string[] = [], opts: { for: string; n: number }[] = [];
   const walk = (b: Block): void => { if (typeof b === "string") texts.push(b); else if ("code" in b) texts.push(...b.code); else if ("opts" in b) { opts.push({ for: b.for, n: b.opts.length }); ok(new Set(b.opts).size === b.opts.length, `${s.id} 同じ選択肢`); } else if ("say" in b) b.say.forEach((x) => texts.push(x[1])); };
   s.lead.forEach(walk); s.qs.forEach((q) => q.body.forEach(walk));
@@ -26,7 +27,7 @@ for (const s of SETS) {
   ok([...keys].every((k) => used.includes(k)), `${s.id} 本文にない記号`, used);
   for (const g of gs) {
     ok(g.ans.length === g.keys.length, `${s.id} ${g.keys} 桁数`);
-    const list = opts.find((o) => o.for.replace("ア〜ウ", "アイウ").replace("サ〜ス", "サシス").includes(g.keys[0]));
+    const list = opts.find((o) => o.for.replace("ア〜ウ", "アイウ").replace("サ〜ス", "サシス").split("・").join("").includes(g.keys[0]));
     ok(g.opts ? list?.n === g.opts && [...g.ans].every((a) => Number(a) < g.opts!) : !list, `${s.id} ${g.keys} 選択肢`, JSON.stringify(list));
   }
 }
@@ -82,6 +83,32 @@ const fit = (p: number[][]): number[] => { const mx = mean(p.map((q) => q[0])), 
 const [r, a, b] = fit(DRINKS.slice(0, 12)), [r13] = fit(DRINKS);
 ok(r.toFixed(2) === "0.97" && Math.abs(a - 4) < 1e-9 && Math.abs(b + 50) < 1e-9 && r13.toFixed(2) === "0.74", "回帰直線と相関係数", [r, a, b, r13]); same("stats-2", "イウ", 4 * 30 - 50);
 same("stats-3", "アイ", (54 / 90) * 100); same("stats-3", "ウエ", (24 / 60) * 100); same("stats-3", "オカ", (78 / 150) * 100);
+// 模試 第1回
+for (const p of PAPERS) { ok(p.sets.map(full).join() === "20,15,15,25,25", `${p.id} 配点`, p.sets.map(full)); ok(p.sets.reduce((n, s) => n + s.min, 0) === 60, `${p.id} 時間`); }
+const black = (x: string): number => [...x].filter((c) => c === "1").length, cols = GRID.map((_, x) => GRID.map((r) => r[x]).join(""));
+const oddRows = GRID.flatMap((r, i) => (black(r) % 2 ? [i + 1] : [])), oddCols = cols.flatMap((r, i) => (black(r) % 2 ? [i + 1] : []));
+ok(oddRows.length === 1 && oddCols.length === 1, "ラベルの誤りは1か所"); same("m1-1", "カキ", `${oddRows[0]}${oddCols[0]}`);
+const LINKS = ["AB", "BC", "AD", "DE", "EC", "BE"], routes = (at: string, dead: string[], seen = at): number => (at === "C" ? 1 : LINKS.filter((l) => !dead.includes(l) && l.includes(at)).map((l) => l.replace(at, "")).filter((n) => !seen.includes(n) && !dead.includes(n)).reduce((n, x) => n + routes(x, dead, seen + x), 0));
+same("m1-1", "ス", routes("A", []));
+const cut = [["D", "E"], ["D", "BC"], ["E", "BC"], ["D", "BE"]].map((d) => routes("A", d) === 0); ok(cut.filter(Boolean).length === 1, "セは1つだけ"); same("m1-1", "セ", cut.indexOf(true));
+const g20 = garden(20, 60), g28 = garden(28, 60), cycle = (v: number[]): number => { const a = v.flatMap((x, i) => (x === 50 ? [i] : [])); return a[1] - a[0]; }, wet = (v: number[]): number => { const a = v.indexOf(50), n = cycle(v); return v.slice(a, a + n).filter((x, i) => v[a + i + 1] > x).length / n; };
+same("m1-2b", "アイ", g20[3]); same("m1-2b", "ウエ", g20[7]); same("m1-2b", "オカ", cycle(g20));
+ok(Math.min(...g28.slice(9)) > Math.min(...g20) && Math.abs(wet(g20) - wet(g28)) < 1e-9 && cycle(g28) === 9 && Math.max(...g28) === 50, "m1-2b キ", [wet(g20), wet(g28)]);
+const WIDE = [25, 30, 20, 10, 35, 5, 15, 25], byNext: number[][] = [[]], byFirst: number[][] = [], add = (a: number[]): number => a.reduce((x, y) => x + y, 0); let steps7 = 0, at35 = 0;
+for (const w of WIDE) { if (add(byNext.at(-1)!) + w > 60) byNext.push([]); byNext.at(-1)!.push(w); if (w === 35) at35 = byNext.length; let k = byFirst.findIndex((d) => add(d) + w <= 60); if (k < 0) k = byFirst.push([]) - 1; byFirst[k].push(w); steps7 += k; }
+same("m1-3", "ア", at35); same("m1-3", "イ", byNext.length); same("m1-3", "ウ", 60 - add(byNext[2]));
+const rn = execute({ code: SHELF.next, base: 1 }), rf = execute({ code: SHELF.first, base: 1 });
+ok(rn.at(-1)!.out[0] === String(byNext.length) && rf.at(-1)!.out[0] === String(byFirst.length) && byFirst.length === 3, "本棚の表示"); same("m1-3", "キ", rn.filter((x) => x.line === 4).length); same("m1-3", "サ", rf.filter((x) => x.line === 6).length); ok(steps7 === 7, "本棚の(07)");
+{ const s = SETS.find((x) => x.id === "m1-3")!, body = s.qs.flatMap((q) => q.body);
+  for (const [cap, want] of [["図2", SHELF.next], ["図3", SHELF.first]] as const) { const b = body.find((x) => typeof x !== "string" && "code" in x && x.cap?.startsWith(cap)) as { code: string[] };
+    ok(b.code.join("\n").replace(/\{([ア-ン])\}/g, (_, k: string) => { const g = groupsOf(s).find((x) => x.keys.includes(k))!, o = body.find((x) => typeof x !== "string" && "opts" in x && x.for.includes(k)) as { opts: string[] }; return o.opts[Number(g.ans[g.keys.indexOf(k)])].replaceAll("`", ""); }) === want.join("\n"), `m1-3 ${cap} 空欄をうめた形`); } }
+const px = PORTS.map((p) => p[0]), py = PORTS.map((p) => p[1]), avg = (v: number[]): number => add(v) / v.length, cov = (a: number[], b: number[]): number => a.reduce((n, v, i) => n + (v - avg(a)) * (b[i] - avg(b)), 0);
+const slope = cov(px, py) / cov(px, px), icpt = avg(py) - slope * avg(px), rr = cov(px, py) / Math.sqrt(cov(px, px) * cov(py, py));
+ok(PORTS.length === 20 && Math.abs(slope + 3) < 1e-9 && Math.abs(icpt - 90) < 1e-9 && rr.toFixed(2) === "-0.93", "図1の回帰直線と相関係数", [slope, icpt, rr]);
+ok(PORTS.filter((p) => p[0] <= 10).every((p) => p[1] >= 50), "1km以内は50回以上");
+const off = PORTS.map(([x, y]) => y - (90 - 3 * x)), top = off.indexOf(Math.max(...off)); same("m1-4", "オ", Object.values(NAMES).indexOf(NAMES[top])); ok(NAMES[top] === "R" && PORTS[top].join() === "12,72" && PORTS[0][1] === Math.max(...py), "R と P", PORTS[top]);
+const so = [...py].sort((a, b) => a - b), half = (a: number, b: number): number => (so[a] + so[b]) / 2; ok([so[0], half(4, 5), half(9, 10), half(14, 15), so[19]].join() === WEEK.join(), "図2の平日", so);
+ok(so.filter((v) => v >= 40).length >= 15 && REST[4] - REST[0] > WEEK[4] - WEEK[0], "m1-4 カ"); same("m1-4", "キク", REST[3] + 1.5 * (REST[3] - REST[1])); same("m1-4", "ケコ", 90 - 3 * 12);
 // 4択問題：形、数の答え、プログラムの結果
 const places = new Map<string, string>();
 for (const q of FIXED.values()) {

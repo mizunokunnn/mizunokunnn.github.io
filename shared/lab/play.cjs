@@ -473,7 +473,7 @@ const SCRIPTS = {
   },
   // 12題を全部解くので、1つの画面幅で1分ほどかかる
   "exam-practice": async (page, shot) => {
-    const { SETS, groupsOf } = await import("../../exam-practice/src/sets.ts");
+    const { SETS, PAPERS, groupsOf } = await import("../../exam-practice/src/sets.ts");
     const { FIXED, ALL } = await import("../../exam-practice/src/bank/index.ts");
     const plain = (t) => t.replace(/`/g, ""), byText = new Map([...FIXED.values()].map((q) => [plain(q.text) + "|" + (q.code ?? []).join("").replace(/[｜⎿ ]/g, ""), q]));
     const wide = page.viewportSize().width > 900, tab = (name) => page.getByRole("tab", { name }).click();
@@ -481,6 +481,8 @@ const SCRIPTS = {
     const now = () => page.evaluate(() => { const a = [...document.querySelectorAll(".ask")].find((x) => x.offsetParent); return { text: a.querySelector(".text p").textContent, code: [...a.querySelectorAll(".text .line .src")].map((x) => x.textContent).join("").replace(/ /g, ""), opts: [...a.querySelectorAll(".opt > span")].map((x) => x.textContent) }; });
     const find = async () => { const n = await now(), q = byText.get(`${n.text}|${n.code}`); return { q, right: q ? n.opts.indexOf(plain(q.opts[0])) : -1, n }; };
     const opt = (i) => page.locator(".ask:visible .opt").nth(i).click();
+    const part = process.env.ONLY; // ONLY=問題 か ONLY=大問 で半分ずつ動く
+    if (part !== "大問") {
     await shot("1");
     ok((await page.locator(".total").textContent()) === `${ALL.length}問`, "問題の数", ALL.length);
     // 全部の問題を番号順に解く。幅の広いほうは正解、せまいほうは1つおきにまちがえる
@@ -524,8 +526,10 @@ const SCRIPTS = {
     want = await page.locator(".res.ok").count();
     ok(want >= known && want < 20 && (await page.locator(".res").count()) === 20 && (await page.locator("#panel-test h2").textContent()) === `20問のうち ${want}問 正解`, "模擬テストの採点", want);
     await page.locator(".res:not(.ok) summary").first().click(); ok(await page.locator(".res[open] .ex").isVisible(), "解説が開く"); await shot("6");
+    }
+    if (part !== "問題") {
     // 大問
-    await tab("大問"); await shot("7");
+    await tab("共通テスト型"); await shot("7");
     const mark = async (g, ans) => { for (let i = 0; i < g.keys.length; i++) await page.getByRole("group", { name: `解答欄${g.keys[i]}`, exact: true }).locator(`[data-v="${ans[i]}"]`).click(); };
     for (const [n, s] of SETS.entries()) {
       const gs = groupsOf(s), last = gs.at(-1);
@@ -538,6 +542,24 @@ const SCRIPTS = {
       if (n % 5 === 0) await shot(`8-${s.id}`);
       await page.locator(".head .btn").click();
     }
+    // 模試を通して解く：1問だけまちがえ、順不同は逆の順でマークする
+    const sheets = PAPERS[0].sets, slip = groupsOf(sheets.at(-1)).at(-1);
+    await page.getByText("60分で通して解く").click();
+    for (const [n, s] of sheets.entries()) {
+      await page.locator(".papernav").getByText(s.title, { exact: true }).click();
+      if (!n) await mark(groupsOf(s)[0], groupsOf(s)[0].ans); else for (const g of groupsOf(s)) await mark(g, g === slip ? "0" : g.any ? [...g.ans].reverse() : g.ans);
+      ok(!(await page.locator(".verdict:not(:empty)").count()) && !(await page.locator(".q .ex:visible").count()), "模試の間は答えが出ない", s.id);
+      await shot(`10-${s.id}`);
+      if (shots && n) { await page.evaluate(() => scrollTo(0, 260)); await page.screenshot({ path: `${shots}/view-${wide}-${s.id}.png` }); }
+    }
+    await page.locator(".papernav .end").click(); ok(/第1問 \d+か所/.test(await page.locator("#panel-big").textContent()), "模試の空きの知らせ");
+    await page.locator(".papernav").getByText("第1問", { exact: true }).click();
+    for (const g of groupsOf(sheets[0]).slice(1)) await mark(g, g.ans);
+    await page.locator(".papernav .end").click();
+    ok((await page.locator("#panel-big h2").textContent()) === `模試 第1回　${100 - slip.pts} ／ 100点`, "模試の採点", await page.locator("#panel-big h2").textContent()); await shot("11");
+    for (const s of sheets) { await page.locator(`.set[data-id="${s.id}"]`).click(); ok((await page.locator(".q .ex:visible").count()) === s.qs.length, "模試の解説", s.id); await shot(`12-${s.id}`); await page.locator(".head .btn").click(); }
+    }
+    if (part === "大問") return;
     // 成績、提出、記録を残す
     await tab("成績と提出"); await page.fill("#r0", "ためし"); await shot("9");
     await page.reload(); await tab("成績と提出"); ok((await page.locator("#r0").inputValue()) === "ためし" && !/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "読みこみ直しても残る");
@@ -545,7 +567,7 @@ const SCRIPTS = {
     await page.getByLabel(/この端末に記録を残す/).check(); await page.evaluate(() => sessionStorage.clear()); await page.reload(); await tab("成績と提出");
     ok((await page.locator("#r0").inputValue()) === "ためし", "選ぶと端末に残る");
     await page.getByText("記録を提出用に出す").click(); const rec = await page.locator("#rec").textContent();
-    ok(/4択問題/.test(rec) && /模擬テスト/.test(rec) && /1回目 \d+ \/ 20点/.test(rec), "記録に移る"); await page.getByText("教材にもどる").click();
+    ok(/4択問題/.test(rec) && /模擬テスト/.test(rec) && (part || /1回目 \d+ \/ 20点/.test(rec)), "記録に移る"); await page.getByText("教材にもどる").click();
     await page.getByLabel(/この端末に記録を残す/).uncheck(); ok(await page.evaluate(() => localStorage.length === 0), "外すと端末から消える");
     await page.getByText("記録を全部消す").click(); await page.getByText("本当に消す").click(); ok(/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "記録を消せる");
     await page.goto(`${page.url().split("#")[0]}#net`); await page.reload(); ok((await page.locator(".cat input:checked").count()) === 1 && await page.getByLabel(/^ネットワーク/).isChecked(), "分野を付けたURL");

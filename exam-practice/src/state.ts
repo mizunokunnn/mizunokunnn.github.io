@@ -1,6 +1,6 @@
 /** 大問の途中の記録とふり返りの文 */
 import { read, write } from "./store.ts";
-import { groupsOf, SETS } from "./sets.ts";
+import { EVERY as SETS, groupsOf } from "./sets.ts";
 import type { ExamSet, Group } from "./types.ts";
 
 export interface First { marks: Record<string, string>; score: number; sec: number }
@@ -25,4 +25,12 @@ try {
 export function keep(): void { write(KEY, JSON.stringify({ sets: Object.fromEntries(all), notes })); }
 export function restart(s: ExamSet): void { const { first, flag } = state(s); all.set(s.id, { ...fresh(), flag, ...(first ? { first } : {}) }); keep(); }
 export function wipe(): void { for (const s of SETS) all.set(s.id, fresh()); notes.fill(""); keep(); }
-export const right = (g: Group, m: Record<string, string>): boolean => [...g.keys].every((k, i) => m[k] === g.ans[i]);
+export const right = (g: Group, m: Record<string, string>): boolean => { const v = [...g.keys].map((k) => m[k] ?? "-"); return (g.any ? v.sort() : v).join("") === g.ans; };
+/** 採点する。得点を返す */
+export function gradeSet(s: ExamSet): number {
+  const st = state(s), ok = groupsOf(s).filter((g) => right(g, st.marks)), score = ok.reduce((n, g) => n + g.pts, 0);
+  st.graded = true; st.done = ok.map((g) => g.keys);
+  st.first ??= { marks: { ...st.marks }, score, sec: Math.round(st.sec) };
+  if (ok.length === groupsOf(s).length) { st.flag = true; st.seen = true; }
+  return score;
+}
