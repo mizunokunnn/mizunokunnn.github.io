@@ -35,6 +35,12 @@ header p {
 	margin: 12px 0 0;
 	color: var(--sub);
 }
+header .note {
+	margin-top: 4px;
+	font-size: 14px;
+	text-wrap: pretty;
+	word-break: auto-phrase;
+}
 section {
 	margin-top: clamp(48px, 7vw, 76px);
 }
@@ -85,6 +91,11 @@ main p {
 	margin: 4px 0 0;
 	font-size: 15px;
 	color: var(--sub);
+}
+/* 授業の時間、または目安の時間 */
+main .time {
+	font-size: 14px;
+	color: var(--brand);
 }
 main a:hover img {
 	opacity: .88;
