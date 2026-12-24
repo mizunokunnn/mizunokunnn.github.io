@@ -62,7 +62,7 @@ async function picks(title: string, rounds: Pick[], cls = ""): Promise<void> {
 /** 2章：正しいIPアドレスを見分けてから、家の中あてか外あてかを分ける */
 export async function addressGame(): Promise<void> {
   await picks("本物の番号はどれ？", [
-    { lead: "IPアドレスは、**0〜255の数を4つ**、点で区切って書く。正しいのはどれ？", opts: ["203.0.113", "203.0.113.25", "203.0.113.900"], a: 1,
+    { lead: "**IPv4**のIPアドレスは、**0〜255の数を4つ**、点で区切って書く。正しいのはどれ？", opts: ["203.0.113", "203.0.113.25", "203.0.113.900"], a: 1,
       hints: ["数が**3つ**しかない。4つ必要。", "", "**900**は大きすぎる。255までの数を使う。"], ok: "正解！ 0〜255の数が、4つそろっている。" },
   ], "mono");
   const home = "同じ家の番号は「192.168.1.」で始まる。**最初の3つの数**を見比べよう。";
@@ -224,9 +224,9 @@ export async function wifiGame(): Promise<void> {
 
 /** 6章：旅の順番に並べる */
 export async function stepsGame(): Promise<void> {
-  const steps = ["小さく分ける", "番号を調べる", "道を選んで運ぶ", "足りない分を送り直す", "番号順に並べる"], mix = [2, 4, 0, 3, 1];
-  const hint = ["まず最初に、大きすぎる荷物をどうした？", "分けた荷物の宛先は、フクロ先生に教わった。", "宛先がわかったら、いよいよ外の街へ。", "海の底で、なくした荷物があった。", "全部そろったら、最後に元の言葉へ戻す。"];
-  const card = openPanel("旅をふり返ろう", "言葉が届くまでの流れを、**最初から順に**押そう。", `<ol class="done"></ol><div class="rows">${mix.map((i) => `<button class="row" data-i="${i}">${steps[i]}</button>`).join("")}</div>`);
+  const steps = ["番号を調べる", "小さく分ける", "道を選んで運ぶ", "足りない分を送り直す", "番号順に並べる"], mix = [2, 4, 0, 3, 1];
+  const hint = ["この旅では、先に荷物を分けた。でも本物の機械は、まず**宛先の番号**をたずねるよ。", "宛先がわかったら、大きすぎる荷物をどうする？", "分けて荷札をつけたら、いよいよ外の街へ。", "海の底で、なくした荷物があった。", "全部そろったら、最後に元の言葉へ戻す。"];
+  const card = openPanel("旅をふり返ろう", "本物の機械が言葉を届ける流れを、**最初から順に**押そう。", `<ol class="done"></ol><div class="rows">${mix.map((i) => `<button class="row" data-i="${i}">${steps[i]}</button>`).join("")}</div>`);
   for (let k = 0; k < steps.length;) {
     const b = await tap(card, ".rows .row:not(:disabled)");
     if (Number(b.dataset.i) !== k) { no(card, hint[k]!); continue; }

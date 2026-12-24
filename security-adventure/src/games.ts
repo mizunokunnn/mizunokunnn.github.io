@@ -85,7 +85,7 @@ async function picks(title: string, rounds: Pick[], cls = ""): Promise<void> {
 /** 2章：文字の種類と長さで、合言葉の強さがどう変わるか試す */
 export async function passGame(): Promise<void> {
   const kinds: [string, number][] = [["数字だけ", 10], ["＋小文字", 36], ["＋大文字", 62]], lens = [4, 8, 12];
-  const card = openPanel("破られにくい合言葉は？", "1秒に**1億回**試す機械でも、破るのに**1万年以上**かかる組み合わせを見つけよう。",
+  const card = openPanel("破られにくい合言葉は？", "合言葉の情報がもれて、1秒に**1億回**試されても、**1万年以上**破れない組み合わせは？",
     `<p class="cap2">文字の種類</p><div class="seg" data-g="k">${kinds.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("")}</div><p class="cap2">長さ</p><div class="seg" data-g="n">${lens.map((n, i) => `<button data-i="${i}">${n}文字</button>`).join("")}</div><p class="out sm"></p><button class="big">これに決める</button>`);
   let k = 0, n = 0;
   const secs = (): number => kinds[k]![1] ** lens[n]! / 1e8;

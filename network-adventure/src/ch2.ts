@@ -36,6 +36,7 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await addressGame();
   mood(heroA, "happy");
   await say("ルーさん", "お見事です。家の中あてはそのまま、外あては外へ。それがルーターの仕事でございます。", "happy");
+  await say("ルーさん", "今の番号は、**IPv4**という形。もっと長い**IPv6**も、広く使われております。", "normal");
   await quiz("router");
   await quiz("ip");
   await say("ルーさん", "行き先の番号は、奥の「名前の案内所」でお調べください。", "normal");

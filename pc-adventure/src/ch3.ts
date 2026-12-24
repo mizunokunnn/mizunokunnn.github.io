@@ -37,7 +37,7 @@ export async function chapter3(seen: Set<string>): Promise<void> {
   mood(heroA, "happy");
   await say("カチコ", "やるじゃない。取り出す、読みとく、実行する。うちの仕事は、ずっとこのくり返しよ。", "happy");
   mood(heroA, "normal");
-  await say("カチコ", "私が合図を出すと、工場が1歩進むの。カチ、カチ、カチ。", "normal");
+  await say("カチコ", "時計の合図**クロック**に合わせて、私が各係に指示を出すの。カチ、カチ、カチ。", "normal");
   await quiz("clock");
   hush();
 

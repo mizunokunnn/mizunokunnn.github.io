@@ -32,7 +32,8 @@ export async function chapter2(seen: Set<string>): Promise<void> {
   await walkTo(main, "文字コード案内所へ行こう", { id: "code", x: 900, y: 160, stop: 690, label: "ここ！" }, extras, seen);
   await say("バンチさん", "はいはい、いらっしゃい！ 町の世話役のバンチです。荷物を見せてちょうだい。", "happy");
   await say("バンチさん", "00100、キーの4番ね。これを**文字の番号**に直しましょう。", "normal");
-  await say("バンチさん", "文字には、世界共通の番号がついているの。それが**文字コード**よ。", "proud");
+  await say("バンチさん", "どの文字を何番にするか、決めた約束があるの。それが**文字コード**よ。", "proud");
+  await say("バンチさん", "約束は1つじゃないわ。ちがう約束で読むと、**文字化け**しちゃうの。", "think");
   await codeGame();
   heroA.el.classList.add("code8");
   await say("バンチさん", "はい、「A」は01000001になりました。8つの0と1で、ちょうど家1軒ぶんね。", "happy");

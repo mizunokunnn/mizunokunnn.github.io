@@ -318,7 +318,8 @@ export function openMission(m: Mission, root: HTMLElement, leave: () => void, fi
     };
     const take = (id: string): void => {
       const x = a.actions.find((k) => k.id === id)!, r = a.run(id, did);
-      if (r.ok && did.length === 0 && id !== "cut") stars[1] = false;
+      // 切りはなす前にしてよいのは、報告だけ（先に知らせるのは正しい動き方なので、星を減らさない）
+      if (r.ok && id !== "cut" && id !== "tell" && !did.includes("cut")) stars[1] = false;
       t += r.min ?? x.min;
       if (r.ok) did.push(id); else stars[1] = false;
       const n = h("p"); n.append(rich(r.note));

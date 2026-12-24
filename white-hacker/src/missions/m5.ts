@@ -24,7 +24,7 @@ function test(c: number[]): Test[] {
   return [
     { attack: true, name: "同じパスワードの人を、名簿から見つける", ok: !sameLook, note: sameLook ? "haru と ken が、まだ同じ値になっている" : "同じパスワードでも、ちがう値になった" },
     { attack: true, name: "1億語の一覧で、かたっぱしから試す", ok: slow, note: big },
-    { attack: true, name: "よくある100語だけを試す", ok: weak === 0 && s !== 3, note: weak ? `10人中 約${weak}人が、一覧にあるパスワードを選んでいた${slow ? `。1人${secs}秒で破れる` : ""}` : s === 3 ? "かぎがあるので、試す必要もなかった" : "一覧にあるパスワードは、もう登録できない" },
+    { attack: true, name: "よくある100語だけを試す", ok: weak === 0 && s !== 3, note: weak ? `この町のためし計算では、10人中 約${weak}人が一覧にあるパスワードを選ぶ${slow ? `。1人${secs}秒で破れる` : ""}` : s === 3 ? "かぎがあるので、試す必要もなかった" : "一覧にあるパスワードは、もう登録できない" },
     { attack: false, name: "お客さんが、ふつうにログインする", ok: true, note: slow ? "0.1秒待つだけ。気づかれない" : "すぐ入れる" },
   ];
 }

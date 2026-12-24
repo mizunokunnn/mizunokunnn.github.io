@@ -123,7 +123,7 @@ async function epilogue(): Promise<void> {
   mark.style.opacity = "0";
   await fade(false, "white");
   await tell("気がつくと、もとの部屋だった。パソコンに、1通のメールが届いている。");
-  await tell("差出人は、パチ。……**あわてて押さない**。まず、アドレスを見る。それから、署名を確かめる。");
+  await tell("差出人は、パチ。……**あわてて押さない**。アドレスは、まねできる。だから、**署名**も確かめる。");
   hush();
   await wait(calm ? 100 : 700);
   mark.style.opacity = "1";

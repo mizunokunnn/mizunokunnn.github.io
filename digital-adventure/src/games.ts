@@ -223,11 +223,11 @@ export async function sampleGame(): Promise<void> {
 /** 3章：1秒に何回読み取れば、波の形が残るか */
 const R3 = [4, 6, 12, 24];
 export const rateGame = (): Promise<void> => choiceGame({
-  title: "読み取る回数を決めよう", text: "うすい青が、元の波（**山が4つ**）。赤い線が、読み取った点から戻した波。同じ形に戻せる、**いちばん少ない回数**は？",
+  title: "読み取る回数を決めよう", text: "うすい青が、元の波（**山が4つ**）。赤い線は、読み取った点を結んだもの。**山の数が変わらない**、いちばん少ない回数は？",
   opts: R3.map((n) => `${n}回`), a: 2,
   draw: (i) => { const n = R3[i]!, y = (t: number): number => 100 - Math.sin(t * 8 * Math.PI + 0.55) * 74; let o = "", r = "", c = ""; for (let k = 0; k <= 200; k++) o += `${k ? "L" : "M"}${20 + k * 1.9} ${y(k / 200).toFixed(1)}`; for (let k = 0; k <= n; k++) { const x = (20 + (k / n) * 380).toFixed(1), q = y(k / n).toFixed(1); r += `${k ? "L" : "M"}${x} ${q}`; c += `<circle cx="${x}" cy="${q}" r="7" fill="#e5533d" ${line(3)}/>`; } return `<svg viewBox="0 0 420 200" role="img" aria-label="${n}回読み取って戻した波"><path d="M20 100 H400" stroke="#e2d8c6" stroke-width="3"/><path d="${o}" fill="none" stroke="#9fd3e6" stroke-width="10"/><path d="${r}" fill="none" stroke="#e5533d" stroke-width="5" stroke-linejoin="round"/>${c}</svg>`; },
   out: (i) => `読み取る回数：**${R3[i]}回**`,
-  hints: ["いつも同じ高さばかり読んで、**まっすぐな線**になった。", "山の数が**4つではない**。別の音に聞こえてしまう。", "", "きれいに戻る。でも、**もっと少ない回数**でも山は4つ残せるよ。"],
+  hints: ["いつも同じ高さばかり読んで、**まっすぐな線**になった。", "山の数が**4つではない**。別の音に聞こえてしまう。", "", "波の形がよくわかる。でも、**もっと少ない回数**でも山は4つ残せるよ。"],
   ok: "山が4つ残った！ 波の数の**2倍より多く**読み取るのがこつ。", ms: 3200,
 });
 

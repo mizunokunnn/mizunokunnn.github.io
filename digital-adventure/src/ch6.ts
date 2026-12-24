@@ -16,7 +16,7 @@ export async function chapter6(seen: Set<string>): Promise<void> {
   await say("ホコリン", "では、布を広げよう。……よいしょ。", "normal");
   cloth(hoko, "");
   sfx("find");
-  await tell("たたんだ布を**展開**すると、絵も歌も、ちゃんと元の姿に戻った。");
+  await tell("たたんだ布を**展開**した。省いた分は戻らないけれど、見た目も歌も、ほとんど変わらない。");
   await say("ドット", "ぷはー！ でられた！", "happy");
   hush();
   const extras: Extra[] = [

@@ -112,6 +112,7 @@ export async function chapter1(seen: Set<string>): Promise<void> {
   hush();
   await mailGame();
   await say("ポスミさん", "お見事！ でもね、最近は**怪しい所が見当たらない**、よくできたにせものもあるの。", "think");
+  await say("ポスミさん", "差出人のアドレスまで、本物そっくりに見せる手口もあるのよ。", "think");
   await say("ポスミさん", "だから、見た目だけで決めないこと。残りのお便りも、手伝ってくれる？", "normal");
   hush();
   await sortGame("お便りを仕分けよう", "このお便り、どうする？", ["開いてよさそう", "開く前に確かめる"], [
