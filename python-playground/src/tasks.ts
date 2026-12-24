@@ -4,6 +4,8 @@ export interface Task {
   /** アドレスの #task= とクリアの記録に使う。あとから変えない */
   id: string;
   title: string;
+  /** 学ぶこと。題名の後ろにかっこで出す */
+  topic: string;
   /** 問題文。1つの文字列が1段落 */
   text: string[];
   example: { input?: string; output: string };
@@ -25,6 +27,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "menu",
         title: "学食の看板",
+        topic: "print",
         text: ["学食の看板に、今日のメニューを出します。例と同じ2行を表示しましょう。"],
         example: { output: "本日のランチ\nカレー 650円" },
         starter: `print("本日のランチ")\n`,
@@ -35,6 +38,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "giga",
         title: "スマホのギガ残り",
+        topic: "input と引き算",
         text: ["毎月20GBまで使えるスマホがあります。使った量（GB）を入力すると、残りを表示するプログラムを作りましょう。"],
         example: { input: "7", output: "のこり 13 GB" },
         starter: `used = int(input("使った量（GB）: "))\n`,
@@ -49,6 +53,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "movie",
         title: "映画の長さ",
+        topic: "割り算とあまり",
         text: ["映画の長さを分で入力すると、「何時間何分」に直して表示するプログラムを作りましょう。"],
         example: { input: "135", output: "2時間15分" },
         starter: `minutes = int(input("映画の長さ（分）: "))\n`,
@@ -68,6 +73,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "coaster",
         title: "ジェットコースターの身長制限",
+        topic: "if と else",
         text: ["このジェットコースターは、身長140cm以上の人が乗れます。身長を入力すると、「乗れます」か「乗れません」を表示するプログラムを作りましょう。"],
         example: { input: "152", output: "乗れます" },
         starter: `height = int(input("身長（cm）: "))\n`,
@@ -82,6 +88,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "aquarium",
         title: "水族館の入館料",
+        topic: "elif",
         text: ["水族館の入館料は、5歳以下が無料、6歳から17歳が500円、18歳以上が1200円です。年齢を入力すると、料金を表示するプログラムを作りましょう。"],
         example: { input: "16", output: "500円" },
         starter: `age = int(input("年齢: "))\n`,
@@ -97,6 +104,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "coupon",
         title: "コンビニのクーポン",
+        topic: "and",
         text: ["アプリ会員が700円以上買うと、50円引きになります。合計金額と、会員かどうか（はい・いいえ）を順に入力すると、支払う金額を表示するプログラムを作りましょう。"],
         example: { input: "800\nはい", output: "750円" },
         starter: `total = int(input("合計金額: "))\nmember = input("アプリ会員ですか（はい・いいえ）: ")\n`,
@@ -117,6 +125,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "saving",
         title: "つみたて貯金",
+        topic: "for と range",
         text: ["毎月同じ金額を貯金します。毎月の金額を入力すると、1か月目から6か月目までの貯金額を1行ずつ表示するプログラムを作りましょう。"],
         example: { input: "500", output: "1か月目 500円\n2か月目 1000円\n3か月目 1500円\n4か月目 2000円\n5か月目 2500円\n6か月目 3000円" },
         starter: `money = int(input("毎月の金額: "))\n`,
@@ -130,6 +139,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "duty",
         title: "そうじ当番",
+        topic: "for と if",
         text: ["今日のそうじ当番は、出席番号が3の倍数の人です。クラスの人数を入力すると、当番の番号を小さい順に1行ずつ表示するプログラムを作りましょう。"],
         example: { input: "10", output: "3番\n6番\n9番" },
         starter: `people = int(input("クラスの人数: "))\n`,
@@ -144,6 +154,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "stamp",
         title: "スタンプカード",
+        topic: "for で文字をつなぐ",
         text: ["10マスのスタンプカードがあります。スタンプの数を入力すると、押したマスを「●」、まだのマスを「○」にして、1行で表示するプログラムを作りましょう。"],
         example: { input: "3", output: "●●●○○○○○○○" },
         starter: `count = int(input("スタンプの数: "))\ncard = ""\n`,
@@ -163,6 +174,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "goal",
         title: "ほしいものまで何か月",
+        topic: "while",
         text: ["ほしいものの値段と、毎月貯金できる金額を順に入力すると、何か月で買えるかを表示するプログラムを作りましょう。"],
         example: { input: "10000\n3000", output: "4か月" },
         starter: `price = int(input("ほしいものの値段: "))\nmonthly = int(input("毎月の貯金: "))\nmoney = 0\nmonths = 0\n`,
@@ -177,6 +189,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "viral",
         title: "バズった動画",
+        topic: "while で倍々",
         text: ["投稿した動画の再生数が、最初は100回で、1日たつごとに2倍になります。目標の再生数を入力すると、何日後に目標以上になるかを表示するプログラムを作りましょう。"],
         example: { input: "1000", output: "4日後" },
         starter: `goal = int(input("目標の再生数: "))\nviews = 100\ndays = 0\n`,
@@ -192,6 +205,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "register",
         title: "レジの合計",
+        topic: "while と break",
         text: ["商品の値段を1つずつ入力していきます。0 が入力されたら終わりにして、合計を表示するプログラムを作りましょう。"],
         example: { input: "120\n98\n0", output: "合計 218円" },
         starter: `total = 0\n`,
@@ -211,6 +225,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "score",
         title: "バスケの得点",
+        topic: "リストの合計",
         text: ["points には、試合の第1クォーターから第4クォーターまでの得点が入っています。合計点を表示するプログラムを作りましょう。", "判定では、points の中身を変えても正しく動くかを調べます。"],
         example: { output: "合計 66点" },
         starter: `points = [18, 12, 21, 15]\n`,
@@ -225,6 +240,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "hot",
         title: "真夏日は何日",
+        topic: "条件に合う数を数える",
         text: ["temps には、1週間の最高気温が入っています。30度以上の日を真夏日といいます。真夏日が何日あるかを表示するプログラムを作りましょう。", "判定では、temps の中身を変えても正しく動くかを調べます。"],
         example: { output: "真夏日は 4日" },
         starter: `temps = [28, 31, 33, 30, 29, 27, 32]\n`,
@@ -239,6 +255,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "cheapest",
         title: "いちばん安い店",
+        topic: "最小値と番号",
         text: ["prices には、同じお茶の値段が、1番目の店から順に入っています。いちばん安い店が何番目かと、その値段を表示するプログラムを作りましょう。同じ値段の店はありません。", "判定では、prices の中身を変えても正しく動くかを調べます。"],
         example: { output: "3番目の店 98円" },
         starter: `prices = [118, 105, 98, 120]\n`,
@@ -258,6 +275,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "parcel",
         title: "宅配便の料金",
+        topic: "関数と return",
         text: ["荷物の重さ（kg）を渡すと、料金を返す関数 fee を作りましょう。2kg以下は800円、5kg以下は1100円、それより重いと1500円です。", "判定では、fee にいろいろな重さを渡して、返ってくる値を調べます。"],
         example: { input: "fee(3)", output: "1100" },
         starter: `def fee(weight):\n    return 0\n\n\nprint(fee(3))\n`,
@@ -273,6 +291,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "password",
         title: "パスワードの強さ",
+        topic: "関数と文字列",
         text: ["パスワードを渡すと、強さを返す関数 strength を作りましょう。調べるのは「8文字以上」と「数字が入っている」の2つです。両方できていれば「強い」、片方だけなら「ふつう」、どちらもできていなければ「弱い」を返します。", "実際に使っているパスワードは入力しないでください。"],
         example: { input: 'strength("neko2525")', output: "強い" },
         starter: `def strength(password):\n    score = 0\n\n    return "弱い"\n\n\nprint(strength("neko2525"))\n`,
@@ -293,6 +312,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "locker",
         title: "落とし物のロッカー",
+        topic: "線形探索",
         text: ["numbers には、落とし物の受付番号が、ロッカーの1番目から順に入っています。番号を入力すると、前から順に調べて、何番目のロッカーにあるかを表示するプログラムを作りましょう。なければ「ありません」と表示します。", "前から1つずつ調べるこの方法を、線形探索といいます。判定では、numbers の中身も変えます。"],
         example: { input: "27", output: "3番目" },
         starter: `numbers = [41, 18, 27, 63, 9]\ntarget = int(input("受付番号: "))\nplace = 0\n`,
@@ -308,6 +328,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "library",
         title: "図書室の本さがし",
+        topic: "二分探索",
         text: [
           "books には、本の番号が小さい順に入っています。さがす番号を入力すると、真ん中の本を調べて、残りの半分だけに絞ることをくり返すプログラムを作りましょう。調べた本の番号を1行ずつ表示し、最後に「ありました」か「ありません」を表示します。",
           "この方法を二分探索といいます。真ん中は (left + right) // 2 で決めます。判定では、books の中身も変えます。",
@@ -326,6 +347,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "swap",
         title: "背の順の第一歩",
+        topic: "となりとの入れかえ",
         text: ["heights には、並んでいる人の身長が前から順に入っています。前から順にとなりどうしを比べ、前の人のほうが高ければ入れかえます。これを列の最後まで1回だけ行い、終わったあとの heights を表示しましょう。", "いちばん高い人が最後に来れば成功です。判定では、heights の中身を変えます。"],
         example: { output: "[158, 165, 150, 161, 172]" },
         starter: `heights = [165, 158, 172, 150, 161]\n`,
@@ -340,6 +362,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "bubble",
         title: "背の順に並ぼう",
+        topic: "バブルソート",
         text: [
           "「背の順の第一歩」で行った、前から最後までの入れかえを、人数より1少ない回数だけくり返すと、背の低い順に並びます。1回終わるごとに heights を表示するプログラムを作りましょう。途中で並び終わっても、決まった回数だけくり返します。",
           "この方法をバブルソートといいます。判定では、heights の中身を変えます。",
@@ -360,6 +383,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "select",
         title: "100m走の順位",
+        topic: "選択ソート",
         text: [
           "times には、100m走のタイム（秒）が入っています。まず全体からいちばん小さいタイムを見つけ、先頭と1回入れかえます。次は2番目から後ろで同じことをします。これを、人数より1少ない回数だけくり返し、1回ごとに times を表示するプログラムを作りましょう。",
           "この方法を選択ソートといいます。判定では、times の中身を変えます。",
@@ -377,6 +401,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "ranking",
         title: "ゲームのランキング",
+        topic: "sorted で並べかえ",
         text: ["scores には、ゲームの得点が入っています。高い順に3人分を、「1位 1430点」のように表示するプログラムを作りましょう。同じ得点の人はいません。", "ここでは、Pythonに用意されている並べかえの機能を使ってかまいません。判定では、scores の中身を変えます。"],
         example: { output: "1位 1430点\n2位 1250点\n3位 990点" },
         starter: `scores = [820, 1250, 990, 1430, 760]\n`,
@@ -396,6 +421,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "vote",
         title: "文化祭の模擬店投票",
+        topic: "集計と最大値",
         text: ["votes には、クラスの投票が1票ずつ入っています。「たこ焼き」「クレープ」「からあげ」の順に、それぞれの票数を表示しましょう。最後の行に、いちばん票の多かった店を「決定 ○○」と表示します。同じ票数で1位になることはありません。", "判定では、votes の中身を変えても正しく動くかを調べます。"],
         example: { output: "たこ焼き 3票\nクレープ 2票\nからあげ 1票\n決定 たこ焼き" },
         starter: `votes = ["たこ焼き", "クレープ", "たこ焼き", "からあげ", "クレープ", "たこ焼き"]\nshops = ["たこ焼き", "クレープ", "からあげ"]\n`,
@@ -419,6 +445,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "change",
         title: "おつりの硬貨",
+        topic: "リストと割り算",
         text: ["おつりの金額（999円以下）を入力すると、硬貨の枚数がいちばん少なくなる組み合わせを、大きい硬貨から順に表示するプログラムを作りましょう。使わない硬貨は表示しません。"],
         example: { input: "780", output: "500円 1枚\n100円 2枚\n50円 1枚\n10円 3枚" },
         starter: `money = int(input("おつり: "))\ncoins = [500, 100, 50, 10, 5, 1]\n`,
@@ -433,6 +460,7 @@ export const GROUPS: TaskGroup[] = [
       {
         id: "barcode",
         title: "バーコードの検査数字",
+        topic: "文字列とあまり",
         text: [
           "商品のバーコードの13けた目は、読みまちがいを見つけるための検査数字です。最初の12けたを入力すると、検査数字を表示するプログラムを作りましょう。",
           "計算のしかた：左から奇数番目の数字はそのまま、偶数番目の数字は3倍にして、全部足します。その合計に足して10の倍数にするための、0から9までの数が検査数字です。",
@@ -451,5 +479,8 @@ export const GROUPS: TaskGroup[] = [
     ],
   },
 ];
+
+/** 「4. ジェットコースターの身長制限（if と else）」のような題名 */
+export const nameOf = (task: Task) => `${TASKS.indexOf(task) + 1}. ${task.title}（${task.topic}）`;
 
 export const TASKS: Task[] = GROUPS.flatMap((group) => group.tasks);

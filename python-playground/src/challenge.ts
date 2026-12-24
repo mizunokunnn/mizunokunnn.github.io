@@ -2,7 +2,7 @@
 import type { JudgeResult } from "./protocol.ts";
 import { drawScene } from "./scenes.ts";
 import { explain } from "./errors.ts";
-import { GROUPS, type Task, TASKS } from "./tasks.ts";
+import { GROUPS, nameOf, type Task, TASKS } from "./tasks.ts";
 
 export type Verdict = JudgeResult | "timeout";
 
@@ -68,7 +68,7 @@ export class Challenge {
     $("judge").hidden = !task;
     $("new").textContent = task ? "最初に戻す" : "新規（全部消す）";
     if (!task) return;
-    $("task-title").textContent = `課題${TASKS.indexOf(task) + 1}　${task.title}`;
+    $("task-title").textContent = `課題${nameOf(task)}`;
     const text = $("task-text");
     text.replaceChildren(...task.text.map((line) => element("p", "", line)));
     const example = element("div", "example");
@@ -222,7 +222,7 @@ export class Challenge {
           const scene = element("span", "thumb");
           scene.innerHTML = drawScene(task.id, "");
           const cleared = this.cleared.has(task.id);
-          button.append(scene, element("span", "name", `${TASKS.indexOf(task) + 1}. ${task.title}`));
+          button.append(scene, element("span", "name", nameOf(task)));
           if (cleared) button.append(element("span", "done", "クリア"));
           button.onclick = () => {
             $<HTMLDialogElement>("list").close();
