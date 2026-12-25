@@ -216,7 +216,7 @@ const SCRIPTS = {
     await page.getByRole("tab", { name: "CSS" }).click();
     ok(/5 \/ 5/.test(await goals()), "見本はCSSの目標を満たす", await goals());
     await shot("1");
-    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "保存", exact: true }).click()]);
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "作品を保存", exact: true }).click()]);
     const file = `/tmp/web-studio-test-${page.viewportSize().width}.html`; await d.saveAs(file);
     ok(d.suggestedFilename() === "夜の水族館.html", "作品の名前", d.suggestedFilename());
     for (const [k, t, want] of [["HTML", "<h1>あ</h1>\n<p>い", "2行目"], ["HTML", "<h1>あ</p>", "<h1> が閉じて"], ["HTML", "＜h1＞", "全角"], ["HTML", '<img src="a>', "閉じ忘れ"], ["CSS", "h1 {\n  color: red\n  margin: 1px;\n}", "; が抜けて"], ["CSS", "h1 {\n  colr: red;\n}", "colr"], ["CSS", "h1 {\n  color: rad;\n}", "rad"], ["CSS", "h1 {\n  color: red;\nh2 {\n color: red;\n}", "閉じて"]]) {
@@ -273,7 +273,7 @@ const SCRIPTS = {
     ok((await page.locator(".end .headline").count()) === 1 && /#task=check/.test(page.url()), "読みこみ直しても課題が残る");
     await page.getByRole("button", { name: "課題一覧", exact: true }).click();
     ok((await page.locator("#list-count").textContent()) === `${total} / ${total} クリア`, "クリアの記録");
-    await page.getByRole("button", { name: "閉じる" }).click();
+    await page.locator("dialog[open]").getByRole("button", { name: "閉じる" }).click();
     await page.getByRole("button", { name: "自分の作品にもどる" }).click(); await page.waitForTimeout(700);
     ok((await frame.locator("body").innerText()) === own, "自分の作品はそのまま");
     await page.getByRole("button", { name: "ふり返りを提出" }).click();

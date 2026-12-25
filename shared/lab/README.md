@@ -29,4 +29,7 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `rights-court`（SNSトラブル裁判所）と `media-check`（うわさの出どころをさがせ！）は、`kit.ts` と `kit.css` の部品（仕分けカード、確認問題、記入欄、途中の保存）を使う。問題と事件は、それぞれの `src/data.ts`。確認は各フォルダの `test.cjs` で、`play.cjs` から呼ばれる
 - `rights-court` の法律の内容は2026年12月に公式資料で確かめた（資料名は `data.ts` の `SOURCES`）。著作権法と個人情報保護法は2026年に改正が公布され、施行日がこれから決まるので、授業の前に見直す。模擬裁判の事実カードは、原告に有利な3まい、被告に有利な3まい、関係なし1まいをくずさない
 - `media-check` の人の並び（`art.ts` の `PEOPLE`）や、こみぐあいの基準（`main.ts` の `mood`）を変えたら、「大にぎわい」と「がらがら」の両方が撮れることを確かめる
-- セーブ（自動セーブ、セーブファイル、記録を消す）は `kit.ts` の `store` と `saves`。まず `media-check` だけに付けた。ほかの教材に付けるときは、`store` の3つ目に値の範囲をそろえる処理をわたし、`opening` の `extra` に `saves` の戻り値を置く。保存する値の名前を変えると、前に書き出したファイルの続きが開けなくなる
+- セーブは全教材で共通の `shared/save.ts`（自動セーブ、つづきを保存、読みこむ、記録を消す）。答えは `disk` で出し入れし、画面の用意が終わったあとに `mount` を1回だけ呼ぶ。右上に `#tools` がある教材は `saves.ts`、`kit.ts` の教材は `store` と `source`、パチの4作は `shared/story.ts` の `save` から使う
+- 記録の名前（localStorage のキー）は、教材ごとに分ける。同じサイトの全教材で置き場所が共通だから。名前を変えると、生徒の今までの記録が開けなくなる
+- 論理回路メーカーとデジタ島ぐらしはビルドがない。`shared/save.ts` を直したら `npm run embed`
+- 確かめ方: `node shared/save-check.cjs`（全教材。名前を付けるとその教材だけ。`OLD=前の版のフォルダ` で、前の版の記録が開けるかも見る）

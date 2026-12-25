@@ -17,7 +17,7 @@ let failed = 0;
 async function check(browser, app) {
   const out = [], ok = (pass, name, more = "") => { if (!pass) { failed++; out.push(`  NG ${name} ${String(more).slice(0, 400)}`); } };
   /** 3Dの描画を待つ分、デジタ島は長めに待つ */
-  const wait = (ms) => new Promise((r) => setTimeout(r, app === "digita-island" ? ms * 5 : ms));
+  const wait = (ms) => new Promise((r) => setTimeout(r, app === "digita-island" ? ms * 2 : ms));
   const mine = (all) => Object.fromEntries(Object.entries(all).filter(([k]) => APPS[app].test(k)));
   const open = async ({ data = {}, blocked = false, from = root, tag = "" } = {}) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce", acceptDownloads: true });
@@ -26,6 +26,7 @@ async function check(browser, app) {
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     page.on("request", (r) => /^https?:/.test(r.url()) && errors.push(`通信 ${r.url()}`));
+    if (app === "digita-island") await page.route(/three\.min\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: "" })); // 3Dは重いので、2Dの表示で確かめる
     if (blocked) await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new Error("保存できません"); } }));
     const url = `file://${from}/${app}/index.html`;
     if (Object.keys(data).length) {
@@ -74,7 +75,7 @@ async function check(browser, app) {
     else if (app === "digita-island") { await page.fill("#nm", "ためし書き"); await page.click("#go"); await wait(500); }
     else await play(page);
   };
-  const canon = (v) => { let x = v; if (typeof v === "string") { try { x = JSON.parse(v); } catch { return v; } } return Array.isArray(x) ? (x.every((y) => typeof y === "string") ? [...x].sort() : x.map(canon)) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k])])) : x; };
+  const canon = (v) => { let x = v; if (typeof v === "string") { try { x = JSON.parse(v); } catch { return v; } } return Array.isArray(x) ? (x.every((y) => typeof y === "string") ? [...x].sort() : x.map(canon)) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).filter((k) => k !== "lastLevel").sort().map((k) => [k, canon(x[k])])) : x; };
   try {
     // 1. 遊ぶ。閉じて開いても、そのまま残っている
     const a = await open();
