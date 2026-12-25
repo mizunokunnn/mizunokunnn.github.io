@@ -64,9 +64,8 @@ const { chromium } = require(process.env.PLAYWRIGHT ?? "playwright");
   // 金額のあとに科目をおすと、次の行に入る
   await p.locator(".chips button").nth(2).click(); if ((await p.locator(".acc.empty").count()) !== 2) bad.push("次の行に入らない");
   await btn("道場の入口へ").click(); await shot("だるま", true);
-  await p.locator("#keep").check(); if (!(await p.evaluate(() => localStorage.length))) bad.push("保存されない");
+  if (!(await p.evaluate(() => localStorage.length))) bad.push("保存されない");
   await p.goto(url + "?x=2"); if ((await p.locator(".master strong").textContent()) !== "9") bad.push("進みがもどらない");
-  await p.locator("#keep").uncheck(); if (await p.evaluate(() => localStorage.length)) bad.push("消えない");
   await btn("15問の試合").click(); await fill([[(await p.locator(".chips button").first().textContent()).slice(1), 5000]], []); await shot("試合", true);
   await btn("次へ").click(); await p.locator("nav button").nth(14).click(); await btn("採点する").click(); await btn("採点する").click(); await shot("結果");
   await p.locator("details").nth(0).locator("summary").click(); await shot("結果_くわしく", true);

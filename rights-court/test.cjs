@@ -42,5 +42,5 @@ module.exports = (ok) => async (page, shot) => {
   await tab("end"); await page.click("#record"); const text = await page.locator("#rec").textContent();
   ok(/判決文：カフェの予約表事件/.test(text) && /正解 5 \/ 6/.test(text) && (await page.locator("#rec textarea").first().inputValue()) === "判決0", "記録に移る"); await shot("8");
   await page.locator("#rec textarea").first().fill("直した"); await page.getByText("教材にもどる").click(); await tab("court"); await page.click("#case-poster"); ok((await page.inputValue("#poster-why")) === "直した", "記録で直した文がもどる");
-  await page.getByText("はじめから", { exact: true }).click(); await page.getByText("本当に消して").click(); await page.click(".go"); ok(!(await page.locator(".tabs .done").count()), "はじめからにできる");
+  await page.click("#wipe"); await page.click("#wipe"); await page.waitForLoadState(); await page.click(".go"); ok(!(await page.locator(".tabs .done").count()), "はじめからにできる");
 };

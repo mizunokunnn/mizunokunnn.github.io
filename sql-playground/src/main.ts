@@ -7,6 +7,7 @@ import { basicSetup, EditorView } from "codemirror";
 import { draw, type Kind, numeric, show, suggest } from "./chart.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { disk, keyed, mount } from "../../shared/save.ts";
+import { keepSheet, sheetOf } from "../../shared/grade.ts";
 import { Notes } from "../../shared/why.ts";
 import { ASKS } from "./asks.ts";
 import { complete } from "./complete.ts";
@@ -487,10 +488,12 @@ function download(name: string, type: string, text: string): void {
 function record(): void {
   const order = TASKS.map((item) => item.id);
   const parts: Part[] = notes.parts(order, "問", (id, entry) => ({ code: entry.work, codeTitle: TASKS.find((item) => item.id === id)?.design ? "自分の分け方" : "書いたSQL" }));
+  const sheet = (parts[0].sheet = sheetOf(notes, order, parts, "問"));
   const free = (read("code:free") ?? "").trim();
   if (free) parts.push({ title: "自由に書いたSQL", score: "", items: [], code: free, codeTitle: "書いたSQL", ask: ASKS.free, text: notes.get("free")?.why ?? "" });
   openRecord("SQLプレイグラウンド", "", parts, () => {
     notes.take(parts, order);
+    keepSheet(notes, order, sheet);
     if (free) notes.write("free", "自由に書いたSQL", parts.at(-1)!.text);
     showTask();
   }, "教材にもどる");

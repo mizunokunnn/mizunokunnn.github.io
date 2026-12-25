@@ -6,7 +6,7 @@ module.exports = async (page, ok, { name, wants, why, out }) => {
   const text = await page.evaluate(() => document.querySelector("#rec").innerText + [...document.querySelectorAll("#rec textarea")].map((area) => area.value).join("\n"));
   for (const want of wants) ok(text.includes(want), `${name} 記録に「${want}」`, text.includes(want) ? "" : text.slice(0, 400));
   await page.fill("#rec-who", "1年2組3番 情報花子");
-  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#rec .bar button >> nth=0")]);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#rec .rec-bar button >> nth=0")]);
   const image = fs.readFileSync(await file.path());
   ok(image.length > 10000 && image.readUInt32BE(16) >= 300, `${name} 画像`, `${file.suggestedFilename()} ${image.readUInt32BE(16)}x${image.readUInt32BE(20)}`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#rec").scrollWidth <= innerWidth), `${name} 記録が横にはみ出さない`);
@@ -17,9 +17,9 @@ module.exports = async (page, ok, { name, wants, why, out }) => {
   }
   const last = page.locator("#rec textarea").last();
   await last.fill(why);
-  await page.click("#rec .bar button >> nth=2");
+  await page.click("#rec .rec-bar button >> nth=2");
   ok((await page.locator("#rec").count()) === 0, `${name} 記録を閉じる`);
   await page.click("#record");
   ok((await page.locator("#rec textarea").last().inputValue()) === why, `${name} 記録で書き直した文が残る`);
-  await page.click("#rec .bar button >> nth=2");
+  await page.click("#rec .rec-bar button >> nth=2");
 };

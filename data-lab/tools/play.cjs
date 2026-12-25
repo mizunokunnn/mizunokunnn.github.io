@@ -42,7 +42,7 @@ const ok = (pass, name, more = "") => {
     // コードに出てくる関数が、全部「解説」にあるか
     await page.click("#tab-guide-text");
     const missing = await page.evaluate((id) => {
-      const code = sessionStorage.getItem(`data-lab:code:${id}`) ?? "";
+      const code = localStorage.getItem(`data-lab:code:${id}`) ?? "";
       const names = [...document.querySelectorAll("#guide-text dt")].map((node) => node.textContent);
       const own = [...code.matchAll(/def (\w+)/g)].map((match) => match[1]);
       const calls = [...code.replace(/#.*/g, "").matchAll(/([A-Za-z_]\w*)\(/g)].map((match) => match[1]);
@@ -58,7 +58,7 @@ const ok = (pass, name, more = "") => {
   }
   // 提出用の記録：書きかえた行、結果、グラフ、問いの答えがのる。実行しただけのテーマはのらない
   await page.selectOption("#task select", "bar");
-  await run((await page.evaluate(() => sessionStorage.getItem("data-lab:code:bar"))).replaceAll("中華そば", "焼肉"));
+  await run((await page.evaluate(() => localStorage.getItem("data-lab:code:bar"))).replaceAll("中華そば", "焼肉"));
   await page.selectOption("#task select", "scatter");
   await page.fill("#task .why textarea", "点がばらばらなので、いえない。");
   await page.selectOption("#task select", "free");
@@ -68,8 +68,8 @@ const ok = (pass, name, more = "") => {
     wants: ["2. ラーメンの街を比べる", "WHERE 品目 = '焼肉'", "点がばらばらなので、いえない。", "コードは最初のまま", "相関係数", "自由研究", "pd.DataFrame"],
   });
   await page.click("#record");
-  ok(await page.evaluate(() => { const text = document.querySelector("#rec").innerText; return !text.includes("サイコロ") && !text.includes("import matplotlib") && document.querySelectorAll("#rec .fig").length === 2; }), "記録にのせるもの");
-  await page.click("#rec .bar button >> nth=2");
+  ok(await page.evaluate(() => { const text = document.querySelector("#rec").innerText; return !text.includes("サイコロ") && !text.includes("import matplotlib") && document.querySelectorAll("#rec .rec-fig").length === 2; }), "記録にのせるもの");
+  await page.click("#rec .rec-bar button >> nth=2");
   const head = 'import sqlite3\nimport pandas as pd\ncon = sqlite3.connect("opendata.sqlite")\n';
   const bad = {
     列名: head + 'df = pd.read_sql("SELECT 県名 FROM 都道府県", con)\nprint(df["人口"])',

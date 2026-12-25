@@ -26,14 +26,14 @@ module.exports = (ok) => async (page, shot) => {
   ok(/正解 5 \/ 6　調べた手がかり 24 \/ 24/.test(text) && (await page.locator("#rec textarea").first().inputValue()) === "新聞", "記録に移る"); await shot("7");
   await page.getByText("教材にもどる").click(); 
   // 書き出したファイルを、何も残っていない別のブラウザで開く
-  const [down] = await Promise.all([page.waitForEvent("download"), page.click("#save")]), file = await down.path(); ok(/_つづき_\d{4}-\d{4}\.json$/.test(down.suggestedFilename()), "セーブファイルの名前", down.suggestedFilename()); await shot("8");
+  const [down] = await Promise.all([page.waitForEvent("download"), page.click("#keepfile")]), file = await down.path(); ok(/_つづき_\d{4}-\d{4}\.json$/.test(down.suggestedFilename()), "セーブファイルの名前", down.suggestedFilename()); await shot("8");
   const fs = require("node:fs"), given = (name, text) => ({ name, mimeType: "application/json", buffer: Buffer.from(text) }), done = (p) => p.locator(".tabs .done").count();
   const other = await page.context().browser().newContext({ viewport: page.viewportSize() }), p2 = await other.newPage(); p2.on("pageerror", (e) => ok(false, "別の端末", e.message));
   await p2.goto(page.url()); const [pick] = await Promise.all([p2.waitForEvent("filechooser"), p2.click(".fromfile")]); await pick.setFiles(given("a.json", fs.readFileSync(file, "utf8")));
-  await p2.locator("#undo").waitFor(); ok((await done(p2)) === 6 && (await p2.inputValue("#r0")) === "ためし", "別の端末で続きができる"); await p2.click("#tab-compare"); ok((await p2.inputValue("#trust")) === "新聞", "書いた文も移る");
+  await p2.locator("#sv-undo").waitFor(); ok((await done(p2)) === 6 && (await p2.inputValue("#r0")) === "ためし", "別の端末で続きができる"); await p2.click("#tab-compare"); ok((await p2.inputValue("#trust")) === "新聞", "書いた文も移る");
   await p2.reload(); await p2.click(".go"); ok((await done(p2)) === 6, "読みこんだ続きも自動で残る");
   for (const [n, t] of [["空", ""], ["別の教材", '{"app":"x","data":{}}'], ["文字だけ", "こんにちは"]]) { await p2.setInputFiles("#savefile", given("b.json", t)); await p2.getByText("このファイルは開けませんでした").waitFor(); ok((await done(p2)) === 6, `${n}のファイルでは変わらない`); await p2.getByText("閉じる").click(); }
-  await p2.setInputFiles("#savefile", given("c.json", '{"app":"think-lab-media-check","data":{"ans":{"kind0":5},"text":null,"step":99,"at":-3,"taps":[9,"a",1],"shots":"x","tools":{"river":7}}}')); await p2.locator("#undo").waitFor(); ok(!(await done(p2)), "おかしな値でも止まらない"); for (const id of ["sort", "frame", "check", "feed", "end", "compare"]) await p2.click(`#tab-${id}`);
-  await p2.click("#undo"); ok((await done(p2)) === 6, "読みこむ前にもどせる"); await other.close();
+  await p2.setInputFiles("#savefile", given("c.json", '{"app":"think-lab-media-check","data":{"ans":{"kind0":5},"text":null,"step":99,"at":-3,"taps":[9,"a",1],"shots":"x","tools":{"river":7}}}')); await p2.locator("#sv-undo").waitFor(); ok(!(await done(p2)), "おかしな値でも止まらない"); for (const id of ["sort", "frame", "check", "feed", "end", "compare"]) await p2.click(`#tab-${id}`);
+  await p2.click("#sv-undo"); ok((await done(p2)) === 6, "読みこむ前にもどせる"); await other.close();
   await page.getByText("記録を消す", { exact: true }).click(); await page.getByText("本当に消す", { exact: true }).click(); await page.locator(".opening").waitFor(); await shot("9"); await page.click(".go"); ok(!(await done(page)), "記録を消せる");
 };

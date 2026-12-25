@@ -140,7 +140,7 @@ function record(): void {
   parts.push(reflection);
   openRecord(GAME, "", parts, save);
   // 共通の部品はゲーム向けの言葉なので、この教材に合わせる
-  for (const b of document.querySelectorAll("#rec .bar button")) if (b.textContent === "ゲームにもどる") b.textContent = "練習にもどる";
+  for (const b of document.querySelectorAll("#rec .rec-bar button")) if (b.textContent === "ゲームにもどる") b.textContent = "練習にもどる";
 }
 
 /** 光る輪を、今の手順で押す場所に合わせつづける */

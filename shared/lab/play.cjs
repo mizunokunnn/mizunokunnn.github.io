@@ -122,7 +122,7 @@ const SCRIPTS = {
     await page.fill("#r0", "ためし");
     await shot("e");
     await page.getByText("記録を提出用に出す").click();
-    ok(await page.evaluate(() => { const a = document.querySelector("#rec .who").getBoundingClientRect(), b = document.querySelector("#rec .doc").getBoundingClientRect(); return a.left >= b.left && a.bottom <= b.bottom; }), "名前の欄が記録の中にある");
+    ok(await page.evaluate(() => { const a = document.querySelector("#rec .rec-who").getBoundingClientRect(), b = document.querySelector("#rec .rec-doc").getBoundingClientRect(); return a.left >= b.left && a.bottom <= b.bottom; }), "名前の欄が記録の中にある");
     ok(/抽象化：できた/.test(await page.locator("#rec").textContent()) && /日にちが見やすい/.test(await page.locator("#rec").textContent()), "記録に移る");
     await page.locator("#rec textarea").first().fill("直した");
     await shot("f");
@@ -466,7 +466,7 @@ const SCRIPTS = {
     await page.locator("#rec textarea").first().fill("直した"); await page.getByText("教材にもどる").click();
     ok((await page.inputValue("#r0")) === "直した" && (await page.inputValue("#r1")) === "ためし書き", "記録で直した文がもどる");
     // はじめから。途中の手順は、見本で埋めて始められる
-    await page.getByRole("button", { name: "はじめから" }).click(); await page.getByRole("button", { name: "本当に消して" }).click();
+    await page.click("#wipe"); await page.click("#wipe"); await page.waitForLoadState();
     await page.locator(".opening .go").click(); await page.locator(".opening").waitFor({ state: "detached" });
     ok((await page.locator("#watch").textContent()) === "昼休みを始める", "はじめにもどる");
     for (const [id, want] of [["group", "#check"], ["pick", "#plan-menu"], ["act", "#start"], ["end", "#record"]]) { await press(`#tab-${id}`); await press("#fill"); ok((await page.locator(want).count()) === 1, `見本で埋めて始める ${id}`); if (id === "act") await shot("9"); }
@@ -568,13 +568,10 @@ const SCRIPTS = {
     // 成績、提出、記録を残す
     await tab("成績と提出"); await page.fill("#r0", "ためし"); await shot("9");
     await page.reload(); await tab("成績と提出"); ok((await page.locator("#r0").inputValue()) === "ためし" && !/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "読みこみ直しても残る");
-    ok(await page.evaluate(() => localStorage.length === 0), "選ばないと端末に残さない");
-    await page.getByLabel(/この端末に記録を残す/).check(); await page.evaluate(() => sessionStorage.clear()); await page.reload(); await tab("成績と提出");
-    ok((await page.locator("#r0").inputValue()) === "ためし", "選ぶと端末に残る");
     await page.getByText("記録を提出用に出す").click(); const rec = await page.locator("#rec").textContent();
+    ok(await page.evaluate(() => { const b = document.querySelector("#rec .rec-bar").getBoundingClientRect(); return b.width > Math.min(700, innerWidth - 60) && b.height < 260; }), "提出画面のボタンと説明がつぶれない");
     ok(/4択問題/.test(rec) && /模擬テスト/.test(rec) && (part || /1回目 \d+ \/ 20点/.test(rec)), "記録に移る"); await page.getByText("教材にもどる").click();
-    await page.getByLabel(/この端末に記録を残す/).uncheck(); ok(await page.evaluate(() => localStorage.length === 0), "外すと端末から消える");
-    await page.getByText("記録を全部消す").click(); await page.getByText("本当に消す").click(); ok(/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "記録を消せる");
+    await page.click("#wipe"); await page.click("#wipe"); await page.waitForLoadState(); await tab("成績と提出"); ok(/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "記録を消せる");
     await page.goto(`${page.url().split("#")[0]}#net`); await page.reload(); ok((await page.locator(".cat input:checked").count()) === 1 && await page.getByLabel(/^ネットワーク/).isChecked(), "分野を付けたURL");
   },
   "flow-studio": require("../../flow-studio/test.cjs")(ok),
