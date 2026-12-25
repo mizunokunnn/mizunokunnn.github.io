@@ -3,6 +3,7 @@
 import { disk, fit, type Source } from "../save.ts";
 import { h, shuffle } from "./lab.ts";
 import { guide, icon, type Chara, type Mood } from "./stage.ts";
+import { did, type Memo } from "../grade.ts";
 import type { Item } from "../record.ts";
 
 type Kid = Node | string | false | undefined | null;
@@ -91,6 +92,14 @@ export function ask(st: Store<Base>, key: string, q: Ask, changed: () => void): 
     mine && result(mine === q.a[0], mine === q.a[0] ? "正解" : `正しくは「${q.a[0]}」`, q.why));
 }
 export const quiz = (st: Store<Base>, key: string, list: Ask[], changed: () => void): HTMLElement => h("ol", { class: "quiz" }, ...list.map((q, i) => h("li", {}, ask(st, `${key}${i}`, q, changed))));
+
+/** 提出用の評価欄に出す、やった数と正解の数 */
+export function tally(s: Base, sorts: Sort[], asks: [string, Ask[]][]): string {
+  const done = sorts.reduce((a, d) => a + sorted(s, d), 0) + asks.reduce((a, [k, l]) => a + l.filter((_, i) => s.ans[`${k}${i}`]).length, 0);
+  return did(done, done - sorts.reduce((a, d) => a + sortMiss(s, d).length, 0) - asks.reduce((a, [k, l]) => a + askMiss(s, k, l).length, 0));
+}
+/** 評価欄で選んだ理由を、教材の答えといっしょに残す */
+export const pickIn = (st: Store<Base>): Memo => ({ reflect: "", get pick() { return st.S.text.pick ?? ""; }, set pick(v) { st.S.text.pick = v; st.keep(); } });
 
 /** 自分の言葉で書く欄。書いた文は、提出用の記録にも出る */
 export function write(st: Store<Base>, key: string, label: string, rows = 3, hint = ""): HTMLElement {

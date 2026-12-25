@@ -20,7 +20,9 @@ list(old?.logs).forEach((v, i) => {
   const l = fit({ replay: false, hints: 0, items: [] as unknown[], stars: [] as unknown[], text: "" }, v);
   logs[i] = { ...l, items: answers(l.items), stars: stars(l.stars) ?? state.done[i]! };
 });
-export const save = (): void => disk.put(KEY, { ...state, logs });
+/** 提出用の評価欄で選んだ理由と、ふり返り */
+export const sheet = fit({ pick: "", reflect: "" }, old?.sheet);
+export const save = (): void => disk.put(KEY, { ...state, logs, sheet });
 export const source = (): Source => keyed({ app: KEY, title: "ホワイトハッカー", keys: (k) => k === KEY });
 
 const ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

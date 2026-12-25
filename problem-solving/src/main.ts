@@ -2,6 +2,8 @@ import { h, shuffle, tabs } from "../../shared/lab/lab.ts";
 import { confetti, icon, opening } from "../../shared/lab/stage.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
 import { savesOf } from "../../shared/lab/saves.ts";
+import { did, withSheet } from "../../shared/grade.ts";
+import { memoAt } from "../../shared/save.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { peta, SCENE, TAB, tamura } from "./art.ts";
 import { BRANCHES, CRITERIA, GOALS, plan, QUIZ, RULES, TALKS, tasks, VOICES } from "./data.ts";
@@ -21,6 +23,7 @@ const boxes = Object.fromEntries(STEPS.map((s) => [s, h("div")])) as unknown as 
 const p8 = page("8 まとめと提出", "おつかれさま！ 問題を見つけてから解決するまでを、ひと回りしたね。");
 const mixed = QUIZ.map((q) => shuffle(q.a));
 const REFLECT = ["売店の列を短くできたのは、どの手順のおかげだと思うか。理由も書こう。", "自分の学校やクラスの困りごとを1つ選び、理想と現実の差を、数字を使って書こう。"];
+const kept = memoAt(`${KEY}:sheet`);
 let praised = false;
 function end(): HTMLElement {
   const again = (): void => { end(); };
@@ -38,7 +41,7 @@ function end(): HTMLElement {
       row("7", r.last <= GOAL ? "目標達成" : `今の結果 ${clock(r.last)}`, history(S.ran)))),
     panel("確認問題", h("ol", { class: "quiz" }, ...QUIZ.map((q, i) => { const a = S.quiz[i]; return h("li", {}, h("p", {}, q.q), h("div", { class: "choices" }, ...mixed[i].map((t, k) => h("button", { class: `btn${a && t === q.a[0] ? " yes" : a === t ? " no" : ""}`, id: `q${i}-${k}`, disabled: !!a, "aria-pressed": String(a === t), onclick: () => { S.quiz[i] = t; keep(); again(); } }, t))), a && h("p", { class: `mark ${a === q.a[0] ? "good" : "bad"}`, role: "status" }, `${a === q.a[0] ? "正解。" : `正しくは「${q.a[0]}」。`}${q.why}`)); }))),
     panel("ふり返り", ...REFLECT.map((t, i) => h("div", {}, h("label", { class: "asklabel", for: `r${i}` }, t), h("textarea", { class: "field", id: `r${i}`, rows: 3, maxlength: 300, value: S.reflect[i], oninput: (e: Event) => { S.reflect[i] = (e.target as HTMLTextAreaElement).value; keep(); } }))),
-      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", id: "record", onclick: () => { const p = parts(); openRecord(TITLE, "", p, () => { S.reflect = [p[3].text, p[4].text]; keep(); again(); }, "教材にもどる"); } }, "記録を提出用に出す"))));
+      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", id: "record", onclick: () => { const p = parts(); openRecord(TITLE, "", withSheet(p, { facts: `${STEPS.length - 1}つの手順のうち${STEPS.filter((s) => s !== "end" && isDone(s)).length}つを終えた。${did(answered, right, "問", "正解", "確認問題")}`, ...kept }), () => { S.reflect = [p[3].text, p[4].text]; keep(); again(); }, "教材にもどる"); } }, "記録を提出用に出す"))));
   return p8.box;
 }
 function misses(): Item[] {

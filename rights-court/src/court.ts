@@ -16,7 +16,7 @@ const role = (S: State, c: Case): Role | "" => (S.ans[`${c.id}-role`] ?? "") as 
 /** 言い分の組み立てが終わったか */
 const ready = (S: State, c: Case): boolean => !!S.ans[`${c.id}-g`] && (role(S, c) === "裁判官" ? sortDone(S, judge(c)) : !!S.checked[c.id] && good(S, c));
 const good = (S: State, c: Case): boolean => (S.picks[c.id] ?? []).length === need && S.picks[c.id].every((i) => c.facts[i].side === role(S, c));
-const judged = (S: State, c: Case): boolean => c.points.every((_, i) => S.ans[`${c.id}-p${i}`]);
+export const judged = (S: State, c: Case): boolean => c.points.every((_, i) => S.ans[`${c.id}-p${i}`]);
 export const courtDone = (S: State): boolean => CASES.some((c) => judged(S, c));
 
 export function court(st: Store<State>, p: Page, cast: Record<Who, Chara>, marks: () => void): HTMLElement {

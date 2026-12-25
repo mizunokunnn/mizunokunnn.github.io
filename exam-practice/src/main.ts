@@ -1,6 +1,7 @@
 import { h, tabs } from "../../shared/lab/lab.ts";
 import { saves } from "../../shared/lab/saves.ts";
 import { keyed } from "../../shared/save.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { ALL, CATS, catOf, FIXED, label, UNITS } from "./bank/index.ts";
 import { drill, onKeys } from "./drill.ts";
@@ -85,6 +86,10 @@ const TITLE = "情報Ⅰ 問題道場";
 const ASKS = ["まちがいが多かった分野と、その理由は何か。", "次に同じ形の問題が出たら、どう解くか。"];
 const sums = () => CATS.map((c) => { const es = c.ids.map(entry); return { c, done: es.filter((e) => e.n).length, last: es.filter((e) => e.last).length, n: es.reduce((a, e) => a + e.n, 0), good: es.reduce((a, e) => a + e.c, 0) }; });
 const missed = (): string[] => ALL.filter((id) => fits(id, "miss"));
+function facts(): string {
+  const s = sums(), n = s.reduce((a, r) => a + r.n, 0), good = s.reduce((a, r) => a + r.good, 0), big = EVERY.filter((t) => state(t).first).length;
+  return [n ? `4択を${n}回といて、${good}回正解` : "", tests.length ? `模擬テストを${tests.length}回` : "", big ? `大問を${big}題といた` : ""].filter(Boolean).join("。") || "まだ問題をといていない";
+}
 function parts(): Part[] {
   const s = sums(), n = s.reduce((a, r) => a + r.n, 0), good = s.reduce((a, r) => a + r.good, 0), miss = ALL.filter((id) => entry(id).miss), out: Part[] = [];
   if (n) out.push({ title: "4択問題", score: [`解いた回数 ${n}回　正解 ${good}回（${Math.round((good / n) * 100)}％）`, ...s.filter((r) => r.n).map((r) => `${r.c.name}：${r.good}／${r.n}回 正解`)].join("\n"), ask: "", text: "",
@@ -103,7 +108,7 @@ function result(): void {
       h("ul", { class: "bars" }, ...s.map((r) => h("li", {}, h("b", {}, r.c.name), h("span", {}, r.n ? `正解率 ${Math.round((r.good / r.n) * 100)}％` : "まだ"))))),
     h("section", { class: "panel" }, h("h2", {}, `まちがえたままの問題 ${miss.length}問`), miss.length ? h("div", {}, btn("まちがえた問題だけ解く", () => { show("solve"); solve(miss, true); }, true), h("ul", { class: "weak" }, ...miss.slice(0, 30).map((id) => h("li", {}, h("small", {}, catOf(id).name), plain(FIXED.has(id) ? label(id) : entry(id).miss!.q))))) : h("p", {}, "今はない。")),
     h("section", { class: "panel" }, h("h2", {}, "ふり返りと提出"), ...ASKS.map((ask, i) => h("div", {}, h("h3", {}, h("label", { for: `r${i}` }, ask)), h("textarea", { class: "field", id: `r${i}`, rows: 3, maxlength: 300, value: notes[i], oninput: (e: Event) => { notes[i] = (e.target as HTMLTextAreaElement).value; keep(); } }))),
-      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", onclick: () => openRecord(TITLE, "", parts(), result, "教材にもどる") }, "記録を提出用に出す"))));
+      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", onclick: () => { const p = parts(); openRecord(TITLE, "", withSheet(p, { facts: facts(), reflect: p[p.length - 1] }), result, "教材にもどる"); } }, "記録を提出用に出す"))));
 }
 
 choose(); sets();

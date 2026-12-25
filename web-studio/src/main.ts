@@ -7,7 +7,8 @@ import { art, h, save } from "../../shared/lab/lab.ts";
 import { ART } from "./art.ts";
 import { Challenge, type Code, keep, kept, starter } from "./challenge.ts";
 import { type Page, type Task, TASKS } from "./tasks.ts";
-import { disk, keyed, mount, strings } from "../../shared/save.ts";
+import { disk, keyed, memoAt, mount, strings } from "../../shared/save.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { cssProblem, htmlProblem, points, type Point } from "./check.ts";
 import { PICTURES } from "./pictures.ts";
@@ -212,12 +213,13 @@ const review: Part[] = [
 ];
 const notes = strings(disk.json(`${KEY}:notes`)), keepNotes = (): void => disk.put(`${KEY}:notes`, review.map((p) => p.text));
 review.forEach((p, i) => { p.text = notes[i] ?? ""; });
+const picked = memoAt(`${KEY}:sheet`);
 function submit(): void {
   const done = (l: Point[]): string => `${l.filter((p) => p.done).length} / ${l.length}`;
   const used = Object.entries(work.files).filter(([n]) => work.html.includes(n)).map(([n, f]) => `${n}：${f.from}`);
   if (task) openTask(null);
   review[0].score = `題名：${title()}\n目標の達成 HTML ${done(now.html)}　CSS ${done(now.css)}\n課題のクリア ${challenge.score()}\n使った自分の画像 ${used.length ? `\n${used.join("\n")}` : "なし"}`;
-  openRecord("Webページ工房", "", review, keepNotes, "教材にもどる");
+  openRecord("Webページ工房", "", withSheet(review, { facts: `課題のクリア ${challenge.score()}　目標の達成 HTML ${done(now.html)}、CSS ${done(now.css)}`, reflect: review[2], ...picked }), keepNotes, "教材にもどる");
 }
 
 // 文字の大きさ。プレイグラウンドと同じ設定を使う

@@ -50,7 +50,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 
 // ================= 状態とセーブ =================
 const fresh = () => ({ v: 1, started: false, name: "", coins: 0, combo: 0, best: 0,
-  dex: {}, miss: {}, kyu: 0, quests: {}, items: {}, pity: 0, pulls: 0, px: 35, py: 12, dir: "down", sound: true, bgm: true, fac: {}, rec: {}, tally: {}, think: {},
+  dex: {}, miss: {}, kyu: 0, quests: {}, items: {}, pity: 0, pulls: 0, px: 35, py: 12, dir: "down", sound: true, bgm: true, fac: {}, rec: {}, tally: {}, think: {}, sheet: { pick: "", reflect: "" },
   arrived: [], built: [], room: [], deco: [], decoHave: {}, look: { hat: "cap_orange", top: "tee_blue" }, clothes: ["hat_none", "cap_orange", "tee_blue"] });
 const WR = window.WARDROBE, wear = id => WR.find(w => w.id === id) || WR[0];
 let S = fresh();
@@ -1652,7 +1652,9 @@ function openRecord() {
     return { title: `単元${ch} ${CH_NAME[ch]}`, score: `一発正解 ${t[0]} / ${t[1]}` + (all.length > REC_MAX ? `　（まちがえた問題は、新しい${REC_MAX}問だけのせています）` : ""),
       items: all.slice(-REC_MAX).map(e => ({ q: e.q, mine: e.m, right: e.r, again: e.a })), ask: THINK[ch], text: S.think[ch] || "" };
   });
-  window.RECORD.openRecord(lesson ? "デジタ島ぐらし（授業モード）" : "デジタ島ぐらし", lesson ? "" : S.name, parts, () => { chs.forEach((ch, i) => { S.think[ch] = parts[i].text; }); save(); });
+  const sum = i => chs.reduce((a, ch) => a + (S.tally[ch] || [0, 0])[i], 0), facts = window.RECORD.did(sum(1), sum(0), "問", "は最初の答えで正解");
+  if (typeof S.sheet.reflect !== "string" || typeof S.sheet.pick !== "string") S.sheet = { pick: "", reflect: "" };
+  window.RECORD.openRecord(lesson ? "デジタ島ぐらし（授業モード）" : "デジタ島ぐらし", lesson ? "" : S.name, window.RECORD.withSheet(parts, { facts, memo: S.sheet, save }), () => { chs.forEach((ch, i) => { S.think[ch] = parts[i].text; }); save(); });
 }
 const starOf = q => { const k = q.n ? q.ok / q.n : 0; return k >= 0.9 ? 3 : k >= 0.6 ? 2 : 1; };
 const STAR_BONUS = { 1: 0, 2: 0.15, 3: 0.3 };

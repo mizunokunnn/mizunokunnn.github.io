@@ -45,6 +45,12 @@ export const disk = {
   names: (mine: (key: string) => boolean): string[] => [...new Set([...memory.keys(), ...local((s) => Object.keys(s), [] as string[])])].filter(mine),
 };
 
+/** 提出用の評価欄（grade.ts の Memo）を、1つの名前で残す。key は keyed の keys に入るものにする */
+export function memoAt(key: string): { memo: { pick: string; reflect: string }; save: () => void } {
+  const memo = fit({ pick: "", reflect: "" }, disk.json(key));
+  return { memo, save: () => disk.put(key, memo) };
+}
+
 /** 読みこんだ値のうち、はじめの値と同じ種類のものだけを使う。こわれた記録で画面が止まらないようにする */
 export function fit<T extends object>(blank: T, from: unknown): T {
   const got = (from && typeof from === "object" ? from : {}) as Record<string, unknown>, out: Record<string, unknown> = {};

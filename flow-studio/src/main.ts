@@ -1,6 +1,7 @@
 import { kachiko, nejimaru, pachi } from "../../pc-adventure/src/chars.ts";
 import { h, tabs } from "../../shared/lab/lab.ts";
 import { guide, icon, opening } from "../../shared/lab/stage.ts";
+import { did, withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { SCENE, TAB } from "./art.ts";
 import { free } from "./free.ts";
@@ -26,9 +27,9 @@ const drawList = (): void => list.replaceChildren(h("p", { class: "score" }, h("
 function result(): HTMLElement {
   return h("div", {}, guide(SCENE, nejimaru, "ネジまる", "ふり返りと提出", "見事な仕事ぶりでござった。自分の言葉でふり返りを書いて、記録を提出してくだされ。", "proud").el, h("div", { class: "panel" }, list),
     h("div", { class: "panel" }, ...reflect.map((p, i) => h("div", {}, h("h3", {}, h("label", { for: `r${i}` }, p.ask)), areas[i])),
-      h("button", { class: "btn main", style: "margin-top:18px", onclick: () => openRecord(TITLE, "", [
+      h("button", { class: "btn main", style: "margin-top:18px", onclick: () => openRecord(TITLE, "", withSheet([
         { title: "組み立てた図", score: `${count()} / ${TASKS.length} クリア\n${TASKS.filter((t) => cleared.has(t.id)).map((t) => `${nameOf(t)}　動かした回数 ${runs[t.id] ?? 1}回`).join("\n")}`.trim(), items: [], ask: "", text: "" },
-        { title: "トレース", score: [...traceLog.score].map(([a, b]) => `${a}　${b}`).join("\n") || "まだやっていない", items: traceLog.items, ask: "", text: "" }, ...reflect], () => { areas.forEach((a, i) => { a.value = reflect[i].text; }); keep(); }, "教材にもどる") }, "記録を提出用に出す")));
+        { title: "トレース", score: [...traceLog.score].map(([a, b]) => `${a}　${b}`).join("\n") || "まだやっていない", items: traceLog.items, ask: "", text: "" }, ...reflect], { facts: did(TASKS.filter((t) => runs[t.id] || cleared.has(t.id)).length, count(), "問", "クリア"), reflect: reflect[1] }), () => { areas.forEach((a, i) => { a.value = reflect[i].text; }); keep(); }, "教材にもどる") }, "記録を提出用に出す")));
 }
 tabs(document.querySelector<HTMLElement>("#app")!, [
   { id: "make", title: "組み立てる", icon: icon(TAB.make), draw: make }, { id: "trace", title: "トレース", icon: icon(TAB.trace), draw: trace },

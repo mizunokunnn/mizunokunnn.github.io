@@ -1,4 +1,5 @@
 import { ACCOUNTS, inTerm, side } from "../../shared/accounts.ts";
+import { did, withSheet } from "../../shared/grade.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { answers, disk, fit, keyed, mount, strings } from "../../shared/save.ts";
 import { ART, MARU, daruma } from "./art.ts";
@@ -32,11 +33,14 @@ interface Log { tried: number; right: number; items: (Item & { id: string })[] }
 const logs = new Map<string, Log>(), matches: Part[] = [];
 const think: Part = { title: "ふり返り", score: "", items: [], ask: "まちがえやすかったのは、どんな取引ですか。次に同じ取引が出たら、どこに気をつけますか。", text: "" };
 
+const why: Part = { title: "仕訳の理由", score: "", items: [], ask: "いちばん迷った取引を1つ選び、なぜその仕訳になるのかを説明しよう。", text: "" };
+
 const old = disk.json(KEY) as Record<string, unknown> | null;
 strings(old?.done).forEach((x) => done.add(x));
 strings(old?.weak).forEach((x) => weak.add(x));
 if (old?.term === "old" || old?.term === "new") term = old.term;
 think.text = strings([old?.think])[0] ?? "";
+why.text = strings([old?.why])[0] ?? "";
 for (const t of TOPICS) {
   const l = fit({ tried: 0, right: 0, items: [] as unknown[] }, (old?.logs as Record<string, unknown> | undefined)?.[t.id]);
   if (l.tried) logs.set(t.id, { ...l, items: answers(l.items).map((it, i) => ({ ...it, id: strings([(l.items[i] as { id?: unknown }).id])[0] ?? "" })) });
@@ -44,7 +48,7 @@ for (const t of TOPICS) {
 for (const x of Array.isArray(old?.matches) ? old.matches : []) { const m = fit({ title: "", score: "", items: [] as unknown[] }, x); matches.push({ ...m, items: answers(m.items), ask: "", text: "" }); }
 /** 新しい範囲に切りかわったら、前の範囲の保存があっても新しいほうで始める */
 if (new Date() >= new Date(2027, 3, 1)) term = "new";
-const save = (): void => disk.put(KEY, { done: [...done], weak: [...weak], term, logs: Object.fromEntries(logs), matches, think: think.text });
+const save = (): void => disk.put(KEY, { done: [...done], weak: [...weak], term, logs: Object.fromEntries(logs), matches, think: think.text, why: why.text });
 const score = (q: Q, ok: boolean): void => {
   if (ok) { done.add(q.id); weak.delete(q.id); } else weak.add(q.id);
   save();
@@ -56,7 +60,9 @@ const eyes = (n: number, all: number): 0 | 1 | 2 => (n >= all ? 2 : n * 2 >= all
 const record = (): void => {
   const parts: Part[] = [...matches];
   for (const t of TOPICS) { const l = logs.get(t.id); if (l) parts.push({ title: `稽古　${t.name}`, score: `${l.tried}問に挑戦し、最初の答えで${l.right}問正解`, items: l.items, ask: "", text: "" }); }
-  openRecord("仕訳道場", "", [...parts, think], save, "道場にもどる");
+  const sum = (k: "tried" | "right"): number => [...logs.values()].reduce((a, l) => a + l[k], 0);
+  const facts = `${did(sum("tried"), sum("right"), "問", "は最初の答えで正解")}${matches.length ? `。試合を${matches.length}回` : ""}`;
+  openRecord("仕訳道場", "", withSheet([...parts, why, think], { facts, reflect: think }), save, "道場にもどる");
 };
 
 /* ───────── 仕訳票 ───────── */

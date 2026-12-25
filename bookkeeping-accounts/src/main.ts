@@ -1,4 +1,5 @@
 import { ACCOUNTS, UNITS, inTerm, side, type Account, type Kind, type Unit } from "../../shared/accounts.ts";
+import { did, withSheet } from "../../shared/grade.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { answers, disk, fit, keyed, mount, strings } from "../../shared/save.ts";
 import { picture } from "./icons.ts";
@@ -61,7 +62,8 @@ if (Array.isArray(old?.set?.units)) set.units = new Set((Object.keys(UNITS) as U
 if ([10, 20, 999].includes(Number(old?.set?.count))) set.count = Number(old!.set!.count);
 if (old?.set?.term === "old" || old?.set?.term === "new") set.term = old.set.term;
 if (new Date() >= new Date(2027, 3, 1)) set.term = "new";
-const save = (): void => disk.put(KEY, { log: Object.fromEntries(Object.entries(log).map(([m, l]) => [m, [...l]])), memo, set: { ...set, units: [...set.units] } });
+const sheet = fit({ pick: "", reflect: "" }, (old as { sheet?: unknown } | null)?.sheet);
+const save = (): void => disk.put(KEY, { sheet, log: Object.fromEntries(Object.entries(log).map(([m, l]) => [m, [...l]])), memo, set: { ...set, units: [...set.units] } });
 
 const app = document.querySelector<HTMLElement>("#app")!;
 let keys: (k: string) => void = () => {};
@@ -211,8 +213,8 @@ function record(): void {
     if (!all.length) continue;
     parts[m] = { title: MODES[m].title, score: `${all.length}問といて、最初の答えで${all.filter((x) => x.ok).length}問正解`, items: all.filter((x) => !x.ok).map((x) => x.item), ask: "まちがえやすかった科目と、その見分け方を書こう", text: memo[m] };
   }
-  const got = Object.values(parts);
-  openRecord("勘定科目クイズ", "", got.length ? got : [{ title: "まだ記録がありません", score: "クイズをとくと、ここに結果が出ます。", items: [], ask: "", text: "" }], () => { for (const m of Object.keys(parts) as Mode[]) memo[m] = parts[m]!.text; save(); });
+  const got = Object.values(parts), sum = (test: (x: { ok: boolean }) => boolean): number => Object.values(log).reduce((a, l) => a + [...l.values()].filter(test).length, 0);
+  openRecord("勘定科目クイズ", "", got.length ? withSheet(got, { facts: did(sum(() => true), sum((x) => x.ok), "問", "は最初の答えで正解"), memo: sheet, save }) : [{ title: "まだ記録がありません", score: "クイズをとくと、ここに結果が出ます。", items: [], ask: "", text: "" }], () => { for (const m of Object.keys(parts) as Mode[]) memo[m] = parts[m]!.text; save(); });
 }
 home();
 const bar = h("div", { class: "sv-bar" });

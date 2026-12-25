@@ -1,6 +1,7 @@
 import { h, pick, shuffle, tabs } from "../../shared/lab/lab.ts";
 import { savesOf } from "../../shared/lab/saves.ts";
 import { disk, fit } from "../../shared/save.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { confetti, guide, icon, opening } from "../../shared/lab/stage.ts";
 import { nise, posumi } from "../../security-adventure/src/chars.ts";
@@ -143,7 +144,7 @@ function result(): void {
     h("div", { class: "panel" },
     ...reflect.map(field),
     h("div", { class: "row", style: "margin-top:18px" },
-      h("button", { class: "btn main", onclick: () => { const p = parts(); openRecord(TITLE, "", p, () => { reflect[0].text = p[0].text; keep(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"))),
+      h("button", { class: "btn main", onclick: () => { const p = parts(), good = order.filter((m) => answers.get(m)?.kind === m.kind).length; openRecord(TITLE, "", withSheet(p, { facts: `メール${answers.size}通を見分けて、${good}通正解`, reflect: p[1] }), () => { reflect[0].text = p[0].text; keep(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"))),
   );
   if (good >= 9 && !praised) { praised = true; confetti(); }
 }

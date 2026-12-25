@@ -2,6 +2,8 @@ import { h, tabs } from "../../shared/lab/lab.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
 import { guide, icon, opening } from "../../shared/lab/stage.ts";
 import { savesOf } from "../../shared/lab/saves.ts";
+import { withSheet } from "../../shared/grade.ts";
+import { memoAt } from "../../shared/save.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { BAND, haru, SCENE, TAB } from "./art.ts";
 import { check } from "./check.ts";
@@ -15,6 +17,7 @@ import { chosenWork, savePicture, work } from "./work.ts";
 
 const ASKS = ["直す前のポスターは、どこが見づらかったか。", "どの原則を使って、どう直したか。", "人の意見を聞いて、直した所や考えたこと。"];
 const TITLE = "ダメなデザイン改善チャレンジ", box = h("div");
+const kept = memoAt(`${KEY}:sheet`);
 function parts(): Part[] {
   const w = chosenWork(), fr = w ? state.friends[w.id] ?? [] : [], r = w ? check(w, sheet(w).items, sheet(w).bg) : [];
   const lines = LESSONS.map((l) => `${l.principle}：${state.sheets[l.id]?.done ? "直せた" : "まだ"}`).join("　");
@@ -34,7 +37,7 @@ function result(): void {
     w ? h("div", { class: "panel" }, h("h2", {}, w.title), h("div", { class: "pair" }, h("figure", {}, still(w, w.items, w.bg, "直す前のポスター"), h("figcaption", {}, "直す前")), h("figure", {}, still(w, sheet(w).items, sheet(w).bg, "直した後のポスター"), h("figcaption", {}, "直した後"))),
       h("div", { class: "row" }, h("button", { class: "btn", onclick: () => void savePicture(w).catch(() => { says.textContent = "画像にできませんでした。もう一度試してください。"; }) }, "作品を画像で保存"), says)) : h("div"),
     h("div", { class: "panel" }, ...areas, h("div", { class: "row", style: "margin-top:18px" },
-      h("button", { class: "btn main", onclick: () => { const p = parts(); openRecord(TITLE, "", p, () => { state.notes = p.slice(2).map((x) => x.text); keep(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"))));
+      h("button", { class: "btn main", onclick: () => { const p = parts(); openRecord(TITLE, "", withSheet(p, { facts: `${LESSONS.length}つの原則のうち${LESSONS.filter((l) => state.sheets[l.id]?.done).length}つで直せた。注文画面の点検 ${Math.max(0, ...state.tries.map((t) => t.fixed))} / ${SCREEN.checks.length}`, reflect: p[4], ...kept }), () => { state.notes = p.slice(2).map((x) => x.text); keep(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"))));
 }
 function start(): void {
   const app = document.querySelector<HTMLElement>("#app")!;

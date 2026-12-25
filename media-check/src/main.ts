@@ -1,8 +1,9 @@
 import { art, h, tabs } from "../../shared/lab/lab.ts";
 import { confetti, icon, opening } from "../../shared/lab/stage.ts";
-import { ask, askDone, askMiss, page, panel, quiz, result, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
+import { ask, askDone, askMiss, page, panel, quiz, result, sortDone, sorter, sortMiss, store, tally, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
 import { saves } from "../../shared/lab/saves.ts";
 import { girl } from "../../shared/lab/people.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { penguin, PEOPLE, photo, PLAZA, rajimaru, SCENE, TAB } from "./art.ts";
 import { FACTS, FEED, HEAD, JUDGE, KIND, LEVELS, MASS, MEDIA, MODEL, NEWS, QUIZ, RUMORS, ruSort, SOURCES, TOOLS, TOPICS, TRAITS, VISITS, type Media } from "./data.ts";
@@ -146,7 +147,7 @@ function end(): HTMLElement {
   if (done) p6.say(wrong ? `${QUIZ.length}問中${QUIZ.length - wrong}問正解。まちがえた所は、わけを読んでおこう。` : "全問正解！ ピピッ、花まるのニュースです！", wrong ? "happy" : "proud");
   if (done && !wrong && !praised) { praised = true; confetti(); }
   p6.put(panel("確認問題", quiz(st, "quiz", QUIZ, again)),
-    panel("ふり返り", write(st, "r0", R[0]), h("div", { class: "row" }, h("button", { class: "btn main", id: "record", onclick: () => { const p = parts(); openRecord(TITLE, "", p, () => { S.text.trust = p[0].text; S.text.r0 = p[p.length - 1].text; keep(); end(); }, "教材にもどる"); } }, "記録を提出用に出す"))),
+    panel("ふり返り", write(st, "r0", R[0]), h("div", { class: "row" }, h("button", { class: "btn main", id: "record", onclick: () => { const p = parts(); openRecord(TITLE, "", withSheet(p, { facts: tally(S, [KIND, MASS, ruSort], [["fact", FACTS], ["feed", FEED], ["quiz", QUIZ]]), reflect: p[p.length - 1] }), () => { S.text.trust = p[0].text; S.text.r0 = p[p.length - 1].text; keep(); end(); }, "教材にもどる"); } }, "記録を提出用に出す"))),
     h("details", { class: "panel src" }, h("summary", {}, "参考にした資料（先生へ）"), h("p", {}, `${SOURCES}。ニュース、うわさ、数字は全部つくりものです。`)));
   return p6.box;
 }

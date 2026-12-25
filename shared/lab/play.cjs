@@ -21,7 +21,7 @@ const SCRIPTS = {
     await page.fill("#r0", "ためし書き");
     await shot("3");
     await page.getByText("記録を提出用に出す").click();
-    ok((await page.locator("#rec textarea").first().inputValue()) === "ためし書き", "記録に移る");
+    ok((await page.locator("#rec textarea:not(#rec-reflect)").first().inputValue()) === "ためし書き", "記録に移る");
     await shot("4");
   },
   "design-fix": async (page, shot) => {
@@ -124,7 +124,7 @@ const SCRIPTS = {
     await page.getByText("記録を提出用に出す").click();
     ok(await page.evaluate(() => { const a = document.querySelector("#rec .rec-who").getBoundingClientRect(), b = document.querySelector("#rec .rec-doc").getBoundingClientRect(); return a.left >= b.left && a.bottom <= b.bottom; }), "名前の欄が記録の中にある");
     ok(/抽象化：できた/.test(await page.locator("#rec").textContent()) && /日にちが見やすい/.test(await page.locator("#rec").textContent()), "記録に移る");
-    await page.locator("#rec textarea").first().fill("直した");
+    await page.locator("#rec textarea:not(#rec-reflect)").first().fill("直した");
     await shot("f");
     await page.getByText("教材にもどる").click();
     ok((await page.locator("#r0").inputValue()) === "直した", "記録で直した文がもどる");
@@ -159,8 +159,8 @@ const SCRIPTS = {
     await page.fill("#r0", "ためし");
     await shot("3");
     await page.getByText("記録を提出用に出す").click();
-    ok((await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
-    await page.locator("#rec textarea").first().fill("直した");
+    ok((await page.locator("#rec textarea:not(#rec-reflect)").first().inputValue()) === "ためし", "記録に移る");
+    await page.locator("#rec textarea:not(#rec-reflect)").first().fill("直した");
     await page.getByText("教材にもどる").click();
     ok((await page.locator("#r0").inputValue()) === "直した", "記録で直した文がもどる");
   },
@@ -393,7 +393,7 @@ const SCRIPTS = {
     await page.fill("#r0", "ためし");
     await shot("9");
     await page.getByText("記録を提出用に出す").click();
-    ok(/20 \/ 20か所/.test(await page.locator("#rec").textContent()) && (await page.locator("#rec textarea").first().inputValue()) === "ためし", "記録に移る");
+    ok(/20 \/ 20か所/.test(await page.locator("#rec").textContent()) && (await page.locator("#rec textarea:not(#rec-reflect)").first().inputValue()) === "ためし", "記録に移る");
   },
   "problem-solving": async (page, shot) => {
     const press = (sel) => page.locator(sel).click(), next = () => press("#next"), said = () => page.locator("[role=tabpanel]:not([hidden]) .bubble p").textContent();
@@ -463,7 +463,7 @@ const SCRIPTS = {
     await page.fill("#r1", "ためし書き"); await shot("8a");
     await press("#record"); const rec = await page.locator("#rec").textContent();
     ok(/放送/.test(rec) && /3回目/.test(rec) && /すぐできる/.test(rec), "記録に移る"); await shot("8b");
-    await page.locator("#rec textarea").first().fill("直した"); await page.getByText("教材にもどる").click();
+    await page.locator("#rec textarea:not(#rec-reflect)").first().fill("直した"); await page.getByText("教材にもどる").click();
     ok((await page.inputValue("#r0")) === "直した" && (await page.inputValue("#r1")) === "ためし書き", "記録で直した文がもどる");
     // はじめから。途中の手順は、見本で埋めて始められる
     await page.click("#wipe"); await page.click("#wipe"); await page.waitForLoadState();

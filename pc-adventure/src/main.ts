@@ -1,3 +1,4 @@
+import { withSheet, type Memo as Sheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { begin, canSave, editStart, getDraft, lastSave, rest, save, setDraft, setup, store, wake, type Save } from "../../shared/story.ts";
 import { hero, pachi } from "./chars.ts";
@@ -33,8 +34,11 @@ const CH: Chapter[] = [
 let parts: Part[] = [];
 const total = { ok: 0, quiz: 0, found: 0, extra: 0 };
 /** 章のはじめの状態。これと、章の中で進んだ区切りを保存しておく */
-interface Start { memo: Memo; parts: Part[]; total: typeof total }
-const state = (): Start => structuredClone({ memo: dump(), parts, total });
+/** 提出用の評価欄で選んだ理由と、ふり返り */
+let sheet: Sheet = { pick: "", reflect: "" };
+interface Start { memo: Memo; parts: Part[]; total: typeof total; /** 前の版の保存にはない */ sheet?: Sheet }
+const graded = (list: Part[], t: typeof total, memo: Sheet): Part[] => withSheet(list, { facts: `${list.length}章まで遊んで、クイズ${t.quiz}問のうち${t.ok}問は最初の答えで正解`, memo });
+const state = (): Start => structuredClone({ memo: dump(), parts, total, sheet });
 const duo = (m: "happy" | "proud"): string => `<svg viewBox="0 0 300 335" aria-hidden="true">${pachi(m)}</svg><svg viewBox="44 0 216 330" aria-hidden="true">${hero("happy")}</svg>`;
 
 /** 続けて次の章へ行くなら true */
@@ -54,10 +58,10 @@ function result(i: number, found: number): Promise<boolean> {
   // 書いたものは、書くたびに保存する。記録の画面では、前の章の分も直せる
   const keepText = (): void => {
     setDraft(part.text);
-    editStart<Start>((s) => s.parts.forEach((p, k) => { p.text = parts[k]!.text; }));
+    editStart<Start>((s) => { s.sheet = { ...sheet }; s.parts.forEach((p, k) => { p.text = parts[k]!.text; }); });
   };
   why.oninput = () => { part.text = why.value; keepText(); };
-  $<HTMLButtonElement>(".rec", e).onclick = () => openRecord(document.title, game.me === "ななし" ? "" : game.me, parts, () => { why.value = part.text; keepText(); });
+  $<HTMLButtonElement>(".rec", e).onclick = () => openRecord(document.title, game.me === "ななし" ? "" : game.me, graded(parts, total, sheet), () => { why.value = part.text; keepText(); });
   e.hidden = false;
   e.scrollTop = 0;
   void fade(false);
@@ -85,6 +89,7 @@ async function play(from: number, saved?: Save<Start>): Promise<void> {
     restore(s.memo);
     parts = s.parts;
     Object.assign(total, s.total);
+    sheet = { pick: "", reflect: "", ...s.sheet };
   }
   for (let i = from; i < CH.length; i++) {
     begin(i, state(), i === from ? saved : undefined);
@@ -105,6 +110,7 @@ async function play(from: number, saved?: Save<Start>): Promise<void> {
 function reset(): void {
   restore({ me: "ななし", first: [], wrong: [], missed: [] });
   parts = [];
+  sheet = { pick: "", reflect: "" };
   Object.assign(total, { ok: 0, quiz: 0, found: 0, extra: 0 });
 }
 
@@ -120,7 +126,7 @@ function door(): void {
   if (!s) return;
   const me = s.start.memo.me === "ななし" ? "" : `・${s.start.memo.me}`;
   again.textContent = done ? "記録を見る" : `つづきから（${s.ch + 1}章${me}）`;
-  again.onclick = () => (done ? openRecord(document.title, s.start.memo.me === "ななし" ? "" : s.start.memo.me, s.start.parts, () => store(s)) : void play(s.ch, s));
+  again.onclick = () => (done ? openRecord(document.title, s.start.memo.me === "ななし" ? "" : s.start.memo.me, graded(s.start.parts, s.start.total, (s.start.sheet ??= { pick: "", reflect: "" })), () => store(s)) : void play(s.ch, s));
 }
 $<HTMLButtonElement>("#start").onclick = () => void play(0);
 const pick = $("#pick");

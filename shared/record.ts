@@ -1,6 +1,5 @@
 /** 学習の記録：まちがえた問題と、自分の言葉で書いたふり返りを1枚にまとめ、画像にしてTeamsの課題に添付できるようにする（印刷もできる）。
- *  どのゲームからも使う共通の部品。デジタ島ぐらしだけはビルドがないので、直したら次の命令で js/record.js を作り直す
- *  （white-hacker で）npx esbuild ../shared/record.ts --bundle --format=iife --global-name=RECORD --target=es2022 --charset=utf8 --outfile=../digita-island/js/record.js
+ *  どの教材からも使う共通の部品。デジタ島ぐらしだけはビルドがないので、直したら shared/lab で npm run embed を動かし、js/record.js を作り直す
  *  外部には何も送らない。この部品は保存もしない（残すかどうかは、使うゲームが決める） */
 export interface Item { q: string; mine: string; right?: string; /** もう一度といて正解した。別の問題だったときは、その説明の文 */ again?: boolean | string }
 export interface Part {
@@ -143,6 +142,7 @@ function sheetBox(s: Sheet): { box: HTMLElement; refresh: () => void } {
   const label = el("label", "先生に読んでもらう理由を1つ選ぼう", "rec-pick"), area = el("textarea"), copy = el("div", s.text, "rec-copy"), ask = el("label", s.ask, "rec-ask");
   pick.id = "rec-pick"; label.htmlFor = pick.id; label.style.display = "block";
   pick.append(new Option("選ばない（いちばん長い文が入る）", "-1"), ...s.options.map((p, i) => new Option(p.title, String(i))));
+  if (s.options.length < 2) label.style.display = pick.style.display = "none";
   const refresh = (): void => {
     facts.textContent = s.facts();
     s.options.forEach((p, i) => { const o = pick.options[i + 1]!; o.disabled = !p.text.trim(); o.textContent = p.title + (o.disabled ? "（まだ書いていない）" : ""); });

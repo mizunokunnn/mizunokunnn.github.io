@@ -1,6 +1,7 @@
 import { h, tabs } from "../../shared/lab/lab.ts";
 import { savesOf } from "../../shared/lab/saves.ts";
 import { disk, fit, strings } from "../../shared/save.ts";
+import { did, withSheet } from "../../shared/grade.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { confetti, figure, guide, icon, opening } from "../../shared/lab/stage.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
@@ -148,8 +149,8 @@ function rules(): HTMLElement {
   const submit = (): void => {
     const items: Item[] = CASES.filter((c) => judged.has(c) && judged.get(c) !== c.ok).map((c) => ({ q: c.text, mine: judged.get(c) ? "使ってよい" : "やめておく", right: c.ok ? "使ってよい" : "やめておく" }));
     const log = trials.length ? trials.map((t) => `${t.ken.ken}の${t.what}・手がかり${t.look}語：10回中${t.wrong}回`).slice(-8).join("\n") : "まだ実験していない";
-    openRecord(TITLE, "", [{ ...reflect[0], score: `実験の記録（誤りの数）\n${log}`, get text() { return reflect[0].text; }, set text(v) { reflect[0].text = v; } } as Part,
-      { title: "使い方の判断", score: `答えた数 ${judged.size} / ${CASES.length}　正解 ${judged.size - items.length}`, items, ask: "", text: "" }, reflect[1]], sync, "教材にもどる");
+    openRecord(TITLE, "", withSheet([{ ...reflect[0], score: `実験の記録（誤りの数）\n${log}`, get text() { return reflect[0].text; }, set text(v) { reflect[0].text = v; } } as Part,
+      { title: "使い方の判断", score: `答えた数 ${judged.size} / ${CASES.length}　正解 ${judged.size - items.length}`, items, ask: "", text: "" }, reflect[1]], { facts: `${did(judged.size, judged.size - items.length, "問", "正解", "使い方の判断")}。実験の記録 ${trials.length}回`, reflect: reflect[1] }), sync, "教材にもどる");
   };
   const areas = reflect.map((p, i) => h("textarea", { class: "field", id: `r${i}`, rows: 4, maxlength: 300, value: p.text, oninput: () => { p.text = areas[i].value; keep(); } }));
   const sync = (): void => { areas.forEach((a, i) => { a.value = reflect[i].text; }); keep(); };

@@ -8,9 +8,10 @@ import { m4 } from "./missions/m4.ts";
 import { m5 } from "./missions/m5.ts";
 import { m6 } from "./missions/m6.ts";
 import { hasPractice, openPractice } from "./practice.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { arrived, mount } from "../../shared/save.ts";
-import { fromCode, logs, save, source, state, type Log, type Stars } from "./save.ts";
+import { fromCode, logs, save, sheet, source, state, type Log, type Stars } from "./save.ts";
 import type { Mission } from "./types.ts";
 
 const ALL: Mission[] = [m1, m2, m3, m4, m5, m6];
@@ -90,7 +91,7 @@ function record(after?: () => void): void {
     const l = logs[i]!, m = ALL[i]!, s = state.first[i] ?? l.stars, star = (x: Stars): string => `見つける ${x[0] ? "★" : "☆"}　直す ${x[1] ? "★" : "☆"}　報告する ${x[2] ? "★" : "☆"}`;
     return { title: `依頼${m.no} ${m.name}`, score: `初めて解いたとき：${star(s)}${l.replay ? `　／　記録に残した回：${star(l.stars)}` : ""}　（使ったヒント ${l.hints}回）`, items: l.items, ask: m.ask, text: l.text };
   });
-  openRecord("ホワイトハッカー", state.name === "新人" ? "" : state.name, parts, () => { nos.forEach((i, k) => { logs[i]!.text = parts[k]!.text; }); save(); after?.(); });
+  openRecord("ホワイトハッカー", state.name === "新人" ? "" : state.name, withSheet(parts, { facts: `${ALL.length}つの依頼のうち、${state.done.filter(Boolean).length}つを解いた`, memo: sheet, save }), () => { nos.forEach((i, k) => { logs[i]!.text = parts[k]!.text; }); save(); after?.(); });
 }
 
 function debrief(m: Mission, s: Stars, got: Pick<Log, "hints" | "items">): void {

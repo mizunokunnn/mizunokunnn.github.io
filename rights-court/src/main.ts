@@ -1,11 +1,12 @@
 import { art, h, tabs } from "../../shared/lab/lab.ts";
 import { saves } from "../../shared/lab/saves.ts";
 import { confetti, icon, opening, type Chara } from "../../shared/lab/stage.ts";
-import { ask, askDone, askMiss, page, panel, quiz, result, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
+import { ask, askDone, askMiss, page, panel, pickIn, quiz, result, sortDone, sorter, sortMiss, store, tally, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { DEVICE, hayakawa, koduchi, mori, PICT, POST, SCENE, TAB, takahashi, tanaka } from "./art.ts";
-import { court, courtDone, courtParts } from "./court.ts";
+import { court, courtDone, courtParts, judged } from "./court.ts";
 import { BASIC, CASES, CHIPS, CLUES, FIXES, lastYear, LICENSE, MAP, PARTS, PERSON, QUIZ, RIGHTS, SONG, SOURCES, TERM, USE, WORK, type Who } from "./data.ts";
 
 const TITLE = "SNSトラブル裁判所";
@@ -156,7 +157,7 @@ function end(): HTMLElement {
   if (done && !wrong && !praised) { praised = true; confetti(); }
   p7.put(panel("確認問題", quiz(st, "quiz", QUIZ, again)),
     panel("ふり返り", write(st, "r0", R[0]), write(st, "r1", R[1]),
-      h("div", { class: "row" }, h("button", { class: "btn main", id: "record", onclick: () => { const p = parts(); openRecord(TITLE, "", p, () => { const n = p.length; S.text.r0 = p[n - 2].text; S.text.r1 = p[n - 1].text; for (const c of CASES) { const x = p.find((y) => y.title === `判決文：${c.title}`); if (x) S.text[`${c.id}-why`] = x.text; } keep(); end(); }, "教材にもどる"); } }, "記録を提出用に出す"))),
+      h("div", { class: "row" }, h("button", { class: "btn main", id: "record", onclick: () => { const p = parts(); openRecord(TITLE, "", withSheet(p, { facts: `${tally(S, [PART, WORK, SONG, USE, PERSON], [["quiz", QUIZ]])}。模擬裁判で${CASES.filter((c) => judged(S, c)).length} / ${CASES.length}件の判決を出した`, reflect: p[p.length - 2], memo: pickIn(st) }), () => { const n = p.length; S.text.r0 = p[n - 2].text; S.text.r1 = p[n - 1].text; for (const c of CASES) { const x = p.find((y) => y.title === `判決文：${c.title}`); if (x) S.text[`${c.id}-why`] = x.text; } keep(); end(); }, "教材にもどる"); } }, "記録を提出用に出す"))),
     h("details", { class: "panel src" }, h("summary", {}, "確かめた資料（先生へ）"), h("p", {}, `${SOURCES}。2026年12月に確かめました。事件はつくりもので、判断の例は授業用の考え方です。実際の裁判では、くわしい事情で結果が変わります。`)));
   return p7.box;
 }

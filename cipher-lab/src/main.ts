@@ -4,7 +4,8 @@ import { h, shuffle, tabs } from "../../shared/lab/lab.ts";
 import { confetti, guide, icon, opening } from "../../shared/lab/stage.ts";
 import { SCENE, TAB } from "./art.ts";
 import { savesOf } from "../../shared/lab/saves.ts";
-import { answers, disk, fit, strings } from "../../shared/save.ts";
+import { answers, disk, fit, memoAt, strings } from "../../shared/save.ts";
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { caesar } from "./caesar.ts";
 import { common } from "./common.ts";
@@ -38,6 +39,7 @@ const reflect: Part[] = [
   { title: "署名と証明書", score: "", items: [], ask: "鍵マークのついたサイトなら、必ず信用してよいだろうか。理由も書こう。", text: "" },
 ];
 reflect.forEach((p, i) => { p.text = strings([old.notes[i]])[0] ?? ""; });
+const kept = memoAt(`${KEY}:sheet`);
 function finish(): HTMLElement {
   const g = guide(SCENE, saba, "サバ殿", "Webサイトに安全につながるまで（SSL/TLS）", "余が、城の主サバ殿である。ここまでの技を組み合わせて、客人と安全に話すのじゃ。正しい順に並べてくれぬか。", "happy");
   const list = h("ol", { class: "flow" }), out = h("div", { "aria-live": "polite" });
@@ -58,7 +60,7 @@ function finish(): HTMLElement {
   const areas = reflect.map((p, i) => h("textarea", { class: "field", id: `r${i}`, rows: 4, maxlength: 300, value: p.text, oninput: () => { p.text = areas[i].value; keep(); } }));
   return h("div", {}, g.el, h("div", { class: "panel" }, list, check, out), h("div", { class: "panel" },
     ...reflect.map((p, i) => h("div", {}, h("h3", {}, h("label", { for: `r${i}` }, p.ask)), areas[i])),
-    h("button", { class: "btn main", style: "margin-top:18px", onclick: () => openRecord(TITLE, "", [{ title: "安全につながるまでの順番", score: solved ? `${tries}回目で正解` : tries ? `${tries}回ちょうせん中` : "まだやっていない", items, ask: "", text: "" }, ...reflect], () => { areas.forEach((a, i) => { a.value = reflect[i].text; }); keep(); }, "教材にもどる") }, "記録を提出用に出す")));
+    h("button", { class: "btn main", style: "margin-top:18px", onclick: () => openRecord(TITLE, "", withSheet([{ title: "安全につながるまでの順番", score: solved ? `${tries}回目で正解` : tries ? `${tries}回ちょうせん中` : "まだやっていない", items, ask: "", text: "" }, ...reflect], { facts: `順番を並べる問題：${solved ? `${tries}回目で正解` : tries ? `${tries}回ためして、まだとちゅう` : "まだやっていない"}`, ...kept }), () => { areas.forEach((a, i) => { a.value = reflect[i].text; }); keep(); }, "教材にもどる") }, "記録を提出用に出す")));
 }
 tabs(document.querySelector<HTMLElement>("#app")!, [
   { id: "caesar", title: "1 シーザー暗号", icon: icon(TAB.caesar), draw: caesar }, { id: "common", title: "2 共通鍵", icon: icon(TAB.common), draw: common }, { id: "public", title: "3 公開鍵", icon: icon(TAB.open), draw: publicKey },

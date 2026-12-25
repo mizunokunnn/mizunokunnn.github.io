@@ -1,4 +1,5 @@
 /** 案内のらんと、練習の進行 */
+import { withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { disk, fit, keyed, mount, strings } from "../../shared/save.ts";
 import { mouse } from "./art.ts";
@@ -12,7 +13,8 @@ interface Did { hints: number; skips: number; sec: number }
 const old = disk.json(KEY) as { log?: Record<string, unknown>; reflection?: unknown } | null;
 const log = new Map(LESSONS.filter((l) => old?.log?.[l.id]).map((l) => [l.id, fit<Did>({ hints: 0, skips: 0, sec: 0 }, old!.log![l.id])]));
 const reflection: Part = { title: "ふり返り", score: "", items: [], ask: "はじめて知った操作か、むずかしかった操作を1つ選んで、友だちに教えるつもりでやり方を書こう。", text: strings([old?.reflection])[0] ?? "" };
-const save = (): void => disk.put(KEY, { log: Object.fromEntries(log), reflection: reflection.text });
+const sheet = fit({ pick: "", reflect: "" }, (old as { sheet?: unknown } | null)?.sheet);
+const save = (): void => disk.put(KEY, { sheet, log: Object.fromEntries(log), reflection: reflection.text });
 /** セーブのボタンとお知らせは、一覧の下に出す */
 const saves = h("div", { class: "saves" });
 const pc = new PC();
@@ -138,7 +140,7 @@ function record(): void {
   });
   if (!parts.length) { let p = panel.querySelector(".norec"); if (!p) { p = h("p", { class: "norec", role: "status" }, "まだ記録がありません。練習を1つ終えると出せます。"); panel.querySelector(".foot")!.before(p); } return; }
   parts.push(reflection);
-  openRecord(GAME, "", parts, save);
+  openRecord(GAME, "", withSheet(parts, { facts: `${LESSONS.length}つの練習のうち、${log.size}つを最後までできた`, memo: sheet, save }), save);
   // 共通の部品はゲーム向けの言葉なので、この教材に合わせる
   for (const b of document.querySelectorAll("#rec .rec-bar button")) if (b.textContent === "ゲームにもどる") b.textContent = "練習にもどる";
 }

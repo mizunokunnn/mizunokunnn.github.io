@@ -21,7 +21,8 @@ LC_ALL=C.UTF-8 PLAYWRIGHT=<playwrightの場所> CHROME=<Chromeの場所> node pl
 - `card.ts` トップページのカードの絵（`photo/`）を、`web-studio` を除く各教材の舞台から作る
 - `data-cleaning/src/data.ts` が架空のアンケートと、直す20か所の答え。値を変えたら `play.cjs` の度数と平均も合わせる
 - 提出用の記録は `../record.ts`（冒険ゲームと共通）。提出先はTeamsの課題で、画像1枚を添付する形
-- 理由を書く欄は `../why.ts`（論理回路メーカー、SQL、Pythonの2つで使う）。`logic-maker/index.html` は手で書いた1ファイルなので、`record.ts` か `why.ts` を直したら `npm run embed` で埋めこみ直し、`node logic-check.cjs` で確かめる
+- 記録の一番上には3観点の評価欄を出す（`../grade.ts`）。新しい教材では、`openRecord` に渡す並びを `withSheet` で包み、やった数とできた数の文（`did`）を渡す。A・B・Cの目安は出さない（利用者の希望）。確認は `node shared/sheet-check.cjs`
+- 理由を書く欄は `../why.ts`（論理回路メーカー、SQL、Pythonの2つで使う）。`logic-maker/index.html` は手で書いた1ファイルなので、`record.ts`、`why.ts`、`grade.ts` を直したら `npm run embed` で埋めこみ直し、`node logic-check.cjs` で確かめる
 - `cipher-lab` のSHA-256は `../../white-hacker/src/sha256.ts` を使う
 - `cipher-lab/src/rsa.ts` は、しくみを見るために数を小さくしたもの。本物の暗号には使えない
 - `design-fix` の作品は `src/data.ts`。`good` が直した例で、`play.cjs` はその形まで実際に操作して、点検が全部できることを確かめる。点検の中身は `src/check.ts`

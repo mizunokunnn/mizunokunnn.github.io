@@ -23,7 +23,7 @@ module.exports = (ok) => async (page, shot) => {
   ok((await page.locator(".tabs .done").count()) === 6, "全部にしるし");
   await page.reload(); await page.click(".go"); ok((await page.locator(".tabs .done").count()) === 6, "読みこみ直しても残る");
   await tab("end"); await page.click("#record"); const text = await page.locator("#rec").textContent();
-  ok(/正解 5 \/ 6　調べた手がかり 24 \/ 24/.test(text) && (await page.locator("#rec textarea").first().inputValue()) === "新聞", "記録に移る"); await shot("7");
+  ok(/正解 5 \/ 6　調べた手がかり 24 \/ 24/.test(text) && (await page.locator("#rec textarea:not(#rec-reflect)").first().inputValue()) === "新聞", "記録に移る"); await shot("7");
   await page.getByText("教材にもどる").click(); 
   // 書き出したファイルを、何も残っていない別のブラウザで開く
   const [down] = await Promise.all([page.waitForEvent("download"), page.click("#keepfile")]), file = await down.path(); ok(/_つづき_\d{4}-\d{4}\.json$/.test(down.suggestedFilename()), "セーブファイルの名前", down.suggestedFilename()); await shot("8");

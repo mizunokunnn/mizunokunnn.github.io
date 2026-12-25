@@ -2,7 +2,8 @@ import { hogan, metro, oriyo } from "../../digital-adventure/src/chars.ts";
 import { h, tabs } from "../../shared/lab/lab.ts";
 import { guide, icon, opening } from "../../shared/lab/stage.ts";
 import { savesOf } from "../../shared/lab/saves.ts";
-import { disk, strings } from "../../shared/save.ts";
+import { disk, memoAt, strings } from "../../shared/save.ts";
+import { did, withSheet } from "../../shared/grade.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { SCENE, TAB } from "./art.ts";
 import { drill, score } from "./drill.ts";
@@ -23,6 +24,7 @@ const reflect: Part[] = [
 ];
 reflect.forEach((p, i) => { p.text = strings([old.notes[i]])[0] ?? ""; });
 saved.put = () => disk.put(KEY, { k: unit.k, ...log, score: { ...score, items: score.items.slice(-10) }, notes: reflect.map((p) => p.text) });
+const kept = memoAt(`${KEY}:sheet`);
 const TITLE = "デジタル化の実験室", box = h("div");
 function result(): void {
   const lists = [log.image, log.sound];
@@ -32,7 +34,7 @@ function result(): void {
     h("div", { class: "panel" }, h("h2", {}, "計算の練習"), h("p", {}, score.all ? `1回目で正解 ${score.right} / ${score.all}問` : "まだ解いていません。"),
     h("button", { class: "btn main", onclick: () => {
       reflect.forEach((p, i) => { p.score = lists[i].length ? `実験の記録\n${lists[i].join("\n")}` : "実験の記録なし"; });
-      openRecord(TITLE, "", [...reflect, { title: "計算の練習", score: `1回目で正解 ${score.right} / ${score.all}問`, items: score.items.slice(-10), ask: "", text: "" }], () => { saved.put(); result(); }, "教材にもどる");
+      openRecord(TITLE, "", withSheet([...reflect, { title: "計算の練習", score: `1回目で正解 ${score.right} / ${score.all}問`, items: score.items.slice(-10), ask: "", text: "" }], { facts: `${did(score.all, score.right, "問", "は1回目で正解", "計算")}。実験の記録 ${lists.reduce((a, l) => a + l.length, 0)}回`, ...kept }), () => { saved.put(); result(); }, "教材にもどる");
     } }, "記録を提出用に出す")));
 }
 tabs(app, [{ id: "image", title: "画像", icon: icon(TAB.image), draw: imageLab }, { id: "sound", title: "音", icon: icon(TAB.sound), draw: soundLab }, { id: "number", title: "2進数", icon: icon(TAB.number), draw: numberLab }, { id: "drill", title: "計算の練習", icon: icon(TAB.drill), draw: drill }, { id: "result", title: "まとめと提出", icon: icon(TAB.result), draw: () => box }], (id) => id === "result" && result());
