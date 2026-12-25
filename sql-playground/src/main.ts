@@ -488,7 +488,7 @@ function download(name: string, type: string, text: string): void {
 function record(): void {
   const order = TASKS.map((item) => item.id);
   const parts: Part[] = notes.parts(order, "問", (id, entry) => ({ code: entry.work, codeTitle: TASKS.find((item) => item.id === id)?.design ? "自分の分け方" : "書いたSQL" }));
-  const sheet = (parts[0].sheet = sheetOf(notes, order, parts, "問"));
+  const sheet = (parts[0].sheet = sheetOf(notes, order, parts, "問", (id) => TASKS.find((item) => item.id === id)!.level));
   const free = (read("code:free") ?? "").trim();
   if (free) parts.push({ title: "自由に書いたSQL", score: "", items: [], code: free, codeTitle: "書いたSQL", ask: ASKS.free, text: notes.get("free")?.why ?? "" });
   openRecord("SQLプレイグラウンド", "", parts, () => {
