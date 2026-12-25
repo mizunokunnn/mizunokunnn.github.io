@@ -99,7 +99,7 @@ const ok = (pass, name, more = "") => {
   await run("SELECT 県名, 大学数 FROM 都道府県 WHERE 大学数 > 30;");
   await checkRecord(page, ok, {
     name: "sql", out: shots, why: "大学は大都市に多い。",
-    wants: [`クリア ${ids.length}問`, "3. 映画館が少ない県", "WHERE 映画館数 <= 3", "3館の県も入れたいから。", "大学数 > 30", "明細（注文番号、品番、個数）"],
+    wants: [`${ids.length}問クリア`, "3. 映画館が少ない県", "WHERE 映画館数 <= 3", "3館の県も入れたいから。", "大学数 > 30", "明細（注文番号、品番、個数）"],
   });
   // 3観点の評価欄
   await page.click("#record");
@@ -108,6 +108,10 @@ const ok = (pass, name, more = "") => {
   ok((await sheet()).includes("3館の県も入れたいから。"), "選ばなければ、書いてある文が入る", await sheet());
   await page.locator("#rec textarea").nth(1).fill("全部の列を見たいから、星印にした。長い文。");
   ok((await sheet()).includes("星印"), "下で書き直すと、評価欄も変わる");
+  const range = page.locator("#rec .rec-range input");
+  ok((await range.count()) === 6 && (await page.locator("#rec .rec-range input:checked").count()) === 6, "手をつけた単元が、はじめの範囲になる");
+  await range.nth(5).uncheck();
+  ok((await page.textContent("#rec .rec-sheet")).includes("20問のうち 20問クリア"), "範囲を変えると、問題の数が変わる");
   await page.selectOption("#rec-pick", String(ids.indexOf("cinema")));
   ok((await sheet()).includes("3館の県も入れたいから。"), "選んだ文に変わる");
   await page.fill("#rec-reflect", "文字を囲み忘れた。エラーの行を見て直した。");
@@ -117,6 +121,7 @@ const ok = (pass, name, more = "") => {
   await page.click("#rec .rec-bar button >> nth=2");
   await page.click("#record");
   ok((await page.inputValue("#rec-reflect")).startsWith("文字を囲み忘れた") && (await sheet()).includes("3館の県"), "選んだ文とふり返りが残る");
+  ok(!(await range.nth(5).isChecked()), "選んだ範囲が残る");
   await page.click("#rec .rec-bar button >> nth=2");
   await page.reload();
   await page.selectOption("#task select", "cinema");
