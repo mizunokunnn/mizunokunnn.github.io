@@ -1,12 +1,13 @@
 import { h, shuffle, tabs } from "../../shared/lab/lab.ts";
 import { confetti, icon, opening } from "../../shared/lab/stage.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
+import { savesOf } from "../../shared/lab/saves.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { peta, SCENE, TAB, tamura } from "./art.ts";
 import { BRANCHES, CRITERIA, GOALS, plan, QUIZ, RULES, TALKS, tasks, VOICES } from "./data.ts";
 import { clock, GOAL, run } from "./sim.ts";
 import { act, chart, choose, history, names, schedule, total } from "./solve.ts";
-import { fill, isDone, keep, missing, restored, S, STEPS, wipe, type Step } from "./state.ts";
+import { fill, isDone, KEY, keep, missing, restored, S, STEPS, type Step } from "./state.ts";
 import { find, group, notes, storm, tree } from "./think.ts";
 import { page, panel } from "./ui.ts";
 
@@ -87,11 +88,4 @@ const now = location.hash ? (document.querySelector<HTMLElement>("[role=tab][ari
 show(now);
 new MutationObserver(marks).observe(app, { childList: true, subtree: true });
 
-let sure = false;
-const reset = h("button", { onclick: () => { if (sure) { wipe(); location.replace(location.pathname); return; } sure = true; reset.textContent = "本当に消して、はじめから"; setTimeout(() => { sure = false; reset.textContent = "はじめから"; }, 5000); } }, "はじめから");
-document.querySelector("#tools")!.append(reset);
-if (restored) {
-  const bar = h("p", { class: "resume" }, "前の続きを開きました。ほかの人の続きなら、右上の「はじめから」を2回押してください。 ", h("button", { "aria-label": "お知らせを閉じる", onclick: () => bar.remove() }, "閉じる"));
-  app.prepend(bar);
-}
-opening({ title: "売店の|行列を|なくせ！", copy: "昼休みの困りごとを、8つの手順で解決しよう（問題解決）", scene: SCENE, cast: [girl("think"), peta("happy"), tamura("surprise"), sora("happy")], button: restored ? "つづきから" : undefined });
+opening({ extra: savesOf(KEY, TITLE), title: "売店の|行列を|なくせ！", copy: "昼休みの困りごとを、8つの手順で解決しよう（問題解決）", scene: SCENE, cast: [girl("think"), peta("happy"), tamura("surprise"), sora("happy")], button: restored ? "つづきから" : undefined });

@@ -1,5 +1,6 @@
 import { ACCOUNTS, UNITS, inTerm, side, type Account, type Kind, type Unit } from "../../shared/accounts.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
+import { answers, disk, fit, keyed, mount, strings } from "../../shared/save.ts";
 import { picture } from "./icons.ts";
 import { SCENES } from "./scenes.ts";
 
@@ -44,10 +45,23 @@ const set = {
   units: new Set(Object.keys(UNITS) as Unit[]),
   count: 10,
 };
-/** このページを開いている間だけの記録。同じ問題は、最初の答えを残す */
+/** 学習の記録。同じ問題は、最初の答えを残す */
 const log: Record<Mode, Map<string, { ok: boolean; item: Item }>> = { kind: new Map(), scene: new Map(), side: new Map() };
 const memo: Record<Mode, string> = { kind: "", scene: "", side: "" };
 let parts: Partial<Record<Mode, Part>> = {};
+
+const KEY = "bookkeeping-accounts";
+const old = disk.json(KEY) as { log?: Record<string, unknown>; memo?: unknown; set?: Record<string, unknown> } | null;
+Object.assign(memo, fit(memo, old?.memo));
+for (const m of Object.keys(log) as Mode[]) for (const row of Array.isArray(old?.log?.[m]) ? old.log[m] : []) {
+  const [key, v] = Array.isArray(row) ? row : [], item = answers([(v as { item?: unknown } | null)?.item])[0];
+  if (typeof key === "string" && item) log[m].set(key, { ok: v.ok === true, item });
+}
+if (Array.isArray(old?.set?.units)) set.units = new Set((Object.keys(UNITS) as Unit[]).filter((u) => strings(old.set!.units).includes(u)));
+if ([10, 20, 999].includes(Number(old?.set?.count))) set.count = Number(old!.set!.count);
+if (old?.set?.term === "old" || old?.set?.term === "new") set.term = old.set.term;
+if (new Date() >= new Date(2027, 3, 1)) set.term = "new";
+const save = (): void => disk.put(KEY, { log: Object.fromEntries(Object.entries(log).map(([m, l]) => [m, [...l]])), memo, set: { ...set, units: [...set.units] } });
 
 const app = document.querySelector<HTMLElement>("#app")!;
 let keys: (k: string) => void = () => {};
@@ -66,6 +80,7 @@ const pool = (m: Mode): Account[] => ACCOUNTS.filter((a) => inTerm(a, set.term) 
 function home(): void {
   const cards = h("div", { class: "modes" });
   const draw = (): void => {
+    save();
     cards.replaceChildren(...(Object.keys(MODES) as Mode[]).map((m) => {
       const all = pool(m).length, n = Math.min(all, set.count);
       return h("button", { class: `mode ${m}`, disabled: !n, click: () => start(m) },
@@ -134,6 +149,7 @@ function run(mode: Mode, qs: Q[], retry: boolean): void {
       const old = log[mode].get(key);
       if (!old) log[mode].set(key, { ok, item: { q: mode === "scene" ? scene.text.replaceAll("**", "") : mode === "kind" ? `${a.name}の分類` : `${a.name}が${event}とき`, mine: c, right } });
       else if (ok && !old.ok) old.item.again = true;
+      save();
       buttons.forEach((b) => {
         const v = b.dataset["c"]!;
         b.setAttribute("aria-disabled", "true");
@@ -189,7 +205,6 @@ function list(): void {
   );
 }
 function record(): void {
-  for (const m of Object.keys(parts) as Mode[]) memo[m] = parts[m]!.text;
   parts = {};
   for (const m of Object.keys(MODES) as Mode[]) {
     const all = [...log[m].values()];
@@ -197,6 +212,9 @@ function record(): void {
     parts[m] = { title: MODES[m].title, score: `${all.length}問といて、最初の答えで${all.filter((x) => x.ok).length}問正解`, items: all.filter((x) => !x.ok).map((x) => x.item), ask: "まちがえやすかった科目と、その見分け方を書こう", text: memo[m] };
   }
   const got = Object.values(parts);
-  openRecord("勘定科目クイズ", "", got.length ? got : [{ title: "まだ記録がありません", score: "クイズをとくと、ここに結果が出ます。", items: [], ask: "", text: "" }]);
+  openRecord("勘定科目クイズ", "", got.length ? got : [{ title: "まだ記録がありません", score: "クイズをとくと、ここに結果が出ます。", items: [], ask: "", text: "" }], () => { for (const m of Object.keys(parts) as Mode[]) memo[m] = parts[m]!.text; save(); });
 }
 home();
+const bar = h("div", { class: "sv-bar" });
+app.before(bar);
+mount(keyed({ app: KEY, title: "勘定科目クイズ", keys: (k) => k === KEY }), bar, (note) => app.before(note));

@@ -17,18 +17,13 @@
     <button id="tasks" class="go">課題</button>
     <button id="record">記録を提出用に出す</button>
     <select id="samples" aria-label="見本を開く"><option value="">見本を開く</option></select>
-    <button id="open">ファイルを開く</button>
-    <button id="save">保存</button>
+    <button id="open">コードを開く</button>
+    <button id="save">コードを保存</button>
     <span class="size" role="group" aria-label="文字の大きさ"><button id="smaller" aria-label="文字を小さく">A−</button><button id="larger" aria-label="文字を大きく">A＋</button></span>
     <input id="file" type="file" accept=".py,.txt" hidden>
   </div>
 </header>
-<div id="restore" hidden>
-  <span>前に書いたコードがこの端末に残っています。</span>
-  <button id="restore-open">開く</button>
-  <button id="restore-delete">消す</button>
-</div>
-<main>
+<main id="main">
   <div id="left">
   <section id="task" aria-labelledby="task-title" hidden>
     <div class="bar">
@@ -79,7 +74,7 @@
     <button id="list-close" class="plain">閉じる</button>
   </div>
   <div id="list-groups"></div>
-  <p class="list-foot">クリアの記録と書いたコードは、この端末のブラウザに残ります。<button id="list-reset" class="plain">記録とコードを消す</button></p>
+  <p class="list-foot">クリアの記録と書いたコードは、この端末のブラウザに残ります。消すときは、画面の上の「記録を消す」を押します。</p>
 </dialog>
 <dialog id="lab" aria-labelledby="lab-title">
   <div class="list-head">

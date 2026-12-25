@@ -9,7 +9,8 @@ import { m5 } from "./missions/m5.ts";
 import { m6 } from "./missions/m6.ts";
 import { hasPractice, openPractice } from "./practice.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
-import { fromCode, logs, state, toCode, type Log, type Stars } from "./save.ts";
+import { arrived, mount } from "../../shared/save.ts";
+import { fromCode, logs, save, source, state, type Log, type Stars } from "./save.ts";
 import type { Mission } from "./types.ts";
 
 const ALL: Mission[] = [m1, m2, m3, m4, m5, m6];
@@ -21,8 +22,13 @@ const marks = (s: Stars | null): string => [0, 1, 2].map((i) => (s?.[i] ? "★" 
 const count = (l: (Stars | null)[]): number => l.reduce((n, d) => n + (d?.filter(Boolean).length ?? 0), 0);
 const finished = (): boolean => state.done.every(Boolean);
 
+/** セーブのお知らせとボタン。表紙と事務所の、今出ているほうに置く */
+const bar = h("div", { class: "sv-bar" }), note = h("div", { class: "notice" });
+mount(source(), bar, (n) => note.append(n));
+
 function title(): void {
   const name = h("input", { id: "name", maxlength: "10", placeholder: "例 みずの", ...RAW, onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter" && !e.isComposing) start(); } });
+  name.value = state.name === "新人" ? "" : state.name;
   const code = h("input", { id: "code", maxlength: "10", placeholder: "例 ABC-2345", ...RAW, onkeydown: (e: KeyboardEvent) => { if (e.key === "Enter" && !e.isComposing) start(); } });
   const err = h("p", { class: "err", "aria-live": "polite" });
   const start = (): void => {
@@ -32,13 +38,14 @@ function title(): void {
       Object.assign(state, d);
     }
     state.name = name.value.trim() || "新人";
+    save();
     hub();
   };
   put(h("div", { class: "title" }, svg("sea", townMap(Array(6).fill(false))),
     h("div", { class: "sign" }, svg("hat", HAT), h("h1", {}, "ホワイトハッカー"), h("p", { class: "sub" }, "港町ミナト市、6つの依頼"),
       h("label", { for: "name" }, "あなたの名前"), name,
-      h("button", { class: "go", onclick: start }, "事務所に入る"),
-      h("details", {}, h("summary", {}, "前の続きから始める"), h("label", { for: "code" }, "再開コード"), code), err)));
+      h("button", { class: "go", onclick: start }, state.done.some(Boolean) ? "つづきから始める" : "事務所に入る"),
+      note, bar, h("details", {}, h("summary", {}, "前に書いた再開コードを使う"), h("label", { for: "code" }, "再開コード"), code), err)));
 }
 
 function hub(): void {
@@ -51,14 +58,13 @@ function hub(): void {
   const words = ALL.filter((_, i) => state.done[i]).flatMap((m) => m.words);
   put(h("div", { class: "hub" },
     h("header", { class: "hubtop" }, svg("hat", HAT), h("h1", {}, "しろぼうし セキュリティ事務所"), h("p", {}, `調査員 ${state.name}`)),
-    map,
+    bar, note, map,
     h("p", { class: "lead" }, next < 0 ? "すべての依頼が終わりました。街の明かりは、今夜も消えていません。" : next === 0 ? "依頼が6つ届いています。1から順に進めると、話がつながります。" : `次は「${ALL[next]!.client}」からの依頼です。`),
     finished() ? h("button", { class: "go wide", onclick: ending }, "認定証を受け取る") : null,
     h("div", { class: "cards" }, ...ALL.map((m, i) => h("button", { class: "card" + (i === next ? " next" : "") + (state.done[i] ? " done" : ""), onclick: () => contract(m) },
       face(m.who), h("span", { class: "no" }, `依頼${m.no}`), h("b", {}, m.name), h("span", {}, m.client), h("small", {}, `約${m.minutes}分`), starRow(state.done[i]!), state.done[i] ? h("span", { class: "once" }, `初めて解いたとき ${marks(state.first[i]!)}`) : null))),
     logs.some(Boolean) ? h("button", { class: "rec hubrec", onclick: () => record() }, "記録を見る・提出する") : null,
     h("div", { class: "foot" },
-      state.done.some(Boolean) ? h("section", { class: "resume" }, h("h2", {}, "再開コード"), h("p", { class: "codebig" }, toCode(state.done, state.first)), h("p", {}, "ノートに書いておくと、次の時間に続きから始められます。このパソコンには、何も保存されません。")) : null,
       words.length ? h("section", { class: "words" }, h("h2", {}, `用語ノート（${words.length}）`), wordList(words)) : null)));
 }
 const wordList = (w: [string, string][]): HTMLElement => h("dl", {}, ...w.flatMap(([a, b]) => { const d = h("dd"); d.append(rich(b)); return [h("dt", {}, a), d]; }));
@@ -82,17 +88,18 @@ function record(after?: () => void): void {
   const nos = logs.flatMap((l, i) => (l ? [i] : []));
   const parts: Part[] = nos.map((i) => {
     const l = logs[i]!, m = ALL[i]!, s = state.first[i] ?? l.stars, star = (x: Stars): string => `見つける ${x[0] ? "★" : "☆"}　直す ${x[1] ? "★" : "☆"}　報告する ${x[2] ? "★" : "☆"}`;
-    return { title: `依頼${m.no} ${m.name}`, score: `初めて解いたとき：${star(s)}${l.replay ? `　／　今日の1回目：${star(l.stars)}` : ""}　（使ったヒント ${l.hints}回）`, items: l.items, ask: m.ask, text: l.text };
+    return { title: `依頼${m.no} ${m.name}`, score: `初めて解いたとき：${star(s)}${l.replay ? `　／　記録に残した回：${star(l.stars)}` : ""}　（使ったヒント ${l.hints}回）`, items: l.items, ask: m.ask, text: l.text };
   });
-  openRecord("ホワイトハッカー", state.name === "新人" ? "" : state.name, parts, () => { nos.forEach((i, k) => { logs[i]!.text = parts[k]!.text; }); after?.(); });
+  openRecord("ホワイトハッカー", state.name === "新人" ? "" : state.name, parts, () => { nos.forEach((i, k) => { logs[i]!.text = parts[k]!.text; }); save(); after?.(); });
 }
 
 function debrief(m: Mission, s: Stars, got: Pick<Log, "hints" | "items">): void {
   const old = state.done[m.no - 1], log = (logs[m.no - 1] ??= { ...got, replay: !!old, stars: [...s], text: "" });
   const first = (state.first[m.no - 1] ??= [...s]);
-  const why = h("textarea", { id: "why", maxlength: "300", oninput: () => { log.text = why.value; } });
+  const why = h("textarea", { id: "why", maxlength: "300", oninput: () => { log.text = why.value; save(); } });
   why.value = log.text;
   state.done[m.no - 1] = old ? (s.map((v, i) => v || old[i]) as Stars) : s;
+  save();
   const end = m.open({ done() {}, say() {}, fix: null }).end;
   const last = finished();
   const real = h("p"); real.append(rich(m.real));
@@ -103,8 +110,8 @@ function debrief(m: Mission, s: Stars, got: Pick<Log, "hints" | "items">): void 
     ...end.map(([who, t]) => { const p = h("p"); p.append(rich(t)); return h("div", { class: "msg" }, face(who), h("div", {}, h("b", {}, who), p)); }),
     h("section", {}, h("h2", {}, "今回の用語"), wordList(m.words)),
     h("section", { class: "real" }, h("h2", {}, "本当の世界では"), real),
-    h("section", { class: "think" }, h("h2", {}, "ふり返り"), h("label", { for: "why" }, m.ask), why, h("p", {}, "この記録は、ページを閉じると消えます。提出する人は、その前に保存しよう。"), h("button", { class: "rec", onclick: () => record(() => { why.value = log.text; }) }, "記録を見る・提出する")),
-    h("div", { class: "signrow" }, h("p", { class: "signature" }, h("small", {}, "再開コード"), toCode(state.done, state.first)), h("button", { class: "go", onclick: last ? ending : hub }, last ? "事務所へもどる" : "街へもどる")))));
+    h("section", { class: "think" }, h("h2", {}, "ふり返り"), h("label", { for: "why" }, m.ask), why, h("button", { class: "rec", onclick: () => record(() => { why.value = log.text; }) }, "記録を見る・提出する")),
+    h("div", { class: "signrow" }, h("p", { class: "signature" }, h("small", {}, "調査員"), state.name), h("button", { class: "go", onclick: last ? ending : hub }, last ? "事務所へもどる" : "街へもどる")))));
 }
 
 function ending(): void {
@@ -115,4 +122,4 @@ function ending(): void {
     h("section", { class: "real" }, h("h2", {}, "本当に目指したくなったら"), h("p", {}, "本物のサイトで弱点に気づいたら、試し続けずに、運営者かIPA（情報処理推進機構）の届出窓口に知らせます。腕をみがくなら、練習用に作られた問題で競うCTFという大会があります。国家資格には「情報処理安全確保支援士」があります。")),
     h("div", { class: "signrow" }, h("button", { class: "go", onclick: hub }, "街へもどる")))));
 }
-title();
+if (arrived && state.name) hub(); else title();

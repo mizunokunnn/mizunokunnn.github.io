@@ -3,6 +3,7 @@ import type { JudgeResult } from "./protocol.ts";
 import type { RaceKind } from "./race.ts";
 import { drawScene } from "./scenes.ts";
 import { explain } from "./errors.ts";
+import { disk, strings } from "../../shared/save.ts";
 import type { Notes } from "../../shared/why.ts";
 import { GROUPS, nameOf, type Task, TASKS } from "./tasks.ts";
 
@@ -38,36 +39,22 @@ export class Challenge {
     private readonly onMeasure: (task: Task) => void,
     private readonly notes: Notes,
   ) {
-    try {
-      this.cleared = new Set(JSON.parse(localStorage.getItem(CLEARED) ?? "[]"));
-    } catch {
-      // 記録を読めない端末では、記録なしで使う
-    }
+    this.cleared = new Set(strings(disk.json(CLEARED)));
     $("task-hint").onclick = () => this.showHint();
     $("task-race").onclick = () => this.onRace(this.current!.compare!);
     $("task-fold").onclick = () => this.fold(!$("task-body").hidden);
     $("tasks").onclick = () => this.openList();
     $("task-list-button").onclick = () => this.openList();
     $("list-close").onclick = () => $<HTMLDialogElement>("list").close();
-    $("list-reset").onclick = () => this.forget();
   }
 
   /** 書きかけのコード。なければ最初のコード */
   code(task: Task): string {
-    try {
-      return localStorage.getItem(PREFIX + task.id) ?? task.starter;
-    } catch {
-      return task.starter;
-    }
+    return disk.read(PREFIX + task.id) ?? task.starter;
   }
 
   keep(code: string): void {
-    if (!this.current) return;
-    try {
-      localStorage.setItem(PREFIX + this.current.id, code);
-    } catch {
-      // 保存できない端末では、保存なしで使う
-    }
+    if (this.current) disk.write(PREFIX + this.current.id, code);
   }
 
   show(task: Task | null): void {
@@ -216,11 +203,7 @@ export class Challenge {
 
   private celebrate(box: HTMLElement, task: Task): void {
     this.cleared.add(task.id);
-    try {
-      localStorage.setItem(CLEARED, JSON.stringify([...this.cleared]));
-    } catch {
-      // 記録できない端末では、記録なしで使う
-    }
+    disk.put(CLEARED, [...this.cleared]);
     const row = element("div", "next");
     const next = TASKS[TASKS.indexOf(task) + 1];
     const go = element("button", "run", next ? "次の課題へ" : "課題一覧へ");
@@ -271,17 +254,5 @@ export class Challenge {
     const dialog = $<HTMLDialogElement>("list");
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-  }
-
-  private forget(): void {
-    this.cleared.clear();
-    this.notes.clear();
-    try {
-      localStorage.removeItem(CLEARED);
-      for (const task of TASKS) localStorage.removeItem(PREFIX + task.id);
-    } catch {
-      // 消すものがない
-    }
-    this.openList();
   }
 }

@@ -24,7 +24,6 @@ try {
 } catch { /* 記録が読めないときは、はじめから */ }
 export function keep(): void { write(KEY, JSON.stringify({ sets: Object.fromEntries(all), notes })); }
 export function restart(s: ExamSet): void { const { first, flag } = state(s); all.set(s.id, { ...fresh(), flag, ...(first ? { first } : {}) }); keep(); }
-export function wipe(): void { for (const s of SETS) all.set(s.id, fresh()); notes.fill(""); keep(); }
 export const right = (g: Group, m: Record<string, string>): boolean => { const v = [...g.keys].map((k) => m[k] ?? "-"); return (g.any ? v.sort() : v).join("") === g.ans; };
 /** 採点する。得点を返す */
 export function gradeSet(s: ExamSet): number {

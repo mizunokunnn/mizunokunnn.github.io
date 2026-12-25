@@ -1,4 +1,5 @@
 /** 途中の答え。2時間に分けて使えるように、この端末のブラウザにだけ残す */
+import { disk, fit } from "../../shared/save.ts";
 import { GOOD_DAYS, SAMPLE_GROUPS, TALKS, VOICES } from "./data.ts";
 import type { PlanId } from "./sim.ts";
 
@@ -19,17 +20,12 @@ export interface State {
   /** 見本で埋めた手順 */
   sample: Step[];
 }
-const KEY = "think-lab-problem-solving";
+export const KEY = "think-lab-problem-solving";
 const fresh = (): State => ({ done: [], watched: false, voices: {}, goal: "", turn: 0, own: [], groups: [{ name: "", ids: [] }, { name: "", ids: [] }, { name: "", ids: [] }], grouped: false, branches: [], looked: [], cause: "", plans: [], score: {}, weight: [1, 1, 1], chosen: "", why: "", days: {}, planned: false, late: "", cycles: [], ran: 0, checked: 0, quiz: {}, reflect: ["", ""], miss: {}, sample: [] });
 
-export const S: State = fresh();
-export let restored = false;
-try {
-  const old = localStorage.getItem(KEY);
-  if (old) { Object.assign(S, JSON.parse(old)); restored = S.watched; }
-} catch { /* 残せない設定の端末では、毎回はじめから */ }
-export const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 同じ */ } };
-export const wipe = (): void => { try { localStorage.removeItem(KEY); } catch { /* 同じ */ } };
+export const S: State = fit(fresh(), disk.json(KEY));
+export const restored = S.watched;
+export const keep = (): void => disk.put(KEY, S);
 
 export const isDone = (s: Step): boolean => S.done.includes(s);
 export const finish = (s: Step): void => { if (!isDone(s)) S.done.push(s); keep(); };

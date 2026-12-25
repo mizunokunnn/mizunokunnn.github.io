@@ -44,7 +44,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;flex:none;accent-c
 /* 成績 */
 .bars{list-style:none;margin:12px 0;padding:0;columns:2;column-gap:40px}.bars li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding:6px 0;break-inside:avoid}.bars b{font-weight:400}.bars span{font-variant-numeric:tabular-nums}
 .weak{margin:16px 0 0;padding:0;list-style:none}.weak li{border-top:1px solid var(--rule);padding:8px 0;line-height:1.6}.weak small{display:block;color:var(--sub);font-size:14px}
-.keep{display:flex;gap:10px;align-items:start;cursor:pointer}.keep input{margin-top:5px}.keep small{display:block;color:var(--sub);font-size:14px}
+.tools button{border:1px solid var(--sub);color:var(--ink);border-radius:8px;font-weight:400;font-size:15px}.tools button:hover{background:#0000000d}
 /* プログラム、図、大問 */
 code,.code{font-family:var(--mono)}
 code{background:var(--soft);padding:1px 4px;font-size:.95em;overflow-wrap:anywhere}

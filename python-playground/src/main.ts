@@ -5,6 +5,7 @@ import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { openRecord } from "../../shared/record.ts";
+import { arrived, disk, keyed, mount } from "../../shared/save.ts";
 import { Notes } from "../../shared/why.ts";
 import { ASKS } from "./asks.ts";
 import { Challenge, type Verdict } from "./challenge.ts";
@@ -24,26 +25,12 @@ const stopButton = $<HTMLButtonElement>("stop");
 const consoleBox = $("console");
 const status = $("status");
 
-// ---- 端末への保存（使えない設定の端末でも止まらないようにする） ----
+// ---- 端末への保存（しくみは shared/save.ts） ----
 
 const KEY = "python-playground:code";
 const SIZE_KEY = "python-playground:size";
-
-function read(storage: "localStorage" | "sessionStorage", key: string): string | null {
-  try {
-    return window[storage].getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function store(storage: "localStorage" | "sessionStorage", key: string, value: string): void {
-  try {
-    window[storage].setItem(key, value);
-  } catch {
-    // 保存できない端末では、保存なしで使う
-  }
-}
+/** 最後に開いていた課題。ふだんのコードなら空 */
+const NOW = "python-playground:now";
 
 // ---- エディタ ----
 
@@ -77,12 +64,9 @@ const challenge = new Challenge(
 /** 課題を開いている間、ふだんのコードをとっておく */
 let freeCode = "";
 
-const draft = read("sessionStorage", KEY);
-const previous = read("localStorage", KEY);
-
 const editor = new EditorView({
   parent: $("editor"),
-  doc: draft ?? SAMPLES[0].code,
+  doc: disk.read(KEY) ?? SAMPLES[0].code,
   extensions: [
     Prec.highest(
       keymap.of([
@@ -105,9 +89,7 @@ const editor = new EditorView({
         challenge.keep(code);
         return;
       }
-      store("sessionStorage", KEY, code);
-      store("localStorage", KEY, code);
-      $("restore").hidden = true;
+      disk.write(KEY, code);
     }),
   ],
 });
@@ -364,7 +346,7 @@ function openTask(task: Task | null): void {
   consoleBox.replaceChildren();
   trace.clear();
   $("toast").hidden = true;
-  $("restore").hidden = true;
+  disk.write(NOW, task?.id ?? "");
   document.querySelector("main")!.scrollTop = 0;
   history.replaceState(null, "", task ? `#task=${task.id}` : location.pathname + location.search);
 }
@@ -557,30 +539,16 @@ samples.onchange = () => {
   replaceCode(sample.code, `見本「${sample.title}」を開きました`);
 };
 
-let size = Number(read("localStorage", SIZE_KEY)) || 18;
+let size = Number(disk.read(SIZE_KEY)) || 18;
 function resize(change: number): void {
   size = Math.min(36, Math.max(12, size + change));
   document.documentElement.style.setProperty("--size", `${size}px`);
   editor.requestMeasure();
-  if (change) store("localStorage", SIZE_KEY, String(size));
+  if (change) disk.write(SIZE_KEY, String(size));
 }
 resize(0);
 $("smaller").onclick = () => resize(-2);
 $("larger").onclick = () => resize(2);
-
-// 共用の端末で前の人のコードがいきなり出ないよう、開くかどうかを選べるようにする
-if (draft === null && previous && previous !== SAMPLES[0].code) {
-  $("restore").hidden = false;
-  $("restore-open").onclick = () => replaceCode(previous, "前のコードを開きました");
-  $("restore-delete").onclick = () => {
-    try {
-      localStorage.removeItem(KEY);
-    } catch {
-      // 消すものがない
-    }
-    $("restore").hidden = true;
-  };
-}
 
 // アドレスの後ろに #task=menu のように付けると、その課題が開く。#race=search と #race=sort は競争アニメーション
 function openFromAddress(): void {
@@ -591,6 +559,11 @@ function openFromAddress(): void {
   if (task && task !== challenge.current) openTask(task);
 }
 window.addEventListener("hashchange", openFromAddress);
-openFromAddress();
+const before = TASKS.find((task) => task.id === disk.read(NOW));
+if (before && (arrived || !location.hash)) openTask(before);
+else openFromAddress();
+
+const mine = (key: string): boolean => key.startsWith("python-playground:") && key !== SIZE_KEY;
+mount(keyed({ app: "python-playground", title: "Pythonプレイグラウンド", keys: mine }), document.querySelector<HTMLElement>(".tools")!, (note) => $("main").before(note));
 
 boot().catch((error) => broken(String(error)));

@@ -44,7 +44,6 @@ h1,h2,h3{line-height:1.4;text-wrap:balance;word-break:auto-phrase}.hubtop h1{wor
 .card .stars{grid-column:3;grid-row:4}.card:hover{background:#275264}.card.next{border-color:var(--lamp)}
 .stars i{font-style:normal;color:#456472}.stars i.on{color:var(--lamp)}
 .foot{display:grid;gap:26px;margin-top:34px}.foot h2{font-size:18px;margin-bottom:6px}
-.codebig{font:400 32px/1.3 var(--code);color:var(--lamp);letter-spacing:.08em}
 dl{display:grid;grid-template-columns:minmax(9em,14em) 1fr;gap:8px 20px}dt{font-weight:700}
 .hub code{background:#29505f}
 

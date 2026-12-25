@@ -1,22 +1,31 @@
 import type { Item } from "../../shared/record.ts";
+import { answers, disk, fit, keyed, strings, type Source } from "../../shared/save.ts";
 
-/** 進みぐあい。ブラウザには残さず、続きは「再開コード」で始める */
+/** 進みぐあい。前の版で配った「再開コード」も、入力すれば続きから始められる */
 export type Stars = [find: boolean, fix: boolean, report: boolean];
-/** 提出用の記録。依頼ごとに、このページを開いてから最初に解いたときのものだけを残す（再開コードには入らない） */
+/** 提出用の記録。依頼ごとに、最初に解いたときのものだけを残す */
 export interface Log { /** 前に解いたことのある依頼を、遊び直した */ replay: boolean; hints: number; items: Item[]; stars: Stars; text: string }
 export const logs: (Log | undefined)[] = Array(6).fill(undefined);
 /** done は、いちばんよいときの星。first は、初めて解いたときの星（遊び直しても変わらない） */
 export const state = { name: "", done: Array<Stars | null>(6).fill(null), first: Array<Stars | null>(6).fill(null) };
 
+const KEY = "white-hacker";
+const stars = (v: unknown): Stars | null => (Array.isArray(v) && v.length === 3 ? (v.map((x) => x === true) as Stars) : null);
+const old = disk.json(KEY) as Record<string, unknown> | null, list = (v: unknown): unknown[] => Array.from({ length: 6 }, (_, i) => (Array.isArray(v) ? v[i] : null));
+state.name = strings([old?.name])[0]?.slice(0, 10) ?? "";
+state.done = list(old?.done).map(stars);
+state.first = list(old?.first).map((v, i) => state.done[i] && (stars(v) ?? state.done[i]!));
+list(old?.logs).forEach((v, i) => {
+  if (!v || !state.done[i]) return;
+  const l = fit({ replay: false, hints: 0, items: [] as unknown[], stars: [] as unknown[], text: "" }, v);
+  logs[i] = { ...l, items: answers(l.items), stars: stars(l.stars) ?? state.done[i]! };
+});
+export const save = (): void => disk.put(KEY, { ...state, logs });
+export const source = (): Source => keyed({ app: KEY, title: "ホワイトハッカー", keys: (k) => k === KEY });
+
 const ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 /** 依頼1つにつき28通り（まだ、または、星3つがそれぞれ「なし・遊び直しで取った・初めから取った」）。文字は6つ、おしまいに確かめ用を1つ */
 const sum = (d: number[]): string => ABC[(d.reduce((n, v, i) => n + v * (2 * i + 3), 7) % 31)]!;
-export function toCode(done: (Stars | null)[], first: (Stars | null)[]): string {
-  let n = done.reduce((t, s, i) => t * 28 + (s ? 1 + s.reduce((k, on, j) => k * 3 + (on ? (first[i]?.[j] ? 2 : 1) : 0), 0) : 0), 0);
-  const d = Array.from({ length: 6 }, () => { const v = n % 32; n = Math.floor(n / 32); return v; });
-  const t = d.map((v) => ABC[v]).join("") + sum(d);
-  return t.slice(0, 3) + "-" + t.slice(3);
-}
 type Saved = Pick<typeof state, "done" | "first">;
 export function fromCode(text: string): Saved | null {
   const t = text.normalize("NFKC").toUpperCase().replace(/[^0-9A-Z]/g, "");

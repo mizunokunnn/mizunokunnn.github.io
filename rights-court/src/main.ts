@@ -1,6 +1,7 @@
 import { art, h, tabs } from "../../shared/lab/lab.ts";
+import { saves } from "../../shared/lab/saves.ts";
 import { confetti, icon, opening, type Chara } from "../../shared/lab/stage.ts";
-import { ask, askDone, askMiss, page, panel, quiz, reset, result, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
+import { ask, askDone, askMiss, page, panel, quiz, result, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
 import { DEVICE, hayakawa, koduchi, mori, PICT, POST, SCENE, TAB, takahashi, tanaka } from "./art.ts";
@@ -9,7 +10,14 @@ import { BASIC, CASES, CHIPS, CLUES, FIXES, lastYear, LICENSE, MAP, PARTS, PERSO
 
 const TITLE = "SNSトラブル裁判所";
 export interface State extends Base { hide: string[]; chips: string[]; chipOk: boolean; now: string; picks: Record<string, number[]>; checked: Record<string, boolean> }
-const st = store<State>("think-lab-rights-court", { ans: {}, text: {}, hide: [], chips: [], chipOk: false, now: "", picks: {}, checked: {} });
+const st = store<State>("think-lab-rights-court", { ans: {}, text: {}, hide: [], chips: [], chipOk: false, now: "", picks: {}, checked: {} }, (s) => {
+  s.hide = CLUES.map((c) => c.id).filter((id) => s.hide.includes(id)); s.chips = CHIPS.filter((c) => s.chips.includes(c));
+  if (!CASES.some((c) => c.id === s.now)) s.now = "";
+  for (const c of CASES) {
+    const p: unknown = s.picks[c.id];
+    if (p !== undefined) s.picks[c.id] = Array.isArray(p) ? c.facts.map((_, i) => i).filter((i) => p.includes(i)).slice(0, 3) : [];
+  }
+});
 const { S, keep } = st;
 const app = document.querySelector<HTMLElement>("#app")!;
 const CAST: Record<Who, Chara> = { sora, girl, tanaka, takahashi, hayakawa, mori, koduchi };
@@ -177,7 +185,8 @@ const TABS = [
   { id: "end", title: "まとめと提出", draw: end, done: () => askDone(S, "quiz", QUIZ) },
 ];
 const show = tabs(app, TABS.map((t) => ({ id: t.id, title: t.title, icon: icon(TAB[t.id]), draw: t.draw })), (id) => { if (id === "end") end(); });
-if (!location.hash && st.restored) show((TABS.find((t) => !t.done()) ?? TABS[6]).id);
+const resume = (): void => show((TABS.find((t) => !t.done()) ?? TABS[6]).id);
+if (!location.hash && st.restored) resume();
 marks();
-reset(st, app);
-opening({ title: "SNSトラブル|裁判所", copy: "作品の権利と人の権利を学んで、3つの事件をさばこう（知的財産権と個人の権利）", scene: SCENE, cast: [sora("think"), koduchi("happy"), girl("surprise")], button: st.restored ? "つづきから" : undefined });
+const extra = saves(st.source(TITLE, () => { open = note = ""; tried = praised = false; for (const t of TABS) t.draw(); resume(); marks(); }));
+opening({ title: "SNSトラブル|裁判所", copy: "作品の権利と人の権利を学んで、3つの事件をさばこう（知的財産権と個人の権利）", scene: SCENE, cast: [sora("think"), koduchi("happy"), girl("surprise")], button: st.restored ? "つづきから" : undefined, extra });

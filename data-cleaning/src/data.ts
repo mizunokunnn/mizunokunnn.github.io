@@ -86,4 +86,9 @@ for (const i of ISSUES) if (i.act === "fix") CLEAN[i.row][i.col] = i.value!; els
 
 /** いまの表。そうじをすると、ここが変わる */
 export const table = { rows: ROWS.map((r) => ({ ...r })), gone: new Set<number>(), done: new Set<Issue>() };
+/** 正しい直し方を、表に入れる */
+export function apply(i: Issue, row = i.row): void {
+  table.done.add(i);
+  if (i.act === "fix") table.rows[row][i.col] = i.value!; else if (i.act === "blank") table.rows[row][i.col] = ""; else if (i.act === "drop") table.gone.add(row);
+}
 export const live = (): Row[] => table.rows.filter((_, i) => !table.gone.has(i));

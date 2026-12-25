@@ -1,14 +1,16 @@
 import { h, tabs } from "../../shared/lab/lab.ts";
+import { saves } from "../../shared/lab/saves.ts";
+import { keyed } from "../../shared/save.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { ALL, CATS, catOf, FIXED, label, UNITS } from "./bank/index.ts";
 import { drill, onKeys } from "./drill.ts";
 import { clock, exam, shown, type Exam } from "./exam.ts";
-import { entry, fits, LOG, saveLog, tests, wipeLog, type Pick } from "./log.ts";
+import { entry, fits, tests, type Pick } from "./log.ts";
 import { mock } from "./mock.ts";
 import { paper, paperScore } from "./paper.ts";
 import { EVERY, FIELDS, full, homeOf, PAPERS } from "./sets.ts";
-import { keep, KEY, notes, right, state, wipe } from "./state.ts";
-import { kept, setKept } from "./store.ts";
+import { keep, notes, right, state } from "./state.ts";
+import { PRE } from "./store.ts";
 import type { ExamSet } from "./types.ts";
 
 const app = document.querySelector<HTMLElement>("#app")!, home = h("div"), index = h("div"), big = h("div"), box = h("div");
@@ -79,6 +81,7 @@ function run(name: string, sheets: ExamSet[]): void {
 }
 
 /* ---- 成績と提出 ---- */
+const TITLE = "情報Ⅰ 問題道場";
 const ASKS = ["まちがいが多かった分野と、その理由は何か。", "次に同じ形の問題が出たら、どう解くか。"];
 const sums = () => CATS.map((c) => { const es = c.ids.map(entry); return { c, done: es.filter((e) => e.n).length, last: es.filter((e) => e.last).length, n: es.reduce((a, e) => a + e.n, 0), good: es.reduce((a, e) => a + e.c, 0) }; });
 const missed = (): string[] => ALL.filter((id) => fits(id, "miss"));
@@ -94,20 +97,16 @@ function parts(): Part[] {
   }
   return [...out, ...ASKS.map((ask, i): Part => ({ title: i ? "次に生かすこと" : "弱点の分析", score: "", items: [], ask, get text() { return notes[i]; }, set text(t) { notes[i] = t; keep(); } }))];
 }
-let sure = false;
 function result(): void {
-  sure = false;
   const s = sums(), n = s.reduce((a, r) => a + r.n, 0), good = s.reduce((a, r) => a + r.good, 0), seen = s.reduce((a, r) => a + r.done, 0), miss = missed();
-  const clear = h("button", { class: "btn", onclick: () => { if (!sure) { sure = true; clear.textContent = "本当に消す（もう一度押す）"; return; } wipe(); wipeLog(); sets(); choose(); result(); } }, "記録を全部消す");
-  const save = h("input", { type: "checkbox", checked: kept(), onchange: () => { setKept(save.checked, [KEY, LOG]); keep(); saveLog(); } });
   box.replaceChildren(h("section", { class: "panel" }, h("h2", {}, n ? `${n}回解いて、${good}回正解（${Math.round((good / n) * 100)}％）` : "まだ解いていない"), h("p", {}, `${ALL.length}問のうち、${seen}問に挑戦した。`),
       h("ul", { class: "bars" }, ...s.map((r) => h("li", {}, h("b", {}, r.c.name), h("span", {}, r.n ? `正解率 ${Math.round((r.good / r.n) * 100)}％` : "まだ"))))),
     h("section", { class: "panel" }, h("h2", {}, `まちがえたままの問題 ${miss.length}問`), miss.length ? h("div", {}, btn("まちがえた問題だけ解く", () => { show("solve"); solve(miss, true); }, true), h("ul", { class: "weak" }, ...miss.slice(0, 30).map((id) => h("li", {}, h("small", {}, catOf(id).name), plain(FIXED.has(id) ? label(id) : entry(id).miss!.q))))) : h("p", {}, "今はない。")),
     h("section", { class: "panel" }, h("h2", {}, "ふり返りと提出"), ...ASKS.map((ask, i) => h("div", {}, h("h3", {}, h("label", { for: `r${i}` }, ask)), h("textarea", { class: "field", id: `r${i}`, rows: 3, maxlength: 300, value: notes[i], oninput: (e: Event) => { notes[i] = (e.target as HTMLTextAreaElement).value; keep(); } }))),
-      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", onclick: () => openRecord("情報Ⅰ 問題道場", "", parts(), result, "教材にもどる") }, "記録を提出用に出す"), clear),
-      h("label", { class: "keep" }, save, h("span", {}, "この端末に記録を残す", h("small", {}, "自分だけが使う端末で選ぼう。選ばないと、タブを閉じたときに記録が消える。")))));
+      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", onclick: () => openRecord(TITLE, "", parts(), result, "教材にもどる") }, "記録を提出用に出す"))));
 }
 
 choose(); sets();
 const show = tabs(app, [{ id: "solve", title: "1問ずつ解く", draw: () => home }, { id: "test", title: "模擬テスト", draw: mock }, { id: "list", title: "問題の一覧", draw: () => index }, { id: "big", title: "共通テスト型", draw: () => big }, { id: "result", title: "成績と提出", draw: () => box }],
   (id) => { if (id === "list") list(); if (id === "result") result(); if (id === "solve" && !solving) choose(); });
+saves(keyed({ app: "exam-practice", title: TITLE, keys: (k) => k.startsWith(PRE) }));

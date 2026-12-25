@@ -7,6 +7,7 @@ import { basicSetup, EditorView } from "codemirror";
 import { erDiagram } from "../../sql-playground/src/er.ts";
 import { type TableInfo, TABLES } from "../../sql-playground/src/schema.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
+import { disk, keyed, mount } from "../../shared/save.ts";
 import { Notes } from "../../shared/why.ts";
 import { ASKS } from "./asks.ts";
 import { explain } from "./errors.ts";
@@ -32,23 +33,11 @@ function button(className: string, label: string, action: () => void): HTMLButto
   return node;
 }
 
-// ---- 端末への保存（使えない設定の端末でも止まらないようにする） ----
+// ---- 端末への保存（しくみは shared/save.ts） ----
 
-function read(storage: "localStorage" | "sessionStorage", key: string): string | null {
-  try {
-    return window[storage].getItem(`data-lab:${key}`);
-  } catch {
-    return null;
-  }
-}
-
-function store(storage: "localStorage" | "sessionStorage", key: string, value: string): void {
-  try {
-    window[storage].setItem(`data-lab:${key}`, value);
-  } catch {
-    // 保存できない端末では、保存なしで使う
-  }
-}
+const PREFIX = "data-lab:";
+const read = (key: string): string | null => disk.read(PREFIX + key);
+const store = (key: string, value: string): void => disk.write(PREFIX + key, value);
 
 // ---- エディタ ----
 
@@ -69,14 +58,14 @@ const marked = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-const last = read("sessionStorage", "theme");
+const last = read("theme");
 let theme: Theme | null = last === "free" ? null : (THEMES.find((item) => item.id === last) ?? THEMES[0]);
 const place = () => theme?.id ?? "free";
 const original = () => theme?.code ?? FREE;
 
 const editor = new EditorView({
   parent: $("editor"),
-  doc: read("sessionStorage", `code:${place()}`) ?? original(),
+  doc: read(`code:${place()}`) ?? original(),
   extensions: [
     Prec.highest(
       keymap.of([
@@ -93,7 +82,7 @@ const editor = new EditorView({
     EditorView.contentAttributes.of({ "aria-label": "Pythonのコード" }),
     EditorView.updateListener.of((update) => {
       if (!update.docChanged) return;
-      store("sessionStorage", `code:${place()}`, editor.state.doc.toString());
+      store(`code:${place()}`, editor.state.doc.toString());
       if (!$("guide-text").hidden) showGuide();
     }),
   ],
@@ -131,8 +120,8 @@ const titleOf = (item: Theme | null) => (item ? `${THEMES.indexOf(item) + 1}. ${
 function go(next: Theme | null): void {
   if (running) stop();
   theme = next;
-  store("sessionStorage", "theme", place());
-  setCode(read("sessionStorage", `code:${place()}`) ?? original());
+  store("theme", place());
+  setCode(read(`code:${place()}`) ?? original());
   output.replaceChildren();
   showTheme();
   $("task").scrollTop = 0;
@@ -522,12 +511,12 @@ fileInput.onchange = async () => {
   toast(`${file.name} を開きました`, () => setCode(before));
 };
 
-let size = Number(read("localStorage", "size")) || 16;
+let size = Number(read("size")) || 16;
 function resize(change: number): void {
   size = Math.min(36, Math.max(12, size + change));
   document.documentElement.style.setProperty("--size", `${size}px`);
   editor.requestMeasure();
-  if (change) store("localStorage", "size", String(size));
+  if (change) store("size", String(size));
 }
 resize(0);
 $("smaller").onclick = () => resize(-2);
@@ -536,4 +525,5 @@ $("larger").onclick = () => resize(2);
 showTheme();
 showData();
 tab("task");
+mount(keyed({ app: "data-lab", title: "Pythonでデータ分析", keys: (key) => key.startsWith(PREFIX) && key !== `${PREFIX}size` }), document.querySelector<HTMLElement>(".tools")!, (note) => document.querySelector("main")!.before(note));
 boot().catch((error) => broken(String(error)));

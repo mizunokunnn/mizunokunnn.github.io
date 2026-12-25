@@ -2,6 +2,7 @@ import { hakaru, hokorin } from "../../digital-adventure/src/chars.ts";
 import { shimau } from "../../pc-adventure/src/chars.ts";
 import { h, tabs } from "../../shared/lab/lab.ts";
 import { guide, icon, opening } from "../../shared/lab/stage.ts";
+import { savesOf } from "../../shared/lab/saves.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { SCENE, TAB } from "./art.ts";
 import { ASK_ALL, askLab } from "./ask.ts";
@@ -9,7 +10,7 @@ import { cleanLab } from "./clean.ts";
 import { ISSUES, live, mean, median, nums, ROWS, show, table } from "./data.ts";
 import { histLab, READ_ALL } from "./hist.ts";
 import { KIND_ALL, kindLab } from "./kind.ts";
-import { log } from "./log.ts";
+import { keep, KEY, log } from "./log.ts";
 
 const app = document.querySelector<HTMLElement>("#app")!, box = h("div");
 const reflect = [
@@ -17,6 +18,8 @@ const reflect = [
   { title: "ヒストグラム", ask: "階級の幅を変えると、図の見え方はどう変わったか。どの幅がよいと思うか、理由も書こう。", text: "" },
   { title: "自分のアンケート", ask: "調べたいことと、質問を1つ書こう。答えがよごれないように、どんな工夫をしたか。", text: "" },
 ];
+reflect.forEach((p, i) => { p.text = log.notes[i]; });
+const TITLE = "データの大そうじ", store = (): void => { log.notes = reflect.map((p) => p.text); keep(); };
 function parts(): Part[] {
   const s = nums(live(), "sleep"), old = nums(ROWS, "sleep");
   return [
@@ -31,9 +34,8 @@ function result(): void {
   const list: [string, string, string][] = [["kind", "データの種類", log.kind.text(KIND_ALL)], ["ask", "聞き方", log.ask.text(ASK_ALL)], ["clean", "大そうじ", `${table.done.size} / ${ISSUES.length}か所`], ["hist", "ヒストグラム", log.read.text(READ_ALL)]];
   box.replaceChildren(guide(SCENE, shimau, "シマウ館長", "まとめ", table.done.size === ISSUES.length ? "……表は、ぴかぴかです。学んだことを、言葉にして、しまいましょう。" : "……大そうじの途中でも、記録は出せます。学んだことを、書いてください。", table.done.size === ISSUES.length ? "happy" : "normal").el,
     h("ul", { class: "wall" }, ...list.map(([id, t, s]) => h("li", {}, h("button", { onclick: () => go(id) }, icon(TAB[id as keyof typeof TAB]), h("b", {}, t), h("span", {}, s))))),
-    h("div", { class: "panel" }, ...reflect.flatMap((p, i) => [h("h3", { class: i ? "" : "first" }, h("label", { for: `r${i}` }, p.ask)), h("textarea", { class: "field", id: `r${i}`, rows: 3, maxlength: 300, value: p.text, oninput: (e: Event) => { p.text = (e.target as HTMLTextAreaElement).value; } })]),
-      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", onclick: () => { const ps = parts(); openRecord("データの大そうじ", "", ps, () => { reflect.forEach((p, i) => { p.text = ps[i + 2].text; }); result(); }, "教材にもどる"); } }, "記録を提出用に出す")),
-      h("p", { class: "sub" }, "画面を閉じるか読みこみ直すと、記録は消えます。提出用に出してから閉じましょう。")));
+    h("div", { class: "panel" }, ...reflect.flatMap((p, i) => [h("h3", { class: i ? "" : "first" }, h("label", { for: `r${i}` }, p.ask)), h("textarea", { class: "field", id: `r${i}`, rows: 3, maxlength: 300, value: p.text, oninput: (e: Event) => { p.text = (e.target as HTMLTextAreaElement).value; store(); } })]),
+      h("div", { class: "row", style: "margin-top:18px" }, h("button", { class: "btn main", onclick: () => { const ps = parts(); openRecord(TITLE, "", ps, () => { reflect.forEach((p, i) => { p.text = ps[i + 2].text; }); store(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"))));
 }
 const go = tabs(app, [
   { id: "kind", title: "データの種類", icon: icon(TAB.kind), draw: kindLab },
@@ -42,4 +44,4 @@ const go = tabs(app, [
   { id: "hist", title: "ヒストグラム", icon: icon(TAB.hist), draw: histLab },
   { id: "result", title: "まとめと提出", icon: icon(TAB.result), draw: () => box },
 ], (id) => { if (id === "result") result(); if (id === "hist") document.dispatchEvent(new Event("table")); });
-opening({ title: "データの|大そうじ", copy: "よごれたアンケートを整えて、本当の形を見つけよう。", scene: SCENE, cast: [hokorin("proud"), shimau("happy"), hakaru("happy")] });
+opening({ extra: savesOf(KEY, TITLE), title: "データの|大そうじ", copy: "よごれたアンケートを整えて、本当の形を見つけよう。", scene: SCENE, cast: [hokorin("proud"), shimau("happy"), hakaru("happy")] });

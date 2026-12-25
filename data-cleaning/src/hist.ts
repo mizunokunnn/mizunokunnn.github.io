@@ -3,7 +3,7 @@ import { h } from "../../shared/lab/lab.ts";
 import { guide } from "../../shared/lab/stage.ts";
 import { SCENE } from "./art.ts";
 import { CLEAN, type Col, COLS, ISSUES, live, mean, median, type NumCol, nums, ROWS, show, table, WAYS } from "./data.ts";
-import { log, note, stars } from "./log.ts";
+import { keep as store, log, note, stars } from "./log.ts";
 
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const SLEEP = nums(CLEAN, "sleep");
@@ -23,7 +23,9 @@ export const READ_ALL = READ.length + HAND.length;
 function stack(): HTMLElement {
   const g = guide(SCENE, hakaru, "ハカルさん", "ヒストグラムを積もう", "はい、次の方どうぞ。睡眠時間のカードを、合う階級に積んでください。境目の値に、ご注意を。");
   const piles = Array.from({ length: N }, () => [] as number[]), out = h("div", { "aria-live": "polite" }), card = h("div", { class: "slip" }), quiz = h("div");
-  let at = 0;
+  const ask = (v: number): string => `睡眠${v}時間が入る階級`, yet = HAND.findIndex((v) => !log.read.solved(ask(v)));
+  let at = yet < 0 ? HAND.length : yet;
+  HAND.slice(0, at).forEach((v) => piles[Math.floor(v) - FIRST].push(v));
   const cols = piles.map((_, i) => h("button", { class: "tower", onclick: () => put(i) }));
   const table1 = h("tbody");
   const draw = (last = -1): void => {
@@ -34,17 +36,19 @@ function stack(): HTMLElement {
   function put(i: number): void {
     if (at >= HAND.length) return;
     const v = HAND[at], ok = Math.floor(v) - FIRST === i;
-    log.read.add(`睡眠${v}時間が入る階級`, cls(i), cls(Math.floor(v) - FIRST), ok);
+    log.read.add(ask(v), cls(i), cls(Math.floor(v) - FIRST), ok);
     if (!ok) { out.replaceChildren(note(false, "その階級ではありません", v === Math.floor(v) ? `ちょうど${v}は、「${v}以上」に入ります。「${v}未満」には、${v}は入りません。` : `${v}は、${Math.floor(v)}と${Math.floor(v) + 1}の間です。`)); g.say("おや、はかりが、かたむきました。", "think"); return; }
     piles[i].push(v); at++; draw(i);
     out.replaceChildren(h("p", { class: "yes" }, h("b", {}, "正解。"), `${v}は「${cls(i)}」。`));
     if (at < HAND.length) { showCard(); g.say("ぴったりです。次をどうぞ。", "happy"); return; }
-    card.replaceChildren(h("b", {}, "ここからは自動"), h("button", { class: "btn main", onclick: auto }, `残り${REST.length}人分を積む`));
+    offer();
     g.say("お見事。以上と未満は、もう大丈夫ですね。", "happy");
   }
-  async function auto(): Promise<void> {
+  const offer = (): void => card.replaceChildren(h("b", {}, "ここからは自動"), h("button", { class: "btn main", onclick: () => void auto(still) }, `残り${REST.length}人分を積む`));
+  async function auto(fast: boolean): Promise<void> {
     card.replaceChildren(h("b", {}, "積んでいます"));
-    for (const v of REST) { const i = Math.floor(v) - FIRST; piles[i].push(v); draw(i); if (!still) await new Promise((r) => setTimeout(r, 90)); }
+    for (const v of REST) { const i = Math.floor(v) - FIRST; piles[i].push(v); draw(i); if (!fast) await new Promise((r) => setTimeout(r, 90)); }
+    log.stacked = true; store();
     piles.forEach((p) => p.sort((a, b) => a - b)); draw();
     card.replaceChildren(h("span", { class: "sub" }, `欠損値の2人をのぞく${SLEEP.length}人分`), h("b", {}, "ヒストグラム完成"));
     out.replaceChildren();
@@ -56,17 +60,18 @@ function stack(): HTMLElement {
     const top = h("div", {}, stars(0, READ.length));
     quiz.replaceChildren(h("h3", {}, "読み取ろう"), top, h("ol", { class: "reads" }, ...READ.map((r) => {
       const say = h("div", { "aria-live": "polite" });
-      const bs = r.list.map((t, k) => h("button", { class: "btn", "aria-pressed": "false", onclick: () => {
+      const bs = r.list.map((t, k) => h("button", { class: "btn", "aria-pressed": "false", onclick: () => { log.read.add(r.q, t, r.list[r.a], k === r.a); mark(k); } }, t));
+      const mark = (k: number): void => {
         const ok = k === r.a;
-        log.read.add(r.q, t, r.list[r.a], ok);
         bs.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
         if (ok) { bs.forEach((b) => { b.disabled = true; }); done++; top.replaceChildren(stars(done, READ.length)); }
         say.replaceChildren(h("p", { class: ok ? "yes" : "no" }, h("b", {}, ok ? "正解。" : "もう一度。"), ok ? r.why : r.hint));
-      } }, t));
+      };
+      if (log.read.solved(r.q)) mark(r.a);
       return h("li", {}, h("p", {}, h("b", {}, r.q)), h("div", { class: "row" }, ...bs), say);
     })));
   }
-  draw(); showCard();
+  draw(); if (at < HAND.length) showCard(); else if (log.stacked) void auto(true); else offer();
   return h("div", {}, g.el, h("div", { class: "panel" }, h("div", { class: "build" }, h("div", {}, h("div", { class: "towers" }, ...cols), h("p", { class: "sub center" }, "睡眠時間（時間）")),
     h("div", {}, card, out, h("table", { class: "freq" }, h("thead", {}, h("tr", {}, h("th", {}, "階級（時間）"), h("th", {}, "度数（人）"))), table1))), quiz));
 }
@@ -115,6 +120,7 @@ function free(): HTMLElement {
     const text = `${info.name}（${before ? "整理する前" : `整理${table.done.size}/${ISSUES.length}か所`}）${c === "way" ? "の棒グラフ" : `、階級の幅${w}${info.unit}、平均${show(mean(v))}、中央値${show(median(v))}`}`;
     if (!log.graphs.includes(text)) log.graphs.push(text);
     if (log.graphs.length > 8) log.graphs.shift();
+    store();
     msg.textContent = "記録しました。「まとめと提出」に出ます。";
   } }, "この図を記録する");
   document.addEventListener("table", draw);

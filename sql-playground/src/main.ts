@@ -6,6 +6,7 @@ import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { draw, type Kind, numeric, show, suggest } from "./chart.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
+import { disk, keyed, mount } from "../../shared/save.ts";
 import { Notes } from "../../shared/why.ts";
 import { ASKS } from "./asks.ts";
 import { complete } from "./complete.ts";
@@ -34,23 +35,11 @@ function button(className: string, label: string, action: () => void): HTMLButto
   return node;
 }
 
-// ---- 端末への保存（使えない設定の端末でも止まらないようにする） ----
+// ---- 端末への保存（しくみは shared/save.ts） ----
 
-function read(storage: "localStorage" | "sessionStorage", key: string): string | null {
-  try {
-    return window[storage].getItem(`sql-playground:${key}`);
-  } catch {
-    return null;
-  }
-}
-
-function store(storage: "localStorage" | "sessionStorage", key: string, value: string): void {
-  try {
-    window[storage].setItem(`sql-playground:${key}`, value);
-  } catch {
-    // 保存できない端末では、保存なしで使う
-  }
-}
+const PREFIX = "sql-playground:";
+const read = (key: string): string | null => disk.read(PREFIX + key);
+const store = (key: string, value: string): void => disk.write(PREFIX + key, value);
 
 // ---- エディタ ----
 
@@ -68,12 +57,12 @@ const marked = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-let task: Task | null = TASKS.find((item) => item.id === read("sessionStorage", "task")) ?? (read("sessionStorage", "task") === "free" ? null : TASKS[0]);
+let task: Task | null = TASKS.find((item) => item.id === read("task")) ?? (read("task") === "free" ? null : TASKS[0]);
 const place = () => task?.id ?? "free";
 
 const editor = new EditorView({
   parent: $("editor"),
-  doc: read("sessionStorage", `code:${place()}`) ?? task?.start ?? "",
+  doc: read(`code:${place()}`) ?? task?.start ?? "",
   extensions: [
     Prec.highest(
       keymap.of([
@@ -90,7 +79,7 @@ const editor = new EditorView({
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ "aria-label": "SQL" }),
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) store("sessionStorage", `code:${place()}`, editor.state.doc.toString());
+      if (update.docChanged) store(`code:${place()}`, editor.state.doc.toString());
     }),
   ],
 });
@@ -127,12 +116,12 @@ function toast(message: string, undo?: () => void): void {
 const notes = new Notes("sql-playground:why", ASKS);
 const nameOf = (item: Task) => `${TASKS.indexOf(item) + 1}. ${item.title}（${item.topic}）`;
 
-const done = new Set((read("localStorage", "done") ?? "").split(",").filter((id) => TASKS.some((item) => item.id === id)));
+const done = new Set((read("done") ?? "").split(",").filter((id) => TASKS.some((item) => item.id === id)));
 
 function go(next: Task | null): void {
   task = next;
-  store("sessionStorage", "task", place());
-  setCode(read("sessionStorage", `code:${place()}`) ?? task?.start ?? "");
+  store("task", place());
+  setCode(read(`code:${place()}`) ?? task?.start ?? "");
   clearResult();
   showTask();
   showDesign();
@@ -184,22 +173,7 @@ function showTask(): void {
       element("p", "", "数の列がある結果は、グラフでも見られます。自分の表を CREATE TABLE で作ることもできます。"),
     );
   }
-  const foot = element("div", "foot", `${done.size} / ${TASKS.length} 問クリア`);
-  if (done.size) {
-    foot.append(button("plain", "記録を消す", () => {
-      const before = [...done];
-      const put = (ids: string[]) => {
-        done.clear();
-        ids.forEach((id) => done.add(id));
-        store("localStorage", "done", ids.join(","));
-        showTask();
-      };
-      const back = notes.clear();
-      put([]);
-      toast("クリアの記録と、書いた理由を消しました", () => (back(), put(before)));
-    }));
-  }
-  box.append(foot);
+  box.append(element("div", "foot", `${done.size} / ${TASKS.length} 問クリア`));
 }
 
 // ---- データ ----
@@ -329,7 +303,7 @@ function showVerdict(verdict: Verdict, box = $("verdict")): void {
   box.replaceChildren(element("strong", "", verdict.ok ? "クリア！" : "もう少し"));
   if (verdict.ok) {
     done.add(task!.id);
-    store("localStorage", "done", [...done].join(","));
+    store("done", [...done].join(","));
     showTask();
     box.append(task!.found);
     const next = TASKS[TASKS.indexOf(task!) + 1];
@@ -351,7 +325,7 @@ function writeWhy(): void {
 
 function choiceOf(id: string, design: Design): Choice {
   try {
-    const saved = JSON.parse(read("sessionStorage", `design:${id}`) ?? "null") as Choice | null;
+    const saved = JSON.parse(read(`design:${id}`) ?? "null") as Choice | null;
     if (saved && design.tables.every((table) => Array.isArray(saved[table.name]))) return saved;
   } catch {
     // こわれた記録は使わない
@@ -369,12 +343,12 @@ function showDesign(): void {
   const name = nameOf(task);
   let choice = choiceOf(id, design);
   const draw = () => drawDesign($("design-body"), design, choice, () => {
-    store("sessionStorage", `design:${id}`, JSON.stringify(choice));
+    store(`design:${id}`, JSON.stringify(choice));
     $("design-verdict").hidden = true;
   });
   $("design-reset").onclick = () => {
     choice = emptyChoice(design);
-    store("sessionStorage", `design:${id}`, JSON.stringify(choice));
+    store(`design:${id}`, JSON.stringify(choice));
     $("design-verdict").hidden = true;
     draw();
   };
@@ -513,7 +487,7 @@ function download(name: string, type: string, text: string): void {
 function record(): void {
   const order = TASKS.map((item) => item.id);
   const parts: Part[] = notes.parts(order, "問", (id, entry) => ({ code: entry.work, codeTitle: TASKS.find((item) => item.id === id)?.design ? "自分の分け方" : "書いたSQL" }));
-  const free = (read("sessionStorage", "code:free") ?? "").trim();
+  const free = (read("code:free") ?? "").trim();
   if (free) parts.push({ title: "自由に書いたSQL", score: "", items: [], code: free, codeTitle: "書いたSQL", ask: ASKS.free, text: notes.get("free")?.why ?? "" });
   openRecord("SQLプレイグラウンド", "", parts, () => {
     notes.take(parts, order);
@@ -566,12 +540,12 @@ fileInput.onchange = async () => {
   toast(`${file.name} を開きました`, () => setCode(before));
 };
 
-let size = Number(read("localStorage", "size")) || 18;
+let size = Number(read("size")) || 18;
 function resize(change: number): void {
   size = Math.min(36, Math.max(12, size + change));
   document.documentElement.style.setProperty("--size", `${size}px`);
   editor.requestMeasure();
-  if (change) store("localStorage", "size", String(size));
+  if (change) store("size", String(size));
 }
 resize(0);
 $("smaller").onclick = () => resize(-2);
@@ -581,4 +555,5 @@ showTask();
 showDesign();
 showData();
 tab("task");
+mount(keyed({ app: "sql-playground", title: "SQLプレイグラウンド", keys: (key) => key.startsWith(PREFIX) && key !== `${PREFIX}size` }), document.querySelector<HTMLElement>(".tools")!, (note) => document.querySelector("main")!.before(note));
 boot().catch((error) => broken(String(error)));

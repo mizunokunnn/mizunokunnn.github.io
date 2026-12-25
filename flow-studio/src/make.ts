@@ -6,11 +6,12 @@ import { SCENE } from "./art.ts";
 import { Editor, legend } from "./editor.ts";
 import { finish, type Node, python, type Resolve } from "./engine.ts";
 import { Player } from "./player.ts";
+import { strings } from "../../shared/save.ts";
 import { read, write } from "./store.ts";
 import { begin, GROUPS, nameOf, type Task, TASKS } from "./tasks.ts";
 
 /** クリアした課題と、動かした回数 */
-export const cleared = new Set(read<string[]>("cleared", []));
+export const cleared = new Set(strings(read("cleared", [])));
 export const runs = read<Record<string, number>>("runs", {});
 export const checkAll = (t: Task, program: Node[]): (string | null)[] => {
   const find: Resolve = (n) => t.parts.find((p) => p.id === n.part)!;

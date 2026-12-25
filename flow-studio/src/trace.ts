@@ -3,9 +3,11 @@ import { kachiko } from "../../pc-adventure/src/chars.ts";
 import type { Item } from "../../shared/record.ts";
 import { h, pick } from "../../shared/lab/lab.ts";
 import { confetti, guide } from "../../shared/lab/stage.ts";
+import { fit } from "../../shared/save.ts";
 import { SCENE } from "./art.ts";
 import { drawChart } from "./chart.ts";
 import { follow, frame, loopStyle, loopSwitch, onLoopStyle } from "./editor.ts";
+import { read, write } from "./store.ts";
 import { flat, type Node, type Part, type Resolve, run, type State, type Step, vars } from "./engine.ts";
 
 interface Drill { id: string; title: string; text: string; from: string; pick: number[]; parts: Part[]; program: Node[] }
@@ -24,7 +26,14 @@ const DRILLS: Drill[] = [
     program: [{ part: "p0" }, { part: "d1" }, { part: "l", body: [{ part: "even", yes: [{ part: "p3" }], no: [{ part: "p1" }] }, { part: "d" }] }, { part: "show" }] },
 ];
 /** 提出用：練習ごとの結果と、まちがえた所 */
-export const traceLog: { score: Map<string, string>; items: Item[] } = { score: new Map(), items: [] };
+export const traceLog: { score: Map<string, string>; items: Item[] } = (() => {
+  const old = fit({ score: [] as unknown[], items: [] as unknown[] }, read<unknown>("trace", null));
+  return {
+    score: new Map(old.score.filter((x): x is [string, string] => Array.isArray(x) && x.length === 2 && x.every((t) => typeof t === "string"))),
+    items: old.items.filter((x): x is Item => { const i = x as Partial<Item> | null; return typeof i?.q === "string" && typeof i.mine === "string" && typeof i.right === "string"; }),
+  };
+})();
+const keep = (): void => write("trace", { score: [...traceLog.score], items: traceLog.items });
 
 export function trace(): HTMLElement {
   const g = guide(SCENE, kachiko, "カチコ", "トレースしてみよう", "カチカチ！ あたしはカチコ。光っている箱を動かすと、次はどうなるかしら。コンピュータになったつもりで答えてね。", "happy");
@@ -55,6 +64,7 @@ function drill(d: Drill, speak: (t: string, m?: "happy" | "think" | "normal" | "
     if (!t) {
       const right = steps.length - first;
       traceLog.score.set(d.title, `${d.from}${start}：${steps.length}問のうち、${right}問を1回で正解`);
+      keep();
       quiz.replaceChildren(h("div", { class: "say good" }, h("p", {}, h("strong", {}, "最後まで追えました")), h("p", {}, `${steps.length}問のうち、${right}問を1回で正解しました。`), h("button", { class: "btn main", onclick: begin }, "別の数でもう一度")));
       quiz.querySelector("button")!.focus({ preventScroll: true });
       speak(first ? "最後まで来たわ！ まちがえた所は、変数の表を見直してみて。" : "全部1回で正解！ すばらしいテンポよ！", "happy");
@@ -65,7 +75,7 @@ function drill(d: Drill, speak: (t: string, m?: "happy" | "think" | "normal" | "
     const note = h("p", { class: "sub", "aria-live": "polite" }), name = flat(t.part.label);
     const judge = (mine: string, right: string): void => {
       if (mine === right) { at++; speak(pick(["そう、その調子！", "カチッ、正解！", "ぴったりよ！"]), "happy"); ask(); return; }
-      if (!miss++) { first++; traceLog.items.push({ q: `「${d.title}」（${d.from}＝${start}）の${at + 1}番目「${name}」`, mine, right }); }
+      if (!miss++) { first++; traceLog.items.push({ q: `「${d.title}」（${d.from}＝${start}）の${at + 1}番目「${name}」`, mine, right }); keep(); }
       note.textContent = miss < 2 ? "ちがいます。表のいちばん下の行が、今の変数の値です。" : t.result === undefined ? `今の値を入れて、「${name}」を計算してみよう。` : `今の値を入れて、「${name}」が成り立つか考えよう。`;
       speak("おっと、もう一度。今の変数の値を見て。", "think");
     };

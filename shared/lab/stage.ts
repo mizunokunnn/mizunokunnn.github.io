@@ -1,5 +1,6 @@
 /** 教材の「舞台」。はじめの画面、案内役のふきだし、はんこ、紙ふぶき */
 import type { Mood } from "../../pc-adventure/src/chars.ts";
+import { arrived } from "../save.ts";
 import { art, h } from "./lab.ts";
 
 export type { Mood };
@@ -11,9 +12,9 @@ export const figure = (svg: string, cls = ""): HTMLElement => { const e = art(`<
 /** 横長の背景。はみ出す所は切れるので、大事なものは真ん中に描く */
 const backdrop = (scene: string): HTMLElement => { const e = art(`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">${scene}</svg>`); e.classList.add("backdrop"); return e; };
 
-/** はじめの画面。題の | は、折り返してよい所。タブを #名前 で直接開いたときは出さない */
+/** はじめの画面。題の | は、折り返してよい所。タブを #名前 で直接開いたときと、セーブファイルを読みこんだあとは出さない */
 export function opening(w: { title: string; copy: string; scene: string; cast: string[]; button?: string; /** ボタンの下に足すもの */ extra?: Node }): void {
-  if (location.hash) return;
+  if (location.hash || arrived) return;
   const go = h("button", { class: "btn main go" }, w.button ?? "はじめる");
   const page = h("div", { class: "opening", role: "dialog", "aria-modal": "true", "aria-label": w.title.replaceAll("|", "") }, backdrop(w.scene),
     h("div", { class: "title" }, h("p", { class: "logo" }, ...w.title.split("|").flatMap((t, i) => (i ? [h("wbr"), t] : [t]))), h("p", { class: "copy" }, w.copy), go, w.extra ?? ""),

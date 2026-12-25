@@ -1,25 +1,21 @@
 /** 課題：一覧、問題の表示、クリアの記録 */
+import { disk, strings } from "../../shared/save.ts";
 import { art, h } from "../../shared/lab/lab.ts";
 import { scene } from "./scenes.ts";
 import { GROUPS, nameOf, type Page, type Task, TASKS } from "./tasks.ts";
 
 const PREFIX = "web-studio:task:", CLEARED = "web-studio:cleared";
-/** 保存できない端末では、開いている間だけ覚える */
-const memory = new Map<string, string>();
-const read = (k: string): string | null => { try { return localStorage.getItem(k) ?? memory.get(k) ?? null; } catch { return memory.get(k) ?? null; } };
-const write = (k: string, v: string): void => { memory.set(k, v); try { localStorage.setItem(k, v); } catch { /* memory が代わり */ } };
-const parse = <T>(s: string | null): T | null => { try { return JSON.parse(s ?? "null") as T | null; } catch { return null; } };
 
 export interface Code { html: string; css: string }
 export const starter = (t: Task): Code => ({ html: t.html, css: t.css });
 export const answer = (t: Task): Code => ({ ...starter(t), ...t.answer });
-export const kept = (t: Task): Code => parse<Code>(read(PREFIX + t.id)) ?? starter(t);
-export const keep = (t: Task, c: Code): void => write(PREFIX + t.id, JSON.stringify({ html: c.html, css: c.css }));
+export const kept = (t: Task): Code => { const c = disk.json(PREFIX + t.id) as Code | null; return typeof c?.html === "string" && typeof c.css === "string" ? c : starter(t); };
+export const keep = (t: Task, c: Code): void => disk.put(PREFIX + t.id, { html: c.html, css: c.css });
 
 export class Challenge {
   readonly panel = h("div", { class: "goals task", id: "goals", role: "tabpanel", "aria-labelledby": "tab-goals", tabindex: 0, hidden: true });
   readonly list = h("dialog", { id: "list", "aria-labelledby": "list-title" });
-  private cleared = new Set(parse<string[]>(read(CLEARED)) ?? []);
+  private cleared = new Set(strings(disk.json(CLEARED)));
   private task: Task | null = null;
   private checks = h("ul");
   private end = h("div");
@@ -55,7 +51,7 @@ export class Challenge {
     if (clear === before) return false;
     this.end.replaceChildren();
     if (!clear) return false;
-    this.cleared.add(t.id); write(CLEARED, JSON.stringify([...this.cleared]));
+    this.cleared.add(t.id); disk.put(CLEARED, [...this.cleared]);
     const a = answer(t);
     this.end.append(h("p", { class: "headline" }, "クリア！"), h("button", { class: "run", onclick: () => this.next() }, this.last() ? "課題一覧へ" : "次の課題へ"),
       h("details", {}, h("summary", {}, "答えの例を見る"), h("pre", {}, [t.answer.html && a.html, t.answer.css && a.css].filter(Boolean).join("\n").trimEnd())));
@@ -74,14 +70,8 @@ export class Challenge {
         const thumb = art(scene(t.id)); thumb.classList.add("thumb");
         return h("li", {}, h("button", { onclick: () => { close(); this.pick(t); } }, thumb, h("span", { class: "name" }, nameOf(t)), this.cleared.has(t.id) && h("span", { class: "clear" }, "クリア")));
       })))),
-      h("p", { class: "list-foot" }, "クリアの記録と書いたコードは、この端末のブラウザに残ります。", h("button", { class: "plain", onclick: () => this.forget() }, "記録とコードを消す")));
+      h("p", { class: "list-foot" }, "クリアの記録と書いたコードは、自動でこの端末のブラウザに残ります。"));
     if (!this.list.open) this.list.showModal();
     this.list.scrollTop = 0;
-  }
-  private forget(): void {
-    this.cleared.clear();
-    for (const k of [CLEARED, ...TASKS.map((t) => PREFIX + t.id)]) { memory.delete(k); try { localStorage.removeItem(k); } catch { /* 消すものがない */ } }
-    if (this.task) this.pick(this.task);
-    this.open();
   }
 }

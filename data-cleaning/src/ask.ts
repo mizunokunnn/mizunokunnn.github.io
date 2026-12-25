@@ -27,15 +27,16 @@ export const ASK_ALL = QS.length;
 export function askLab(): HTMLElement {
   const g = guide(SCENE, girl, "花子", "聞き方を直そう", "睡眠のアンケートを作ってみたんだけど、変な答えばかり集まるの。どこがいけないんだろう？", "think");
   const box = h("div", { class: "panel" });
-  let at = 0;
+  const yet = QS.findIndex((q) => !log.ask.solved(q.bad));
+  let at = yet < 0 ? QS.length - 1 : yet;
   const bubbles = (list: string[], ok = false): HTMLElement => h("ul", { class: `came${ok ? " ok" : ""}` }, ...list.map((t) => h("li", {}, t)));
   function draw(): void {
     const q = QS[at], out = h("div", { "aria-live": "polite" });
     const all: [string, string | null][] = shuffle([[q.good, null], ...q.others]);
     const came = h("div", {}, h("h3", {}, "集まった答え"), bubbles(q.came));
-    const buttons = all.map(([t, no]) => h("button", { class: "choice", onclick: (e: Event) => {
-      log.ask.add(q.bad, t, q.good, !no);
-      const me = e.currentTarget as HTMLButtonElement;
+    const buttons = all.map(([t, no]) => h("button", { class: "choice", onclick: (e: Event) => { log.ask.add(q.bad, t, q.good, !no); judge(e.currentTarget as HTMLButtonElement, no); } }, t));
+    /** again は、前に全部終わっていて、最後の画面を出し直すとき */
+    const judge = (me: HTMLButtonElement, no: string | null, again = false): void => {
       if (no) { me.classList.add("ng"); me.disabled = true; out.replaceChildren(note(false, "まだ困る人がいます", no)); g.say("うーん、これだと、まだ困る人がいそう。", "think"); return; }
       me.classList.add("ok"); buttons.forEach((b) => { b.disabled = true; });
       const last = at + 1 === QS.length;
@@ -44,10 +45,11 @@ export function askLab(): HTMLElement {
       out.replaceChildren(note(true, q.name === "必要のない個人情報" ? "正解：安心して答えられます" : "正解：答えがそろいました", q.why), last ? note(true, "5つとも直りました", "聞き方がよいと、あとの整理がぐっと楽になります。自分たちのアンケートも、友だちに一度ためしてもらって直しましょう。") : next);
       g.say(last ? "ありがとう！ これなら、みんな答えやすいね。" : "なるほど！ これなら迷わないね。", "happy");
       top.replaceChildren(stars(at + 1, QS.length));
-      if (last) confetti(); else next.focus({ preventScroll: true });
-    } }, t));
+      if (!last) next.focus({ preventScroll: true }); else if (!again) confetti();
+    };
     const top = h("div", {}, stars(at, QS.length));
     box.replaceChildren(top, h("h2", {}, q.name), h("div", { class: "paper" }, h("small", {}, "花子が作った質問"), q.bad), came, h("h3", {}, q.ask), h("div", { class: "choices" }, ...buttons), out);
+    if (yet < 0) judge(buttons[all.findIndex(([, no]) => !no)], null, true);
   }
   draw();
   return h("div", {}, g.el, box);

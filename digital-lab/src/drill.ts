@@ -3,7 +3,7 @@ import { h, pick } from "../../shared/lab/lab.ts";
 import { guide, icon } from "../../shared/lab/stage.ts";
 import { SCENE } from "./art.ts";
 import type { Item } from "../../shared/record.ts";
-import { unit } from "./units.ts";
+import { old, saved, unit } from "./units.ts";
 
 interface Q { q: string; a: string; steps: string[] }
 const int = (a: number, b: number): number => a + Math.floor(Math.random() * (b - a + 1));
@@ -24,12 +24,16 @@ const MAKERS: Record<string, () => Q> = {
 const clean = (s: string): string => s.normalize("NFKC").toUpperCase().replace(/[\s,、，]|^0X|^#|B$(?<=\d\s*B)|[%％]$/g, "");
 const same = (x: string, a: string): boolean => { const s = clean(x); return s === a || (/^[01]+$/.test(a) && s.replace(/^0+/, "") === a.replace(/^0+/, "")) || (/^0/.test(a) && s === a.replace(/^0+/, "")); };
 
-export const score = { right: 0, all: 0, items: [] as Item[] };
+const count = (v: unknown): number => (typeof v === "number" && v >= 0 && v < 1e5 ? Math.floor(v) : 0);
+export const score = {
+  right: count(old.score.right), all: count(old.score.all), marks: (Array.isArray(old.score.marks) ? old.score.marks : []).map(Boolean).slice(-12),
+  items: (Array.isArray(old.score.items) ? old.score.items : []).filter((x): x is Item => typeof x?.q === "string" && typeof x.mine === "string" && typeof x.right === "string").slice(-10),
+};
 export function drill(): HTMLElement {
   let kind = "まぜて出す", q: Q, first = true;
   const ask = h("p", { class: "ask" }), out = h("div", { "aria-live": "polite" }), tally = h("div", { class: "tally" });
   const teacher = guide(SCENE, hakaru, "ハカルさん", "計算の練習", "はい、次の方どうぞ。データの重さは、計算ではかれますよ。まちがえたら、ヒントを出します。");
-  const marks: boolean[] = [];
+  const { marks } = score;
   const input = h("input", { class: "field mono", id: "ans", autocomplete: "off", "aria-label": "答え" });
   const kinds = h("select", { class: "field", id: "kind", onchange: () => { kind = kinds.value; next(); } }, ...["まぜて出す", ...Object.keys(MAKERS)].map((k) => h("option", {}, k)));
   const check = h("button", { class: "btn main", onclick: () => judge() }, "答え合わせ"), skip = h("button", { class: "btn", onclick: () => next() }, "次の問題");
@@ -37,14 +41,14 @@ export function drill(): HTMLElement {
     q = MAKERS[kind === "まぜて出す" ? pick(Object.keys(MAKERS)) : kind](); first = true;
     ask.textContent = q.q; input.value = ""; check.disabled = false; out.replaceChildren(); show();
   };
-  const show = (): void => { tally.replaceChildren(...marks.slice(-12).map((x) => icon(x ? '<path d="M24 4 L30 17 L44 19 L34 29 L36 43 L24 36 L12 43 L14 29 L4 19 L18 17Z" fill="#ffd23f"/>' : '<path d="M24 4 L30 17 L44 19 L34 29 L36 43 L24 36 L12 43 L14 29 L4 19 L18 17Z" fill="#ece6ec"/>')), h("span", {}, score.all ? `1回目で正解 ${score.right} / ${score.all}問` : "")); };
+  const show = (): void => { tally.replaceChildren(...marks.map((x) => icon(x ? '<path d="M24 4 L30 17 L44 19 L34 29 L36 43 L24 36 L12 43 L14 29 L4 19 L18 17Z" fill="#ffd23f"/>' : '<path d="M24 4 L30 17 L44 19 L34 29 L36 43 L24 36 L12 43 L14 29 L4 19 L18 17Z" fill="#ece6ec"/>')), h("span", {}, score.all ? `1回目で正解 ${score.right} / ${score.all}問` : "")); };
   const judge = (): void => {
     if (!input.value.trim()) { out.replaceChildren(h("p", { class: "sub" }, "答えを書いてから押してください。")); return; }
     const good = same(input.value, q.a);
     teacher.say(good ? pick(["ぴったりです！", "お見事。1バイトも狂いません。", "正解です。次もどうぞ。"]) : "おや、数字が合いませんね。ヒントを見て、もう一度どうぞ。", good ? "happy" : "think");
-    if (first) { marks.push(good); score.all++; if (good) score.right++; else score.items.push({ q: q.q, mine: input.value.trim(), right: q.a }); }
+    if (first) { marks.push(good); marks.splice(0, marks.length - 12); score.all++; if (good) score.right++; else score.items.push({ q: q.q, mine: input.value.trim(), right: q.a }); }
     else if (good) { const it = score.items[score.items.length - 1]; if (it?.q === q.q) it.again = true; }
-    first = false; show();
+    first = false; saved.put(); show();
     if (good) { check.disabled = true; out.replaceChildren(h("div", { class: "say good" }, h("p", {}, h("strong", {}, "正解")), ...q.steps.map((s) => h("p", {}, s)))); skip.focus(); return; }
     const hint = h("div", { class: "say bad" }, h("p", {}, h("strong", {}, "ちがいます")), h("p", {}, `ヒント：${q.steps[0]}`));
     hint.append(h("button", { class: "btn", onclick: (e: Event) => { (e.target as HTMLElement).replaceWith(...q.steps.slice(1).map((s) => h("p", {}, s)), h("p", {}, `答えは ${q.a}`)); check.disabled = true; } }, "解き方と答えを見る"));

@@ -1,5 +1,6 @@
 import { ACCOUNTS, inTerm, side } from "../../shared/accounts.ts";
 import { openRecord, type Item, type Part } from "../../shared/record.ts";
+import { answers, disk, fit, keyed, mount, strings } from "../../shared/save.ts";
 import { ART, MARU, daruma } from "./art.ts";
 import { ALL, TOPICS, deal, matchSet, pool, shuffle, type Task, type Term } from "./bank.ts";
 import { diagnose, isRight, reason, total, write, type Answer } from "./judge.ts";
@@ -26,24 +27,24 @@ const topicName = (id: string): string => TOPICS.find((t) => t.id === id)!.name;
 const KEY = "journal-dojo";
 let term: Term = new Date() < new Date(2027, 3, 1) ? "old" : "new";
 const done = new Set<string>(), weak = new Set<string>();
-let keep = false;
 /** 提出用。単元ごとに、挑戦した数と、まちがえた問題の最初の答え */
 interface Log { tried: number; right: number; items: (Item & { id: string })[] }
 const logs = new Map<string, Log>(), matches: Part[] = [];
 const think: Part = { title: "ふり返り", score: "", items: [], ask: "まちがえやすかったのは、どんな取引ですか。次に同じ取引が出たら、どこに気をつけますか。", text: "" };
 
-try {
-  const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as { done: string[]; weak: string[]; term: Term } | null;
-  if (s) { keep = true; s.done.forEach((x) => done.add(x)); s.weak.forEach((x) => weak.add(x)); if (s.term === "old" || s.term === "new") term = s.term; }
-} catch { /* 保存が使えないブラウザでは、残さずに動く */ }
+const old = disk.json(KEY) as Record<string, unknown> | null;
+strings(old?.done).forEach((x) => done.add(x));
+strings(old?.weak).forEach((x) => weak.add(x));
+if (old?.term === "old" || old?.term === "new") term = old.term;
+think.text = strings([old?.think])[0] ?? "";
+for (const t of TOPICS) {
+  const l = fit({ tried: 0, right: 0, items: [] as unknown[] }, (old?.logs as Record<string, unknown> | undefined)?.[t.id]);
+  if (l.tried) logs.set(t.id, { ...l, items: answers(l.items).map((it, i) => ({ ...it, id: strings([(l.items[i] as { id?: unknown }).id])[0] ?? "" })) });
+}
+for (const x of Array.isArray(old?.matches) ? old.matches : []) { const m = fit({ title: "", score: "", items: [] as unknown[] }, x); matches.push({ ...m, items: answers(m.items), ask: "", text: "" }); }
 /** 新しい範囲に切りかわったら、前の範囲の保存があっても新しいほうで始める */
 if (new Date() >= new Date(2027, 3, 1)) term = "new";
-const save = (): boolean => {
-  try {
-    if (keep) localStorage.setItem(KEY, JSON.stringify({ done: [...done], weak: [...weak], term })); else localStorage.removeItem(KEY);
-    return true;
-  } catch { return false; }
-};
+const save = (): void => disk.put(KEY, { done: [...done], weak: [...weak], term, logs: Object.fromEntries(logs), matches, think: think.text });
 const score = (q: Q, ok: boolean): void => {
   if (ok) { done.add(q.id); weak.delete(q.id); } else weak.add(q.id);
   save();
@@ -55,7 +56,7 @@ const eyes = (n: number, all: number): 0 | 1 | 2 => (n >= all ? 2 : n * 2 >= all
 const record = (): void => {
   const parts: Part[] = [...matches];
   for (const t of TOPICS) { const l = logs.get(t.id); if (l) parts.push({ title: `稽古　${t.name}`, score: `${l.tried}問に挑戦し、最初の答えで${l.right}問正解`, items: l.items, ask: "", text: "" }); }
-  openRecord("仕訳道場", "", [...parts, think], undefined, "道場にもどる");
+  openRecord("仕訳道場", "", [...parts, think], save, "道場にもどる");
 };
 
 /* ───────── 仕訳票 ───────── */
@@ -166,10 +167,8 @@ const top = (title: string, right?: Kid): HTMLElement => h("header", { class: "h
 function home(): void {
   stopClock();
   const my = pool(term), n = my.filter((q) => done.has(q.id)).length, w = weakPool().length;
-  const msg = h("span", { class: "keepmsg", "aria-live": "polite" });
   const setTerm = (x: Term): void => { term = x; save(); home(); document.querySelector<HTMLElement>(`#term-${x}`)?.focus(); };
   const radio = (x: Term, text: string): HTMLElement => h("label", {}, h("input", { type: "radio", name: "term", id: `term-${x}`, checked: term === x, onchange: () => setTerm(x) }), h("span", {}, text));
-  const check = h("input", { type: "checkbox", id: "keep", checked: keep, onchange: () => { keep = check.checked; const ok = save(); if (!ok) { keep = false; check.checked = false; } msg.textContent = !ok ? "このブラウザでは残せません。" : keep ? "この端末に残します。" : "この端末から消しました。"; } });
   show(
     h("div", { class: "gate" },
       h("div", { class: "sign" }, h("h1", {}, "仕訳道場"), h("p", {}, "日商簿記3級の第1問を、くり返しで身につける"),
@@ -188,7 +187,6 @@ function home(): void {
       h("p", { class: "rule" }, "正解した問題が半分をこえると、だるまに片目が入ります。全問正解で両目がそろいます。")),
     h("footer", {},
       h("div", { class: "links" }, h("button", { type: "button", onclick: book }, "勘定科目の一覧"), h("button", { type: "button", onclick: record }, "記録を見る・提出する")),
-      h("label", { class: "keep" }, check, h("span", {}, "この端末に稽古の進みを残す（自分だけが使う端末のとき）")), msg,
       h("p", {}, term === "old" ? "2027年3月31日までの出題範囲です。小切手と約束手形の問題をふくみます。" : "2027年4月1日からの出題範囲です。小切手と約束手形がなくなり、売上原価に振り替える方法、固定資産の除却、定率法が入ります。"),
       h("p", {}, "問題の会社名や金額は架空のものです。このページは外部と通信しません。日本商工会議所とは関係のない、個人が作った教材です。")));
 }
@@ -220,7 +218,7 @@ function train(title: string, list: Q[]): void {
         l.tried++; if (ok) { l.right++; right++; } else { l.items.push({ id: q.id, q: t.t, mine: write(a), right: write(t) }); missed.push(q); }
         logs.set(q.topic, l);
         score(q, ok);
-      } else if (ok) { score(q, true); const it = logs.get(q.topic)?.items.filter((x) => x.id === q.id).at(-1); if (it) it.again = "数字を変えてもう一度といて、正解した"; }
+      } else if (ok) { score(q, true); const it = logs.get(q.topic)?.items.filter((x) => x.id === q.id).at(-1); if (it) it.again = "数字を変えてもう一度といて、正解した"; save(); }
       s.lock(a, t); act.remove(); warn.remove(); help.remove();
       const next = h("button", { type: "button", class: "main", onclick: () => { i++; if (i < list.length) ask(list[i]!, false); else end(); } }, i + 1 < list.length ? "次の問題へ" : "稽古を終える");
       const retry = ok ? null : h("button", { type: "button", onclick: () => ask(q, true) }, "数字を変えてもう一度");
@@ -283,6 +281,7 @@ function match(): void {
     const used = mmss(), ans = slips.map((s) => s.get()), oks = tasks.map((t, i) => isRight(t, ans[i]!)), n = oks.filter(Boolean).length;
     tasks.forEach((t, i) => score(t.q, oks[i]!));
     matches.push({ title: `試合 ${matches.length + 1}回目`, score: `45点中${n * 3}点（15問中${n}問正解、時間 ${used}）`, items: tasks.flatMap((t, i) => oks[i] ? [] : [{ q: t.t, mine: write(ans[i]!), right: write(t) }]), ask: "", text: "" });
+    save();
     const miss = tasks.filter((_, i) => !oks[i]).map((t) => t.q);
     show(top("試合の結果"), h("main", { class: "mat" }, h("article", { class: "sheet" },
       h("div", { class: "result" }, pic(daruma(n === 15 ? 2 : n >= 12 ? 1 : 0), "dar"), h("div", {}, h("p", { class: "pt" }, h("strong", {}, String(n * 3)), "／45点"), h("p", {}, `15問中${n}問正解。かかった時間は${used}。`), h("p", {}, n === 15 ? "全問正解。本番でも、この調子で。" : n >= 12 ? "道場のめあての36点に届きました。まちがえた問題をかたづけよう。" : "道場のめあては36点（12問正解）。まちがえた問題から直していこう。"))),
@@ -299,3 +298,6 @@ function match(): void {
 const open = (): void => { const k = location.hash.slice(1); if (k === "match") match(); else if (TOPICS.some((t) => t.id === k) && ALL.some((q) => q.topic === k) && pool(term, k).length) topic(k); else home(); };
 addEventListener("hashchange", open);
 open();
+const bar = h("div", { class: "sv-bar" });
+app.before(bar);
+mount(keyed({ app: KEY, title: "仕訳道場", keys: (k) => k === KEY }), bar, (note) => app.before(note));

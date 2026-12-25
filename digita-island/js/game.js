@@ -71,27 +71,21 @@ function tidy(o) {
 
 function save() {
   if (lesson) return false;   // 授業モードでは、ふだんの島のセーブに触らない
-  // 書きこめたかどうかを返す（保存できない環境でも遊べる）
-  try { const t = JSON.stringify(S); localStorage.setItem(SAVE_KEY, t); return localStorage.getItem(SAVE_KEY) === t; } catch (e) { return false; }
+  // 端末に残せるかどうかを返す（残せない環境でも、このページを開いている間は覚えていて、ファイルに保存できる）
+  SAVE.disk.put(SAVE_KEY, S); return SAVE.auto;
 }
 // 授業モード：単元の相談や用語クイズを、島の進みぐあいに関係なく選んで解く。done は、終わったもの
 let lesson = null;
 function load() {
-  try { const t = localStorage.getItem(SAVE_KEY); if (t) return tidy(JSON.parse(t)); } catch (e) {}
-  return null;
+  const o = SAVE.disk.json(SAVE_KEY); return o && typeof o === "object" ? tidy(o) : null;
 }
-// 島のあいことば：セーブデータを文字列にしたもの（端末を替えるとき用）
-// DGT2：図鑑の記録を短くしてから圧縮（deflate）し、URLでも安全な文字（base64url）にする。DGT1（前の形式）も読める
-const b64u = bytes => { let t = ""; bytes.forEach(b => t += String.fromCharCode(b)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+// 共通のセーブ（js/save.js）のボタンとお知らせ。セーブの画面、おうちのつくえ、タイトルの、今出ているところへ移して使う
+const saveBox = document.createElement("div"), saveBar = document.createElement("div");
+saveBar.className = "sv-bar"; saveBox.append(saveBar);
+// 島のあいことば：前の版で配っていた、セーブデータを文字列にしたもの。新しくは作らないが、持っている人のために読める
+// DGT2：圧縮（deflate）して、URLでも安全な文字（base64url）にしたもの。DGT1は、その前の形式
 const unb64u = str => { const t = atob(str.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(t, c => c.charCodeAt(0)); };
 async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
-async function makeCode() {
-  const o = Object.assign({}, S, { dex: Object.fromEntries(Object.entries(S.dex).map(([k, d]) => [k, Math.round((d.last || 0) / 60000)])) });
-  delete o.rec; delete o.tally; delete o.think;   // 学習の記録は長いので、あいことばには入れない
-  const raw = new TextEncoder().encode(JSON.stringify(o));
-  if (!window.CompressionStream) return "DGT1-" + btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({}, S, { rec: {}, tally: {}, think: {} })))));
-  return "DGT2-" + b64u(await pipe(raw, new CompressionStream("deflate")));
-}
 async function readCode(code) {
   const c = code.trim().replace(/\s+/g, "");
   try {
@@ -105,21 +99,9 @@ async function readCode(code) {
   } catch (e) { return null; }
   return null;
 }
-// あいことばのQRコード（qrcodejs を必要になったときだけ読みこむ）
-let qrLoading = null;
-function loadQR() {
-  return qrLoading || (qrLoading = loadLib("lib/qrcode.min.js"));
-}
 // 同じサイトに置いた部品（lib/）を、必要になったときに読みこむ
 function loadLib(src) {
   return new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); });
-}
-// セーブファイル（あいことばを中に書いたテキストファイル）
-async function saveFile() {
-  const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
-  if (!dl) return false;
-  const day = new Date(), pad = n => String(n).padStart(2, "0");
-  try { await dl.save({ filename: `デジタ島ぐらし_セーブ_${day.getFullYear()}${pad(day.getMonth() + 1)}${pad(day.getDate())}.txt`, data: await makeCode() }); return true; } catch (e) { return false; }
 }
 function readFileInput(input, onCode) {
   input.onchange = () => { const f = input.files && input.files[0]; if (!f) return; f.text().then(t => onCode(t)); input.value = ""; };
@@ -854,8 +836,12 @@ $("sideb").onclick = () => goGoal(true);
 $("boardb").onclick = () => { if (dlg.on) return dlg.advance(); if (!uiBusy()) openBoard("news"); };
 $("saveb").onclick = () => {
   if (!S.started) return;
-  if (save()) { SND.ok(); toast("セーブしたよ！"); }
-  else if (!uiBusy()) dlg.start([{ who: "", text: "この端末のブラウザには、セーブできないみたい。" }, { who: "", text: "おうちのつくえで「島のあいことば」を発行して、メモしておいてね。" }]);
+  if (dlg.on) return dlg.advance();
+  const ok = save();
+  if (uiBusy()) { if (ok) toast("セーブしたよ！"); return; }
+  if (ok) SND.ok();
+  openPanel(`<h2>セーブ</h2><p>${ok ? "セーブしたよ！ 島の進み具合は、この端末のブラウザに自動で残ります。" : "この端末のブラウザには、残せないみたい。「つづきを保存」でファイルにしておこう。"}</p><p class="note">ほかの端末で続きから遊ぶときは、「つづきを保存」で作ったファイルを、その端末の「読みこむ」で開きます。</p><div id="saveslot"></div>`);
+  $("saveslot").append(saveBox);
 };
 $("lvbtn").onclick = () => { if (S.started && !uiBusy()) openBoard("news"); };
 $("bgmb").onclick = () => toggleBgm();
@@ -1395,15 +1381,9 @@ function openHouse(tab = "room") {
       ${["hat", "top"].map(slot => `<h3>${slot === "hat" ? "帽子" : "服"}</h3><div class="shelf">${WR.filter(w => w.slot === slot && S.clothes.includes(w.id)).map(w => `<div class="ware ${S.look[slot] === w.id ? "worn" : ""}" data-id="${w.id}"><span class="ic"></span><b>${esc(w.name)}</b><button class="btn sub mini" data-wear="${w.id}" ${S.look[slot] === w.id ? "disabled" : ""}>${S.look[slot] === w.id ? "着ている" : "着る"}</button></div>`).join("")}</div>`).join("")}`;
   } else {
     body = `<p class="note">図鑑 ${Object.keys(S.dex).length}/${D.terms.length}・家具 ${D.items.filter(haveN).length}/${D.items.length}・最高コンボ ${S.best}</p>
-    <h3>島のあいことば（ほかの端末で続きから遊ぶ）</h3>
-    <p class="note">進み具合は、この端末のブラウザに自動で保存されています。ほかの端末で続きから遊ぶときは、下のどれかを使ってください。</p>
-    <div class="row"><button class="btn" id="mk">あいことばを発行</button><button class="btn sub" id="cp" hidden>コピー</button><button class="btn sub" id="sf" hidden>セーブファイルを保存</button></div>
-    <p class="note">「けいじばん」の学習の記録は、あいことばには入りません。端末を替える前に提出しよう。</p>
-    <textarea id="code" rows="3" readonly hidden></textarea>
-    <div id="qrbox" class="qrbox" hidden><div id="qr"></div><p class="note">ほかの端末のカメラでこのQRコードを読みとると、あいことばが表示されます。それをコピーして、タイトル画面の「あいことばで再開」に貼りつけてください。</p></div>
+    <h3>セーブ</h3><div id="saveslot"></div>
     <h3>設定</h3>
-    <div class="row"><button class="btn sub" id="snd">効果音：${S.sound ? "オン" : "オフ"}</button><button class="btn sub" id="mus">音楽：${S.bgm ? "オン" : "オフ"}</button><button class="btn sub" id="rst">最初からやり直す</button></div>
-    <p class="note" id="rstmsg"></p>`;
+    <div class="row"><button class="btn sub" id="snd">効果音：${S.sound ? "オン" : "オフ"}</button><button class="btn sub" id="mus">音楽：${S.bgm ? "オン" : "オフ"}</button></div>`;
   }
   openPanel(`<h2>${esc(S.name)}のおうち</h2>${tabs}${body}`);
   const pc = $("pcard");
@@ -1427,23 +1407,9 @@ function openHouse(tab = "room") {
     pc.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => { putOn(wear(b.dataset.wear)); openHouse("closet"); });
   }
   if (tab === "settings") {
-    $("mk").onclick = async () => {
-      const t = $("code"), code = await makeCode(); t.hidden = false; t.value = code; $("cp").hidden = false; t.select();
-      const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; if (dl) $("sf").hidden = false;
-      try {
-        await loadQR(); const q = $("qr"); q.textContent = ""; $("qrbox").hidden = false;
-        new window.QRCode(q, { text: code, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.L });
-      } catch (e) { $("qrbox").hidden = true; }
-    };
-    $("sf").onclick = async () => { toast(await saveFile() ? "セーブファイルを保存しました" : "保存できませんでした。あいことばをコピーしてください"); };
-    $("cp").onclick = () => { navigator.clipboard?.writeText($("code").value).then(() => toast("コピーしました"), () => toast("コピーできないので、文字を選んでコピーしてね")); };
+    $("saveslot").append(saveBox);
     $("snd").onclick = () => { S.sound = !S.sound; save(); $("snd").textContent = "効果音：" + (S.sound ? "オン" : "オフ"); };
     $("mus").onclick = () => { toggleBgm(); $("mus").textContent = "音楽：" + (S.bgm ? "オン" : "オフ"); };
-    let armed = false;
-    $("rst").onclick = () => {
-      if (!armed) { armed = true; $("rstmsg").textContent = "本当にやり直すなら、もう一度押してください（図鑑も家具も服も消えます）。"; $("rst").textContent = "本当にやり直す"; return; }
-      S = fresh(); save(); closePanel(); boot();
-    };
   }
 }
 
@@ -2333,9 +2299,11 @@ function boot() {
     <p>インターネットがつながったばかりの小さな島。住民たちの「情報の困りごと」を、相談役のあなたが解決しよう。</p>
     ${saved && saved.started ? `<div class="row"><button class="btn" id="cont">つづきから（${esc(saved.name)}）</button></div><hr>` : ""}
     <label for="nm">名前</label><div class="row"><input id="nm" maxlength="8" placeholder="8文字まで" autocomplete="off"><button class="btn ${saved && saved.started ? "sub" : ""}" id="go">はじめから</button></div>
-    <details><summary>島のあいことば・セーブファイルで再開</summary><textarea id="incode" rows="3" placeholder="DGT2- または DGT1- から始まる文字を貼りつけ"></textarea><div class="row"><button class="btn sub" id="usecode">このあいことばで再開</button><label class="btn sub filebtn">セーブファイルを読みこむ<input type="file" id="infile" accept=".txt,text/plain" hidden></label></div><p class="note" id="codemsg"></p></details>
+    <div id="saveslot"></div>
+    <details><summary>前に書いた「島のあいことば」で再開</summary><textarea id="incode" rows="3" placeholder="DGT2- または DGT1- から始まる文字を貼りつけ"></textarea><div class="row"><button class="btn sub" id="usecode">このあいことばで再開</button><label class="btn sub filebtn">あいことばのファイルを開く<input type="file" id="infile" accept=".txt,text/plain" hidden></label></div><p class="note" id="codemsg"></p></details>
     <p class="note">情報Ⅰの全4単元を、島でくらしながら自習できます。</p>
     <hr><div class="row"><button class="btn sub" id="lesson">授業モード</button><span class="note">単元の問題を、直接選んで解く</span></div></div>`, false);
+  $("saveslot").append(saveBox);
   $("lesson").onclick = () => openLesson();
   if ($("cont")) $("cont").onclick = () => { S = saved; closePanel(); boot(); toast("おかえりなさい、" + S.name + "さん"); };
   $("go").onclick = () => {
@@ -2372,7 +2340,11 @@ function loop(now) {
 function start(hot) {
   genMap(); resize();
   if (hot && hot.S) S = Object.assign(fresh(), hot.S);
+  const saved = SAVE.arrived && load();   // ファイルを読みこんだときは、そのまま島に入る
+  if (saved && saved.started) S = saved;
   boot();
+  SAVE.mount(SAVE.keyed({ app: "digita-island", title: "デジタ島ぐらし", keys: k => k === SAVE_KEY, flush: () => { if (S.started) save(); } }), saveBar, note => saveBox.prepend(note));
+  if (saved && saved.started) $("saveb").onclick();
   const unit = location.hash.match(/^#lesson([1-4])?$/);   // digita-island/#lesson2 のように開くと、単元2の授業モードから始まる
   if (unit) openLesson(+(unit[1] || 1));
   requestAnimationFrame(loop);

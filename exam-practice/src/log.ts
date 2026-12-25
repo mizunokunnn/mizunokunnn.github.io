@@ -30,7 +30,6 @@ export function answer(q: Item, mine: string | undefined): void {
 }
 export function mark(id: string, flag: boolean): void { log.set(id, { ...entry(id), flag }); saveLog(); }
 export function addTest(t: Test): void { tests.push(t); if (tests.length > 20) tests.shift(); saveLog(); }
-export function wipeLog(): void { log.clear(); tests.length = 0; saveLog(); }
 
 export type Pick = "all" | "new" | "miss" | "flag";
 export const fits = (id: string, p: Pick): boolean => { const e = entry(id); return p === "all" || (p === "new" ? !e.n : p === "miss" ? e.n > 0 && !e.last : e.flag); };

@@ -1,13 +1,20 @@
 /** 案内のらんと、練習の進行 */
 import { openRecord, type Part } from "../../shared/record.ts";
+import { disk, fit, keyed, mount, strings } from "../../shared/save.ts";
 import { mouse } from "./art.ts";
 import { h, rich, svg } from "./dom.ts";
 import { LESSONS, ROMAJI, type Fig, type Lesson } from "./lessons.ts";
 import { PC, type Ev, type Item } from "./pc.ts";
 
 const GAME = "はじめてのPC操作";
-/** 記録は画面を閉じると消える。共用のパソコンに、前の人の分を残さないため */
-const log = new Map<string, { hints: number; skips: number; sec: number; text: string }>();
+const KEY = "pc-basics";
+interface Did { hints: number; skips: number; sec: number }
+const old = disk.json(KEY) as { log?: Record<string, unknown>; reflection?: unknown } | null;
+const log = new Map(LESSONS.filter((l) => old?.log?.[l.id]).map((l) => [l.id, fit<Did>({ hints: 0, skips: 0, sec: 0 }, old!.log![l.id])]));
+const reflection: Part = { title: "ふり返り", score: "", items: [], ask: "はじめて知った操作か、むずかしかった操作を1つ選んで、友だちに教えるつもりでやり方を書こう。", text: strings([old?.reflection])[0] ?? "" };
+const save = (): void => disk.put(KEY, { log: Object.fromEntries(log), reflection: reflection.text });
+/** セーブのボタンとお知らせは、一覧の下に出す */
+const saves = h("div", { class: "saves" });
 const pc = new PC();
 const panel = h("aside", { class: "panel" }), ring = h("div", { class: "ring", hidden: true });
 document.querySelector("#app")!.append(h("main", { class: "desk" }, panel, pc.root), ring);
@@ -37,7 +44,7 @@ function home(): void {
   msg = h("p", { class: "msg", role: "status", "aria-live": "polite" });
   const list = h("ol", { class: "list8" }, ...LESSONS.map((l) => h("li", {}, h("button", { type: "button", id: `go-${l.id}`, onclick: () => begin(l) }, h("b", {}, l.name), h("small", {}, l.topic), log.has(l.id) ? h("span", { class: "did" }, "できた") : h("span", { class: "min" }, `${l.minutes}分`)))));
   panel.replaceChildren(h("div", { class: "head" }, h("h1", {}, GAME), h("p", {}, "右の練習用パソコンを、本物のマウスとキーボードで動かします。失敗しても、何もこわれません。いまは自由にさわれます。")), msg, list,
-    h("div", { class: "foot" }, h("button", { type: "button", class: "sub", id: "record", onclick: record }, "記録を出す"), h("a", { href: "../index.html" }, "Think Lab")));
+    h("div", { class: "foot" }, h("button", { type: "button", class: "sub", id: "record", onclick: record }, "記録を出す"), h("a", { href: "../index.html" }, "Think Lab")), saves);
   panel.scrollTop = 0;
 }
 
@@ -114,7 +121,8 @@ pc.on = (e: Ev): void => {
 
 function finish(): void {
   const l = cur!, sec = Math.round((Date.now() - began) / 1000), old = log.get(l.id), i = LESSONS.indexOf(l), nx = LESSONS[i + 1];
-  if (!old || skips <= old.skips) log.set(l.id, { hints, skips, sec, text: old?.text ?? "" });
+  if (!old || skips <= old.skips) log.set(l.id, { hints, skips, sec });
+  save();
   spotting = false; pc.stopQuiet();
   panel.replaceChildren(top(l), h("div", { class: "task end" }, h("h2", {}, skips ? "最後まで進みました。" : "できました！"), h("p", {}, `${time(sec)}${skips ? `、とばした手順 ${skips}` : ""}${l.goals ? "" : `、光らせた回数 ${hints}`}`),
     h("h3", {}, "できるようになったこと"), h("ul", {}, ...l.can.map((c) => h("li", {}, c))), h("h3", {}, "本物のパソコンでは"), h("p", {}, l.real)),
@@ -130,11 +138,10 @@ function record(): void {
   });
   if (!parts.length) { let p = panel.querySelector(".norec"); if (!p) { p = h("p", { class: "norec", role: "status" }, "まだ記録がありません。練習を1つ終えると出せます。"); panel.querySelector(".foot")!.before(p); } return; }
   parts.push(reflection);
-  openRecord(GAME, "", parts);
+  openRecord(GAME, "", parts, save);
   // 共通の部品はゲーム向けの言葉なので、この教材に合わせる
   for (const b of document.querySelectorAll("#rec .bar button")) if (b.textContent === "ゲームにもどる") b.textContent = "練習にもどる";
 }
-const reflection: Part = { title: "ふり返り", score: "", items: [], ask: "はじめて知った操作か、むずかしかった操作を1つ選んで、友だちに教えるつもりでやり方を書こう。", text: "" };
 
 /** 光る輪を、今の手順で押す場所に合わせつづける */
 function spot(): boolean {
@@ -148,3 +155,6 @@ function spot(): boolean {
 const loop = (): void => { if (spotting || !ring.hidden) spot(); requestAnimationFrame(loop); };
 loop();
 home();
+const bar = h("div", { class: "sv-bar" });
+saves.append(bar);
+mount(keyed({ app: KEY, title: GAME, keys: (k) => k === KEY }), bar, (note) => panel.querySelector(".head")!.after(note));

@@ -2,8 +2,8 @@ import { shimau } from "../../pc-adventure/src/chars.ts";
 import { h, save } from "../../shared/lab/lab.ts";
 import { confetti, guide, icon } from "../../shared/lab/stage.ts";
 import { ACT, DUST, SCENE, SHINE } from "./art.ts";
-import { type Act, COLS, type Col, type Issue, ISSUES, live, mean, median, num, type NumCol, nums, ROWS, type Row, show, table, WAYS } from "./data.ts";
-import { log, note } from "./log.ts";
+import { type Act, apply, COLS, type Col, type Issue, ISSUES, live, mean, median, num, type NumCol, nums, ROWS, type Row, show, table, WAYS } from "./data.ts";
+import { keep, log, note } from "./log.ts";
 
 const col = (c: Col): (typeof COLS)[number] => COLS.find((x) => x.id === c)!;
 /** 行の重複は、2行のどちらを選んでもよい */
@@ -71,11 +71,11 @@ export function cleanLab(toHist: () => void): HTMLElement {
   }
   const refresh = (): void => { drawTable(); drawDust(); drawStats(); };
 
-  function finish(): void {
+  function finish(again = false): void {
     const old = nums(ROWS, "sleep"), now = nums(live(), "sleep");
     side.replaceChildren(h("div", { class: "panel" }, note(true, "大そうじ、完了！", `睡眠時間の平均は、${show(mean(old))}時間から${show(mean(now))}時間に変わりました。中央値は、${show(median(old))}時間のまま変わりません。平均は、大きく外れた値に引っぱられやすいのです。`),
       h("div", { class: "row" }, h("button", { class: "btn main", onclick: toHist }, "ヒストグラムにする"))));
-    g.say("……すばらしい。これなら、安心して、しまえます。", "proud"); confetti();
+    g.say("……すばらしい。これなら、安心して、しまえます。", "proud"); if (!again) confetti();
   }
 
   function drawSide(focus = true): void {
@@ -102,8 +102,8 @@ export function cleanLab(toHist: () => void): HTMLElement {
           out.replaceChildren(note(false, "もう一度考えよう", act === "fix" && i.act === "fix" ? `用紙の値と、きまりの単位「${col(c).unit || "選択肢"}」を見比べましょう。` : wrong(i, act)));
           g.say("……お待ちを。わけを、いっしょに、考えましょう。", "think"); return;
         }
-        table.done.add(i); if (hinted === i) hinted = null;
-        if (act === "fix") r[c] = i.value!; else if (act === "blank") r[c] = ""; else if (act === "drop") { table.gone.add(row); sel = null; }
+        apply(i, row); keep(); if (hinted === i) hinted = null;
+        if (act === "drop") sel = null;
         if (c !== "no" && c !== "way") view = c;
         refresh();
         if (table.done.size === ISSUES.length) { sel = null; drawTable(); finish(); side.querySelector<HTMLElement>("button")?.focus({ preventScroll: true }); side.scrollIntoView({ block: "nearest" }); return; }
@@ -128,7 +128,7 @@ export function cleanLab(toHist: () => void): HTMLElement {
     g.say(`……「${col(hinted.col).name}」の列を、見てください。${how}。もう一度押すと、番号も教えます。`, "think");
     drawTable();
   }
-  refresh(); side.append(rules());
+  refresh(); if (table.done.size === ISSUES.length) finish(true); else side.append(rules());
   return h("div", {}, g.el,
     h("div", { class: "work" },
       h("div", { class: "panel sheet" }, dust, h("div", { class: "row small" }, h("button", { class: "btn", onclick: hint }, "ヒント"), h("button", { class: "btn", onclick: () => save("アンケート_はじめ.csv", csv(ROWS)) }, "はじめの表を保存"), h("button", { class: "btn", onclick: () => save("アンケート_整理後.csv", csv(live())) }, "いまの表を保存")),

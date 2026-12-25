@@ -28,15 +28,16 @@ const FROM: { t: string; a: "一次データ" | "二次データ"; open?: true; 
 export const KIND_ALL = THINGS.length + FROM.length;
 
 export function kindLab(): HTMLElement {
-  const order = shuffle(THINGS), g = guide(SCENE, shimau, "シマウ館長", "データの種類を分けよう", "……館長の、シマウです。データは、種類によって、できる計算がちがいます。まず、棚に分けましょう。");
+  const ask = (x: (typeof THINGS)[number]): string => `「${x.t}」の尺度`, mixed = shuffle(THINGS), put = mixed.filter((x) => log.kind.solved(ask(x)));
+  const order = [...put, ...mixed.filter((x) => !put.includes(x))], g = guide(SCENE, shimau, "シマウ館長", "データの種類を分けよう", "……館長の、シマウです。データは、種類によって、できる計算がちがいます。まず、棚に分けましょう。");
   const shelf = new Map(NAMES.map((n) => [n, h("ul", { "aria-label": `${n}の棚` })]));
   const card = h("div", { class: "slip" }), out = h("div", { "aria-live": "polite" }), top = h("div");
-  let at = 0;
+  let at = Math.min(put.length, order.length - 1);
   const buttons = NAMES.map((n) => h("button", { class: "shelfbtn", onclick: () => judge(n) }, icon(SCALE[n]), h("b", {}, n), h("span", {}, ABOUT[n])));
   const next = h("button", { class: "btn main", hidden: true, onclick: () => { at++; draw(); } }, "次のカード");
   function judge(n: Scale): void {
     const x = order[at], good = n === x.a;
-    log.kind.add(`「${x.t}」の尺度`, n, x.a, good);
+    log.kind.add(ask(x), n, x.a, good);
     out.replaceChildren(note(good, good ? `正解：${x.a}` : "もう一度考えよう", good ? x.why : x.hint));
     g.say(good ? "……ぴったりです。棚に、しまいました。" : "……おや。もう一度、いっしょに、考えましょう。", good ? "happy" : "think");
     if (!good) return;
@@ -44,14 +45,17 @@ export function kindLab(): HTMLElement {
     buttons.forEach((b) => { b.disabled = true; });
     top.replaceChildren(stars(at + 1, order.length));
     if (at + 1 < order.length) { next.hidden = false; next.focus({ preventScroll: true }); }
-    else { out.append(note(true, "10枚とも片づきました", "上の2つ（名義、順序）は質的データ、下の2つ（間隔、比例）は量的データです。平均を計算できるのは、量的データだけ。順序尺度は、数字で書いてあっても、ふつうは順番として扱います。")); g.say("……みごとです。次は、集め方のちがいも、見てみましょう。", "proud"); confetti(); }
+    else { all(); g.say("……みごとです。次は、集め方のちがいも、見てみましょう。", "proud"); confetti(); }
   }
+  const all = (): void => { out.append(note(true, "10枚とも片づきました", "上の2つ（名義、順序）は質的データ、下の2つ（間隔、比例）は量的データです。平均を計算できるのは、量的データだけ。順序尺度は、数字で書いてあっても、ふつうは順番として扱います。")); };
   function draw(): void {
     const x = order[at];
     card.replaceChildren(h("span", { class: "sub" }, `${at + 1}枚目`), h("b", {}, x.t), h("span", {}, `例：${x.ex}`));
     out.replaceChildren(); next.hidden = true; buttons.forEach((b) => { b.disabled = false; });
   }
-  top.append(stars(0, order.length)); draw();
+  put.forEach((x) => shelf.get(x.a)!.append(h("li", {}, x.t)));
+  top.append(stars(put.length, order.length)); draw();
+  if (put.length === order.length) { buttons.forEach((b) => { b.disabled = true; }); all(); }
   const group = (title: string, text: string, a: number): HTMLElement => h("div", { class: "case" }, h("h3", {}, title, h("small", {}, text)), h("div", { class: "pair" }, ...[a, a + 1].map((i) => h("div", { class: "shelf" }, buttons[i], shelf.get(NAMES[i])))));
   return h("div", {}, g.el,
     h("div", { class: "panel sort" },
@@ -62,12 +66,16 @@ export function kindLab(): HTMLElement {
       h("ul", { class: "from" }, ...FROM.map((f) => {
         const say = h("div", { "aria-live": "polite" });
         const bs = (["一次データ", "二次データ"] as const).map((k) => h("button", { class: "btn", "aria-pressed": "false", onclick: () => {
+          log.kind.add(f.t, k, f.a, k === f.a);
+          mark(k);
+        } }, k));
+        const mark = (k: string): void => {
           const good = k === f.a;
-          log.kind.add(f.t, k, f.a, good);
           bs.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === k)));
           if (good) bs.forEach((b) => { b.disabled = true; });
           say.replaceChildren(h("p", { class: good ? "yes" : "no" }, h("b", {}, good ? (f.open ? "正解。オープンデータ：" : "正解。") : "ちがいます。"), good ? f.why : "そのデータを集めたのは、だれでしょう。"));
-        } }, k));
+        };
+        if (log.kind.solved(f.t)) mark(f.a);
         return h("li", {}, h("p", {}, f.t), h("div", { class: "row" }, ...bs), say);
       }))));
 }

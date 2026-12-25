@@ -1,5 +1,5 @@
 import { openRecord, type Part } from "../../shared/record.ts";
-import { begin, canSave, editStart, forget, getDraft, lastSave, rest, setDraft, setup, store, wake, type Save } from "../../shared/story.ts";
+import { begin, canSave, editStart, getDraft, lastSave, rest, save, setDraft, setup, store, wake, type Save } from "../../shared/story.ts";
 import { hero, hokorin, nejimaru, pachi, type Mood } from "./chars.ts";
 import { chapter1, prologue } from "./ch1.ts";
 import { chapter2 } from "./ch2.ts";
@@ -47,7 +47,7 @@ function result(i: number, found: number): Promise<boolean> {
   wake();
   const c = CH[i]!, n = c.quizzes.filter((q) => first.get(q)).length, next = CH[i + 1], e = $("#end");
   total.ok += n; total.quiz += c.quizzes.length; total.found += found; total.extra += 2;
-  e.innerHTML = `<div class="sheet"><p class="chap">${i + 1}章 ${c.name}</p><h1>クリア！</h1><div class="duo">${quartet("happy", "happy", "happy", "happy")}</div><p class="score"></p><h2>この章でわかったこと</h2><ul></ul>${next ? "" : `<p class="nextc"></p>`}<div class="think"><label for="why"></label><textarea id="why" maxlength="300"></textarea><p>${canSave ? "記録は、このブラウザに残ります。ほかの人も使うパソコンでは、提出したあと、タイトルの「つづきと記録を消す」で消そう。" : "記録は、この画面を閉じると消えます。提出する人は、その前に保存しよう。"}</p><button class="big sub rec">記録を見る・提出する</button></div><button class="big next">${next ? `${i + 2}章 ${next.name}へ` : "タイトルに戻る"}</button>${next ? `<button class="big sub quit">今日はここまで</button>` : ""}</div>`;
+  e.innerHTML = `<div class="sheet"><p class="chap">${i + 1}章 ${c.name}</p><h1>クリア！</h1><div class="duo">${quartet("happy", "happy", "happy", "happy")}</div><p class="score"></p><h2>この章でわかったこと</h2><ul></ul>${next ? "" : `<p class="nextc"></p>`}<div class="think"><label for="why"></label><textarea id="why" maxlength="300"></textarea><p>${canSave ? "記録は、このブラウザに残ります。ほかの人も使うパソコンでは、提出したあと、「メニュー」の「記録を消す」で消そう。" : "記録は、この画面を閉じると消えます。その前に、「メニュー」の「つづきを保存」を押そう。"}</p><button class="big sub rec">記録を見る・提出する</button></div><button class="big next">${next ? `${i + 2}章 ${next.name}へ` : "タイトルに戻る"}</button>${next ? `<button class="big sub quit">今日はここまで</button>` : ""}</div>`;
   rich($(".score", e), `クイズ 一発正解 **${n} / ${c.quizzes.length}**　寄り道の発見 **${found} / 2**`);
   $("ul", e).replaceChildren(...c.facts.map((f) => { const li = document.createElement("li"); rich(li, f); return li; }));
   if (!next) rich($(".nextc", e), `**おしまい。** 遊んだ章の合計：クイズ一発正解 **${total.ok} / ${total.quiz}**　寄り道 **${total.found} / ${total.extra}**`);
@@ -127,7 +127,6 @@ function door(): void {
   again.textContent = done ? "記録を見る" : `つづきから（${s.ch + 1}章${me}）`;
   again.onclick = () => (done ? openRecord(document.title, s.start.memo.me === "ななし" ? "" : s.start.memo.me, s.start.parts, () => store(s)) : void play(s.ch, s));
 }
-$<HTMLButtonElement>("#forget").onclick = () => { forget(); door(); $("#start").focus({ preventScroll: true }); };
 $<HTMLButtonElement>("#start").onclick = () => void play(0);
 const pick = $("#pick");
 $("#list").replaceChildren(...CH.map((c, i) => {
@@ -143,3 +142,4 @@ $("#list").replaceChildren(...CH.map((c, i) => {
 $<HTMLButtonElement>("#choose").onclick = () => { pick.hidden = false; $("#menu").hidden = true; $<HTMLInputElement>("#nick0").focus({ preventScroll: true }); };
 $<HTMLButtonElement>("#back").onclick = () => { pick.hidden = true; $("#menu").hidden = false; };
 door();
+save();

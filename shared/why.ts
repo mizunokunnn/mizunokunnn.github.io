@@ -1,6 +1,7 @@
 /** 課題ごとの「なぜそうしたか」と、提出用の記録。答えが合うだけで終わりやすい道具（Python、SQL、論理回路、データ分析）で使う。
- *  共用の端末で次の人に見えないよう、sessionStorage に置き、タブを閉じると消える。外部には何も送らない */
+ *  共通のセーブ（save.ts）と同じ所に残すので、続きからできる。外部には何も送らない */
 import type { Part } from "./record.ts";
+import { disk, fit } from "./save.ts";
 
 export interface Entry {
   title: string;
@@ -16,27 +17,21 @@ export interface Entry {
 }
 
 const STUCK = "どこまでできたか。どこで困っているか。";
-const NOTE = "自分の言葉で書こう。「記録を提出用に出す」の画像に入ります。タブを閉じると消えます。";
+const NOTE = "自分の言葉で書こう。「記録を提出用に出す」の画像に入ります。";
+
+const BLANK: Entry = { title: "", tries: 0, ok: false, hints: 0, seen: false, work: "", why: "" };
 
 export class Notes {
   private readonly all: Map<string, Entry>;
 
   constructor(private readonly key: string, private readonly asks: Record<string, string>) {
-    let saved: [string, Entry][] = [];
-    try {
-      saved = JSON.parse(sessionStorage.getItem(key) ?? "[]");
-    } catch {
-      // 読めない端末では、記録なしで始める
-    }
-    this.all = new Map(saved);
+    const saved = disk.json(key);
+    const known = (row: unknown): row is [string, unknown] => Array.isArray(row) && typeof row[0] === "string";
+    this.all = new Map((Array.isArray(saved) ? saved : []).filter(known).map(([id, entry]) => [id, fit(BLANK, entry)]));
   }
 
   private keep(): void {
-    try {
-      sessionStorage.setItem(this.key, JSON.stringify([...this.all]));
-    } catch {
-      // 保存できない端末では、画面を開いている間だけ覚えておく
-    }
+    disk.put(this.key, [...this.all]);
   }
 
   get(id: string): Entry | undefined {
@@ -68,7 +63,7 @@ export class Notes {
 
   private open(id: string, title: string): Entry {
     let entry = this.all.get(id);
-    if (!entry) this.all.set(id, (entry = { title, tries: 0, ok: false, hints: 0, seen: false, work: "", why: "" }));
+    if (!entry) this.all.set(id, (entry = { ...BLANK, title }));
     return entry;
   }
 
@@ -116,16 +111,5 @@ export class Notes {
     const tried = order.filter((id) => this.all.get(id)?.tries);
     tried.forEach((id, i) => (this.all.get(id)!.why = parts[i + 1].text));
     this.keep();
-  }
-
-  /** 全部消す。返す関数を呼ぶと、元に戻る */
-  clear(): () => void {
-    const before = [...this.all];
-    this.all.clear();
-    this.keep();
-    return () => {
-      before.forEach(([id, entry]) => this.all.set(id, entry));
-      this.keep();
-    };
   }
 }

@@ -224,11 +224,9 @@ span.tile{font-size:20px}
 .think p{font-size:15px}.think .rec{display:block;margin:8px auto 0;min-height:46px;font-size:17px;padding:5px 18px}
 #title #saved{width:min(560px,100%);margin:18px 0 0;font-size:16px;line-height:1.6;background:#fffaf0dd;border-radius:14px;padding:8px 14px}
 #title:has(#pick:not([hidden])) #saved{order:1}
-#forget{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 14px;min-height:44px}
 .sheet .quit{margin-top:14px}
 .furi #line{line-height:1.95}.furi :is(.card .lead,.card .tip,.sheet li){line-height:1.9}
 #menu:has(#resume:not([hidden])) .big{font-size:20px;padding:8px 20px}
 #menu #resume{white-space:nowrap}
-#forget{display:block;margin:4px auto 0}
 .furi :is(.fact,.row,.big-card,.seg button){word-break:normal;overflow-wrap:anywhere;min-width:0}
 .keys+.big{margin-top:12px}.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.keys .row{width:auto}.keys .wide{grid-column:span 2;font-size:18px}

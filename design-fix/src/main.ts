@@ -1,6 +1,7 @@
 import { h, tabs } from "../../shared/lab/lab.ts";
 import { girl, sora } from "../../shared/lab/people.ts";
 import { guide, icon, opening } from "../../shared/lab/stage.ts";
+import { savesOf } from "../../shared/lab/saves.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { BAND, haru, SCENE, TAB } from "./art.ts";
 import { check } from "./check.ts";
@@ -9,11 +10,11 @@ import { still } from "./draw.ts";
 import { learn } from "./learn.ts";
 import { METHOD_NAMES, methods } from "./methods.ts";
 import { screen } from "./screen.ts";
-import { forget, keep, sheet, state } from "./state.ts";
+import { KEY, keep, sheet, state } from "./state.ts";
 import { chosenWork, savePicture, work } from "./work.ts";
 
 const ASKS = ["直す前のポスターは、どこが見づらかったか。", "どの原則を使って、どう直したか。", "人の意見を聞いて、直した所や考えたこと。"];
-const box = h("div");
+const TITLE = "ダメなデザイン改善チャレンジ", box = h("div");
 function parts(): Part[] {
   const w = chosenWork(), fr = w ? state.friends[w.id] ?? [] : [], r = w ? check(w, sheet(w).items, sheet(w).bg) : [];
   const lines = LESSONS.map((l) => `${l.principle}：${state.sheets[l.id]?.done ? "直せた" : "まだ"}`).join("　");
@@ -33,9 +34,7 @@ function result(): void {
     w ? h("div", { class: "panel" }, h("h2", {}, w.title), h("div", { class: "pair" }, h("figure", {}, still(w, w.items, w.bg, "直す前のポスター"), h("figcaption", {}, "直す前")), h("figure", {}, still(w, sheet(w).items, sheet(w).bg, "直した後のポスター"), h("figcaption", {}, "直した後"))),
       h("div", { class: "row" }, h("button", { class: "btn", onclick: () => void savePicture(w).catch(() => { says.textContent = "画像にできませんでした。もう一度試してください。"; }) }, "作品を画像で保存"), says)) : h("div"),
     h("div", { class: "panel" }, ...areas, h("div", { class: "row", style: "margin-top:18px" },
-      h("button", { class: "btn main", onclick: () => { const p = parts(); openRecord("ダメなデザイン改善チャレンジ", "", p, () => { state.notes = p.slice(2).map((x) => x.text); keep(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"),
-      h("button", { class: "btn", onclick: () => { forget(); location.reload(); } }, "はじめからやる")),
-      h("p", { class: "sub" }, "途中の作業は、このタブを閉じると消えます。閉じる前に、作品と記録を保存しよう。")));
+      h("button", { class: "btn main", onclick: () => { const p = parts(); openRecord(TITLE, "", p, () => { state.notes = p.slice(2).map((x) => x.text); keep(); result(); }, "教材にもどる"); } }, "記録を提出用に出す"))));
 }
 function start(): void {
   const app = document.querySelector<HTMLElement>("#app")!;
@@ -47,7 +46,7 @@ function start(): void {
     { id: "method", title: "3つの手法", icon: icon(TAB.method), draw: methods },
     { id: "result", title: "まとめと提出", icon: icon(TAB.result), draw: () => box },
   ], (id) => id === "result" && result());
-  opening({ title: "ダメなデザイン|改善チャレンジ", copy: "読めない、伝わらない、押せない。そのデザイン、直せるだろうか？", scene: SCENE, cast: [girl("surprise"), haru("happy"), sora("think")] });
+  opening({ extra: savesOf(KEY, TITLE), title: "ダメなデザイン|改善チャレンジ", copy: "読めない、伝わらない、押せない。そのデザイン、直せるだろうか？", scene: SCENE, cast: [girl("surprise"), haru("happy"), sora("think")] });
 }
 // 文字の幅をはかって並べるので、書体の準備ができてから始める
 void Promise.all([400, 800].flatMap((w) => ["MPR", "MPR2"].map((f) => document.fonts.load(`${w} 20px ${f}`, "あ亜")))).catch(() => undefined).then(start);

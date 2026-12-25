@@ -1,6 +1,7 @@
 import { art, h, tabs } from "../../shared/lab/lab.ts";
 import { confetti, icon, opening } from "../../shared/lab/stage.ts";
-import { ask, askDone, askMiss, page, panel, quiz, result, saves, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
+import { ask, askDone, askMiss, page, panel, quiz, result, sortDone, sorter, sortMiss, store, terms, write, type Base, type Sort } from "../../shared/lab/kit.ts";
+import { saves } from "../../shared/lab/saves.ts";
 import { girl } from "../../shared/lab/people.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { penguin, PEOPLE, photo, PLAZA, rajimaru, SCENE, TAB } from "./art.ts";
@@ -173,5 +174,5 @@ const show = tabs(app, TABS.map((t) => ({ id: t.id, title: t.title, icon: icon(T
 const resume = (): void => show((TABS.find((t) => !t.done()) ?? TABS[5]).id);
 if (!location.hash && st.restored) resume();
 marks();
-const fromFile = saves(st, app, TITLE, () => { praised = false; for (const t of TABS) t.draw(); resume(); marks(); });
+const fromFile = saves(st.source(TITLE, () => { praised = false; for (const t of TABS) t.draw(); resume(); marks(); }));
 opening({ title: "うわさの|出どころを|さがせ！", copy: "町に流れるニュースを、くらべて、調べて、確かめよう（メディアの特性と信頼性）", scene: SCENE, cast: [girl("surprise"), rajimaru("happy"), penguin("normal")], button: st.restored ? "つづきから" : undefined, extra: fromFile });

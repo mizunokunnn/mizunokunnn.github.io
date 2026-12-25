@@ -7,6 +7,7 @@ import { art, h, save } from "../../shared/lab/lab.ts";
 import { ART } from "./art.ts";
 import { Challenge, type Code, keep, kept, starter } from "./challenge.ts";
 import { type Page, type Task, TASKS } from "./tasks.ts";
+import { disk, keyed, mount, strings } from "../../shared/save.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { cssProblem, htmlProblem, points, type Point } from "./check.ts";
 import { PICTURES } from "./pictures.ts";
@@ -16,7 +17,8 @@ import { darkTheme } from "./theme.ts";
 const app = document.querySelector<HTMLElement>("#app")!, KEY = "web-studio";
 interface Work { html: string; css: string; files: Record<string, { data: string; from: string }> }
 let work: Work = { html: HTML0, css: CSS0, files: {} };
-try { const old = JSON.parse(localStorage.getItem(KEY) ?? "null") as Work | null; if (old && typeof old.html === "string" && typeof old.css === "string" && old.files) work = old; } catch { /* 保存できない端末でも、そのまま使える */ }
+const old = disk.json(KEY) as Work | null;
+if (typeof old?.html === "string" && typeof old.css === "string" && old.files && typeof old.files === "object") work = { html: old.html, css: old.css, files: Object.fromEntries(Object.entries(old.files).filter(([, f]) => typeof f?.data === "string" && f.data.startsWith("data:image/") && typeof f.from === "string")) };
 
 /** 開いている課題。null なら自分の作品。自分の画像（files）は両方で使う */
 let task: Task | null = null;
@@ -74,7 +76,7 @@ function render(): void {
 }
 function store(): void {
   if (task) keep(task, work); else free = work;
-  try { localStorage.setItem(KEY, JSON.stringify(free)); } catch { /* 画像が大きいと保存できないことがある。「保存」ボタンは使える */ }
+  disk.put(KEY, free); // 画像が大きくて端末に残せないときも、「つづきを保存」のファイルには入る
 }
 function changed(): void {
   clearTimeout(timer);
@@ -208,29 +210,31 @@ const review: Part[] = [
   { title: "友だちの作品を見て", score: `見る所：${PEERS.join("、")}`, items: [], ask: "だれの作品の、どこがよかったか。もっとよくする案を1つ書こう。", text: "" },
   { title: "もらった意見から", score: "", items: [], ask: "友だちの意見を受けて、どこをどう直したか。", text: "" },
 ];
+const notes = strings(disk.json(`${KEY}:notes`)), keepNotes = (): void => disk.put(`${KEY}:notes`, review.map((p) => p.text));
+review.forEach((p, i) => { p.text = notes[i] ?? ""; });
 function submit(): void {
   const done = (l: Point[]): string => `${l.filter((p) => p.done).length} / ${l.length}`;
   const used = Object.entries(work.files).filter(([n]) => work.html.includes(n)).map(([n, f]) => `${n}：${f.from}`);
   if (task) openTask(null);
   review[0].score = `題名：${title()}\n目標の達成 HTML ${done(now.html)}　CSS ${done(now.css)}\n課題のクリア ${challenge.score()}\n使った自分の画像 ${used.length ? `\n${used.join("\n")}` : "なし"}`;
-  openRecord("Webページ工房", "", review, undefined, "教材にもどる");
+  openRecord("Webページ工房", "", review, keepNotes, "教材にもどる");
 }
 
 // 文字の大きさ。プレイグラウンドと同じ設定を使う
 let size = 18;
-try { size = Number(localStorage.getItem("size")) || 18; } catch { /* 覚えられない端末では、毎回18から */ }
+size = Number(disk.read("size")) || 18;
 function resize(change: number): void {
   size = Math.min(36, Math.max(12, size + change));
   document.documentElement.style.setProperty("--size", `${size}px`);
   views.html.requestMeasure(); views.css.requestMeasure();
-  if (change) try { localStorage.setItem("size", String(size)); } catch { /* 同上 */ }
+  if (change) disk.write("size", String(size));
 }
 document.querySelector("#tools")!.append(
   h("button", { class: "go", onclick: () => challenge.open() }, "課題"),
   h("button", { class: "own", onclick: () => swap(SAMPLE_HTML, SAMPLE_CSS, "見本を開きました。") }, "見本を開く"),
   h("button", { class: "own", onclick: submit }, "ふり返りを提出"),
-  h("button", { class: "own", onclick: () => opener.click() }, "ファイルを開く"), opener,
-  h("button", { onclick: exportPage }, "保存"),
+  h("button", { class: "own", onclick: () => opener.click() }, "作品を開く"), opener,
+  h("button", { onclick: exportPage }, "作品を保存"),
   h("span", { class: "size", role: "group", "aria-label": "文字の大きさ" }, h("button", { "aria-label": "文字を小さく", onclick: () => resize(-2) }, "A−"), h("button", { "aria-label": "文字を大きく", onclick: () => resize(2) }, "A＋")));
 const reset = h("button", { class: "plain", onclick: () => { const c: Code = task ? starter(task) : { html: HTML0, css: CSS0 }; swap(c.html, c.css, task ? "最初の状態に戻しました。" : "ひな形に戻しました。"); } }, "ひな形に戻す");
 const pane = h("section", { id: "result", "aria-label": "できあがり" });
@@ -243,3 +247,4 @@ document.body.append(bar, challenge.list, ...probes);
 window.addEventListener("hashchange", fromAddress);
 showGuide("goals"); drawPictures(); choose("html"); resize(0); render();
 fromAddress();
+mount(keyed({ app: KEY, title: "Webページ工房", keys: (k) => k === KEY || k.startsWith(`${KEY}:`), flush: store }), document.querySelector<HTMLElement>("#tools")!, (note) => app.before(note));
