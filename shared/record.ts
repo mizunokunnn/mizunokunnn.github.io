@@ -23,25 +23,26 @@ export interface Sheet {
   effort: string; ask: string; text: string;
 }
 
+/** クラス名はどれも rec- で始める。教材の側の .bar や .sheet などの見た目が、この画面に混ざらないようにするため */
 const CSS = `#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9edf1;color:#222;padding:16px 12px 40px;font-size:16px;line-height:1.6;text-align:left;font-weight:400;user-select:text;-webkit-user-select:text}
 #rec *{box-sizing:border-box;margin:0}
-#rec .bar{max-width:760px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#rec .bar{border:0;padding:0;min-height:0}#rec .bar button{font:inherit;font-weight:700;color:#fff;background:#1d5fae;border:2px solid #1d5fae;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:none}
-#rec .bar button.sub{background:#fff;color:#1d5fae}
-#rec .bar p{flex-basis:100%;font-size:15px}
-#rec .doc{max-width:760px;margin:0 auto;background:#fff;border:1px solid #b9c2cb;padding:24px 26px}
+#rec .rec-bar{max-width:760px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#rec .rec-bar{border:0;padding:0;min-height:0}#rec .rec-bar button{font:inherit;font-weight:700;color:#fff;background:#1d5fae;border:2px solid #1d5fae;border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:none}
+#rec .rec-bar button.rec-sub{background:#fff;color:#1d5fae}
+#rec .rec-bar p{flex-basis:100%;font-size:15px}
+#rec .rec-doc{max-width:760px;margin:0 auto;background:#fff;border:1px solid #b9c2cb;padding:24px 26px}
 #rec h2{font-size:22px;font-weight:700;white-space:normal}#rec h3{font-size:18px;font-weight:700;margin-top:20px;padding-bottom:3px;border-bottom:2px solid #1d5fae}
-#rec .who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px}
-#rec .who input{font:inherit;flex:1 1 220px;min-width:0;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}
+#rec .rec-who{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px}
+#rec .rec-who input{font:inherit;flex:1 1 220px;min-width:0;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}
 #rec ol{padding-left:1.5em;margin-top:6px}#rec li{margin-top:6px;white-space:pre-wrap}#rec li span{display:block}
 #rec h4{margin-top:10px;font-size:15px;font-weight:700}#rec p{white-space:pre-wrap}
 #rec pre{margin-top:4px;padding:8px 12px;border:1px solid #b9c2cb;background:#f5f7f9;color:#222;font:15px/1.6 var(--mono,Consolas,Menlo,"MS Gothic",monospace);white-space:pre-wrap;overflow-wrap:anywhere}
-#rec .fig{display:block;max-width:100%;max-height:420px;margin-top:8px}
-#rec .sheet{margin-top:14px;padding:4px 16px 14px;border:3px solid #1d5fae}#rec .sheet h3{border:0;padding:0;margin-top:12px}#rec .sheet .mark{float:right;margin:10px 0 0 14px;padding:2px 14px;border:2px solid #1d5fae;font-weight:700}#rec .sheet .mark b{font-size:26px}
-#rec .sheet .small{font-size:14px;color:#555}#rec select{font:inherit;display:block;width:100%;min-height:44px;margin:4px 0 6px;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}#rec .sheet .read{margin-top:4px;padding-left:12px;border-left:5px solid #8fa3b5}
-#rec .ask{margin-top:10px;font-weight:700}#rec textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222;min-height:84px;resize:vertical}
-#rec .copy{display:none;white-space:pre-wrap;border:1px solid #7c8894;min-height:84px;padding:8px 10px;margin-top:4px}
-@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .bar,#rec select,#rec .pick{display:none!important}#rec .sheet{break-inside:avoid}#rec .doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .copy{display:block}#rec li,#rec .ask,#rec .fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
+#rec .rec-fig{display:block;max-width:100%;max-height:420px;margin-top:8px}
+#rec .rec-sheet{margin-top:14px;padding:4px 16px 14px;border:3px solid #1d5fae}#rec .rec-sheet h3{border:0;padding:0;margin-top:12px}#rec .rec-sheet .rec-mark{float:right;margin:10px 0 0 14px;padding:2px 14px;border:2px solid #1d5fae;font-weight:700}#rec .rec-sheet .rec-mark b{font-size:26px}
+#rec .rec-sheet .rec-small{font-size:14px;color:#555}#rec select{font:inherit;display:block;width:100%;min-height:44px;margin:4px 0 6px;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}#rec .rec-sheet .rec-read{margin-top:4px;padding-left:12px;border-left:5px solid #8fa3b5}
+#rec .rec-ask{margin-top:10px;font-weight:700}#rec textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222;min-height:84px;resize:vertical}
+#rec .rec-copy{display:none;white-space:pre-wrap;border:1px solid #7c8894;min-height:84px;padding:8px 10px;margin-top:4px}
+@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .rec-bar,#rec select,#rec .rec-pick{display:none!important}#rec .rec-sheet{break-inside:avoid}#rec .rec-doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .rec-copy{display:block}#rec li,#rec .rec-ask,#rec .rec-fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = ""): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -138,10 +139,10 @@ function paint(game: string, when: string, nick: string, parts: Part[]): HTMLCan
 
 /** 画面に出す評価欄。refresh は、下の理由を書き直したときに呼ぶ */
 function sheetBox(s: Sheet): { box: HTMLElement; refresh: () => void } {
-  const box = el("div", "", "sheet"), mark = el("p", "", "mark"), pick = el("select"), read = el("div", "", "read");
-  const small = (t: string): HTMLElement => el("p", t, "small");
+  const box = el("div", "", "rec-sheet"), mark = el("p", "", "rec-mark"), pick = el("select"), read = el("div", "", "rec-read");
+  const small = (t: string): HTMLElement => el("p", t, "rec-small");
   if (s.mark) mark.append("目安 ", el("b", s.mark)); else mark.textContent = markText(s);
-  const label = el("label", "先生に読んでもらう理由を1つ選ぼう", "pick"), area = el("textarea"), copy = el("div", s.text, "copy"), ask = el("label", s.ask, "ask");
+  const label = el("label", "先生に読んでもらう理由を1つ選ぼう", "rec-pick"), area = el("textarea"), copy = el("div", s.text, "rec-copy"), ask = el("label", s.ask, "rec-ask");
   pick.id = "rec-pick"; label.htmlFor = pick.id; label.style.display = "block";
   pick.append(new Option("選ばない（いちばん長い文が入る）", "-1"), ...s.options.map((p, i) => new Option(p.title, String(i))));
   const refresh = (): void => {
@@ -149,7 +150,7 @@ function sheetBox(s: Sheet): { box: HTMLElement; refresh: () => void } {
     if (!s.options[s.choice]?.text.trim()) s.choice = -1;
     pick.value = String(s.choice);
     const good = best(s);
-    read.replaceChildren(...(good ? [small(`${good.title}　${good.score}`), el("p", good.ask, "ask"), el("p", good.text)] : [el("p", NOTHING)]));
+    read.replaceChildren(...(good ? [small(`${good.title}　${good.score}`), el("p", good.ask, "rec-ask"), el("p", good.text)] : [el("p", NOTHING)]));
   };
   pick.onchange = () => { s.choice = Number(pick.value); refresh(); };
   area.id = "rec-reflect"; ask.htmlFor = area.id; ask.style.display = "block"; area.maxLength = 300; area.value = s.text;
@@ -167,8 +168,8 @@ export function openRecord(game: string, nick: string, parts: Part[], onClose?: 
   // ゲーム側のキー操作に、この画面での入力が伝わらないようにする
   for (const k of ["keydown", "keyup", "pointerdown"]) root.addEventListener(k, (e) => { e.stopPropagation(); if ((e as KeyboardEvent).key === "Escape") close(); });
   const close = (): void => { root.remove(); onClose?.(); back?.focus({ preventScroll: true }); };
-  const bar = el("div", "", "bar"), note = el("p"); note.setAttribute("aria-live", "polite");
-  const shot = el("button", "画像で保存"), print = el("button", "印刷する", "sub"), quit = el("button", quitText, "sub");
+  const bar = el("div", "", "rec-bar"), note = el("p"); note.setAttribute("aria-live", "polite");
+  const shot = el("button", "画像で保存"), print = el("button", "印刷する", "rec-sub"), quit = el("button", quitText, "rec-sub");
   note.textContent = "組・番号・名前を入れて「画像で保存」を押し、できた画像をTeamsの課題に添付して提出しよう。この画面からは、どこにも送られません。";
   shot.onclick = () => paint(game, when, nick, parts).toBlob((b) => {
     if (!b) { note.textContent = "画像を作れませんでした。「印刷する」を使ってください。"; return; }
@@ -181,7 +182,7 @@ export function openRecord(game: string, nick: string, parts: Part[], onClose?: 
   print.onclick = () => window.print();
   quit.onclick = close;
   bar.append(shot, print, quit, note);
-  const doc = el("div", "", "doc"), who = el("div", "", "who"), lab = el("label", "組・番号・名前"), inp = el("input");
+  const doc = el("div", "", "rec-doc"), who = el("div", "", "rec-who"), lab = el("label", "組・番号・名前"), inp = el("input");
   inp.id = "rec-who"; inp.maxLength = 30; inp.autocomplete = "off"; inp.placeholder = "例 1年2組3番 情報花子"; inp.value = owner; lab.htmlFor = inp.id;
   inp.oninput = () => { owner = inp.value; };
   who.append(lab, inp);
@@ -196,10 +197,10 @@ export function openRecord(game: string, nick: string, parts: Part[], onClose?: 
       for (const it of p.items) { const li = el("li", it.q); li.append(...lines(it).map((t) => el("span", t))); ol.append(li); }
       doc.append(el("p", "まちがえた問題と、最初の答え"), ol);
     }
-    if (p.image) { p.image.className = "fig"; doc.append(p.image); }
+    if (p.image) { p.image.className = "rec-fig"; doc.append(p.image); }
     if (p.code) doc.append(el("h4", p.codeTitle ?? "書いたコード"), el("pre", p.code));
     if (!p.ask) return;
-    const l = el("label", p.ask, "ask"), t = el("textarea"), copy = el("div", p.text, "copy");
+    const l = el("label", p.ask, "rec-ask"), t = el("textarea"), copy = el("div", p.text, "rec-copy");
     l.style.display = "block"; t.id = `rec-t${i}`; l.htmlFor = t.id; t.maxLength = 300; t.value = p.text;
     t.oninput = () => { p.text = t.value; copy.textContent = t.value; top?.refresh(); };
     doc.append(l, t, copy);

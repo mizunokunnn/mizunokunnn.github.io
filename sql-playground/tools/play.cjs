@@ -103,8 +103,8 @@ const ok = (pass, name, more = "") => {
   });
   // 3観点の評価欄
   await page.click("#record");
-  const sheet = () => page.textContent("#rec .sheet .read");
-  ok((await page.locator("#rec .doc > *").nth(3).getAttribute("class")) === "sheet", "評価欄が一番上にある");
+  const sheet = () => page.textContent("#rec .rec-sheet .rec-read");
+  ok((await page.locator("#rec .rec-doc > *").nth(3).getAttribute("class")) === "rec-sheet", "評価欄が一番上にある");
   ok((await sheet()).includes("3館の県も入れたいから。"), "選ばなければ、書いてある文が入る", await sheet());
   await page.locator("#rec textarea").nth(1).fill("全部の列を見たいから、星印にした。長い文。");
   ok((await sheet()).includes("星印"), "下で書き直すと、評価欄も変わる");
@@ -112,12 +112,12 @@ const ok = (pass, name, more = "") => {
   ok((await sheet()).includes("3館の県も入れたいから。"), "選んだ文に変わる");
   await page.fill("#rec-reflect", "文字を囲み忘れた。エラーの行を見て直した。");
   await page.fill("#rec-who", "1年2組3番 情報花子");
-  const [paper] = await Promise.all([page.waitForEvent("download"), page.click("#rec .bar button >> nth=0")]);
+  const [paper] = await Promise.all([page.waitForEvent("download"), page.click("#rec .rec-bar button >> nth=0")]);
   if (shots) { await paper.saveAs(`${shots}/sheet.png`); await page.screenshot({ path: `${shots}/sheet-screen.png` }); await page.pdf({ path: `${shots}/sheet.pdf`, format: "A4" }).catch(() => {}); }
-  await page.click("#rec .bar button >> nth=2");
+  await page.click("#rec .rec-bar button >> nth=2");
   await page.click("#record");
   ok((await page.inputValue("#rec-reflect")).startsWith("文字を囲み忘れた") && (await sheet()).includes("3館の県"), "選んだ文とふり返りが残る");
-  await page.click("#rec .bar button >> nth=2");
+  await page.click("#rec .rec-bar button >> nth=2");
   await page.reload();
   await page.selectOption("#task select", "cinema");
   ok((await page.inputValue("#task .why textarea")) === "3館の県も入れたいから。", "読みこみ直しても理由が残る");

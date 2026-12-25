@@ -68,8 +68,8 @@ const ok = (pass, name, more = "") => {
     wants: ["2. ラーメンの街を比べる", "WHERE 品目 = '焼肉'", "点がばらばらなので、いえない。", "コードは最初のまま", "相関係数", "自由研究", "pd.DataFrame"],
   });
   await page.click("#record");
-  ok(await page.evaluate(() => { const text = document.querySelector("#rec").innerText; return !text.includes("サイコロ") && !text.includes("import matplotlib") && document.querySelectorAll("#rec .fig").length === 2; }), "記録にのせるもの");
-  await page.click("#rec .bar button >> nth=2");
+  ok(await page.evaluate(() => { const text = document.querySelector("#rec").innerText; return !text.includes("サイコロ") && !text.includes("import matplotlib") && document.querySelectorAll("#rec .rec-fig").length === 2; }), "記録にのせるもの");
+  await page.click("#rec .rec-bar button >> nth=2");
   const head = 'import sqlite3\nimport pandas as pd\ncon = sqlite3.connect("opendata.sqlite")\n';
   const bad = {
     列名: head + 'df = pd.read_sql("SELECT 県名 FROM 都道府県", con)\nprint(df["人口"])',

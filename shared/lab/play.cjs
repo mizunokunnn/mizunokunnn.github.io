@@ -122,7 +122,7 @@ const SCRIPTS = {
     await page.fill("#r0", "ためし");
     await shot("e");
     await page.getByText("記録を提出用に出す").click();
-    ok(await page.evaluate(() => { const a = document.querySelector("#rec .who").getBoundingClientRect(), b = document.querySelector("#rec .doc").getBoundingClientRect(); return a.left >= b.left && a.bottom <= b.bottom; }), "名前の欄が記録の中にある");
+    ok(await page.evaluate(() => { const a = document.querySelector("#rec .rec-who").getBoundingClientRect(), b = document.querySelector("#rec .rec-doc").getBoundingClientRect(); return a.left >= b.left && a.bottom <= b.bottom; }), "名前の欄が記録の中にある");
     ok(/抽象化：できた/.test(await page.locator("#rec").textContent()) && /日にちが見やすい/.test(await page.locator("#rec").textContent()), "記録に移る");
     await page.locator("#rec textarea").first().fill("直した");
     await shot("f");
@@ -572,6 +572,7 @@ const SCRIPTS = {
     await page.getByLabel(/この端末に記録を残す/).check(); await page.evaluate(() => sessionStorage.clear()); await page.reload(); await tab("成績と提出");
     ok((await page.locator("#r0").inputValue()) === "ためし", "選ぶと端末に残る");
     await page.getByText("記録を提出用に出す").click(); const rec = await page.locator("#rec").textContent();
+    ok(await page.evaluate(() => { const b = document.querySelector("#rec .rec-bar").getBoundingClientRect(); return b.width > Math.min(700, innerWidth - 60) && b.height < 260; }), "提出画面のボタンと説明がつぶれない");
     ok(/4択問題/.test(rec) && /模擬テスト/.test(rec) && (part || /1回目 \d+ \/ 20点/.test(rec)), "記録に移る"); await page.getByText("教材にもどる").click();
     await page.getByLabel(/この端末に記録を残す/).uncheck(); ok(await page.evaluate(() => localStorage.length === 0), "外すと端末から消える");
     await page.getByText("記録を全部消す").click(); await page.getByText("本当に消す").click(); ok(/まだ解いていない/.test(await page.locator("#panel-result h2").first().textContent()), "記録を消せる");

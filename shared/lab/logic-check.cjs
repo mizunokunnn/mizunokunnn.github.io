@@ -64,8 +64,8 @@ const circuit = (ins, outs, gates, lines) => ({
   });
   await page.click("#record");
   ok(!(await page.locator("#rec").innerText()).includes("暗くなったら"), "線をつながない判定は数えない");
-  ok((await page.locator("#rec .fig").count()) === 6, "回路の図", String(await page.locator("#rec .fig").count()));
-  await page.click("#rec .bar button >> nth=2");
+  ok((await page.locator("#rec .rec-fig").count()) === 6, "回路の図", String(await page.locator("#rec .rec-fig").count()));
+  await page.click("#rec .rec-bar button >> nth=2");
   ok((await page.locator("#task h2").first().innerText()).includes("バス"), "閉じるとお題にもどる");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#menu");
