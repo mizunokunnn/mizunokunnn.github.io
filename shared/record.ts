@@ -15,14 +15,12 @@ export interface Part {
   sheet?: Sheet;
 }
 export interface Sheet {
-  /** 知識・技能の目安。課題が少なくて出せないときは空 */
-  rule: string; judge: () => { mark: "A" | "B" | "C" | ""; facts: string };
-  /** 目安の分母になる単元。授業の範囲に合わせて生徒が選ぶ。選んだものは記録にのる */
-  units: { name: string; size: number; on: boolean }[]; /** 生徒が自分で範囲を選んだ */ chosen: boolean;
+  /** 知識・技能。やった数とクリアした数。理由を書き直すたびに呼ぶ */
+  facts: () => string;
   /** 思考・判断・表現で読んでもらう理由を、この中から生徒が1つ選ぶ。choice が -1 なら、いちばん長い文を出す */
   options: Part[]; choice: number;
   /** 主体的に取り組む態度のふり返り */
-  effort: string; ask: string; text: string;
+  ask: string; text: string;
 }
 
 /** クラス名はどれも rec- で始める。教材の側の .bar や .sheet などの見た目が、この画面に混ざらないようにするため */
@@ -40,12 +38,11 @@ const CSS = `#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9
 #rec h4{margin-top:10px;font-size:15px;font-weight:700}#rec p{white-space:pre-wrap}
 #rec pre{margin-top:4px;padding:8px 12px;border:1px solid #b9c2cb;background:#f5f7f9;color:#222;font:15px/1.6 var(--mono,Consolas,Menlo,"MS Gothic",monospace);white-space:pre-wrap;overflow-wrap:anywhere}
 #rec .rec-fig{display:block;max-width:100%;max-height:420px;margin-top:8px}
-#rec .rec-sheet{margin-top:14px;padding:4px 16px 14px;border:3px solid #1d5fae}#rec .rec-sheet h3{border:0;padding:0;margin-top:12px}#rec .rec-sheet .rec-mark{float:right;margin:10px 0 0 14px;padding:2px 14px;border:2px solid #1d5fae;font-weight:700}#rec .rec-sheet .rec-mark b{font-size:26px}
-#rec .rec-range{clear:both;border:0;padding:6px 0;min-width:0}#rec .rec-range label{display:inline-flex;gap:6px;align-items:center;min-height:36px;margin-right:16px}#rec .rec-range input{width:20px;height:20px;accent-color:#1d5fae}
+#rec .rec-sheet{margin-top:14px;padding:4px 16px 14px;border:3px solid #1d5fae}#rec .rec-sheet h3{border:0;padding:0;margin-top:12px}
 #rec .rec-sheet .rec-small{font-size:14px;color:#555}#rec select{font:inherit;display:block;width:100%;min-height:44px;margin:4px 0 6px;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}#rec .rec-sheet .rec-read{margin-top:4px;padding-left:12px;border-left:5px solid #8fa3b5}
 #rec .rec-ask{margin-top:10px;font-weight:700}#rec textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222;min-height:84px;resize:vertical}
 #rec .rec-copy{display:none;white-space:pre-wrap;border:1px solid #7c8894;min-height:84px;padding:8px 10px;margin-top:4px}
-@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .rec-bar,#rec .rec-range,#rec select,#rec .rec-pick{display:none!important}#rec .rec-sheet{break-inside:avoid}#rec .rec-doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .rec-copy{display:block}#rec li,#rec .rec-ask,#rec .rec-fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
+@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .rec-bar,#rec select,#rec .rec-pick{display:none!important}#rec .rec-sheet{break-inside:avoid}#rec .rec-doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .rec-copy{display:block}#rec li,#rec .rec-ask,#rec .rec-fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = ""): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -64,7 +61,8 @@ const best = (s: Sheet): Part | undefined => {
   return s.options.filter((p) => p.text.trim()).sort((a, b) => b.text.trim().length - a.text.trim().length)[0];
 };
 const NAMES = ["知識・技能", "思考・判断・表現", "主体的に取り組む態度"];
-const markText = (s: Sheet): string => { const { mark } = s.judge(); return mark ? `目安 ${mark}` : "目安なし"; };
+/** 結果まで入った長いものは、下に出るので題名だけにする */
+const headOf = (p: Part): string => (p.score.includes("\n") ? p.title : `${p.title}　${p.score}`);
 const NOTHING = "（理由がまだ書かれていない）";
 /** 組・番号・名前は、記録を開きなおしても入れ直さずにすむように、画面を閉じるまで覚えておく */
 let owner = "";
@@ -93,14 +91,12 @@ function paint(game: string, when: string, nick: string, parts: Part[]): HTMLCan
     if (sheet) {
       const top = (y += 18), x = M + 20, good = best(sheet);
       const name = (t: string): void => put(t, 23, true, x, 14, "#1d5fae");
-      name(`${NAMES[0]}　　${markText(sheet)}`);
-      put(sheet.judge().facts, 21, false, x);
-      put(`目安の決め方：${sheet.rule}`, 16, false, x, 2, "#555");
+      name(NAMES[0]!);
+      put(sheet.facts(), 22, false, x);
       name(NAMES[1]!);
-      if (good) { put(`${good.title}　${good.score}`, 19, false, x, 0, "#555"); put(good.ask, 20, true, x); }
+      if (good) { put(headOf(good), 19, false, x, 0, "#555"); put(good.ask, 20, true, x); }
       put(good?.text ?? NOTHING, 22, false, x + 16, 2, good ? "#222" : "#777");
       name(NAMES[2]!);
-      put(sheet.effort, 19, false, x, 0, "#555");
       put(sheet.ask, 20, true, x);
       put(sheet.text || "（まだ書いていない）", 22, false, x + 16, 2, sheet.text ? "#222" : "#777");
       y += 14;
@@ -142,36 +138,23 @@ function paint(game: string, when: string, nick: string, parts: Part[]): HTMLCan
 
 /** 画面に出す評価欄。refresh は、下の理由を書き直したときに呼ぶ */
 function sheetBox(s: Sheet): { box: HTMLElement; refresh: () => void } {
-  const box = el("div", "", "rec-sheet"), mark = el("p", "", "rec-mark"), pick = el("select"), read = el("div", "", "rec-read");
+  const box = el("div", "", "rec-sheet"), pick = el("select"), read = el("div", "", "rec-read"), facts = el("p");
   const small = (t: string): HTMLElement => el("p", t, "rec-small");
-  const facts = el("p"), range = el("fieldset", "", "rec-range");
-  const judge = (): void => {
-    const now = s.judge();
-    mark.replaceChildren(...(now.mark ? ["目安 ", el("b", now.mark)] : [markText(s)]));
-    facts.textContent = now.facts;
-  };
-  range.append(el("legend", "授業でやった範囲を選ぼう"), ...s.units.map((u) => {
-    const l = el("label"), c = el("input");
-    c.type = "checkbox"; c.checked = u.on;
-    c.onchange = () => { u.on = c.checked; s.chosen = true; judge(); };
-    l.append(c, `${u.name}（${u.size}）`);
-    return l;
-  }));
-  judge();
   const label = el("label", "先生に読んでもらう理由を1つ選ぼう", "rec-pick"), area = el("textarea"), copy = el("div", s.text, "rec-copy"), ask = el("label", s.ask, "rec-ask");
   pick.id = "rec-pick"; label.htmlFor = pick.id; label.style.display = "block";
   pick.append(new Option("選ばない（いちばん長い文が入る）", "-1"), ...s.options.map((p, i) => new Option(p.title, String(i))));
   const refresh = (): void => {
+    facts.textContent = s.facts();
     s.options.forEach((p, i) => { const o = pick.options[i + 1]!; o.disabled = !p.text.trim(); o.textContent = p.title + (o.disabled ? "（まだ書いていない）" : ""); });
     if (!s.options[s.choice]?.text.trim()) s.choice = -1;
     pick.value = String(s.choice);
     const good = best(s);
-    read.replaceChildren(...(good ? [small(`${good.title}　${good.score}`), el("p", good.ask, "rec-ask"), el("p", good.text)] : [el("p", NOTHING)]));
+    read.replaceChildren(...(good ? [small(headOf(good)), el("p", good.ask, "rec-ask"), el("p", good.text)] : [el("p", NOTHING)]));
   };
   pick.onchange = () => { s.choice = Number(pick.value); refresh(); };
   area.id = "rec-reflect"; ask.htmlFor = area.id; ask.style.display = "block"; area.maxLength = 300; area.value = s.text;
   area.oninput = () => { s.text = copy.textContent = area.value; };
-  box.append(mark, el("h3", NAMES[0]), range, facts, small(`目安の決め方：${s.rule}`), el("h3", NAMES[1]), label, pick, read, el("h3", NAMES[2]), small(s.effort), ask, area, copy);
+  box.append(el("h3", NAMES[0]), facts, el("h3", NAMES[1]), label, pick, read, el("h3", NAMES[2]), ask, area, copy);
   refresh();
   return { box, refresh };
 }

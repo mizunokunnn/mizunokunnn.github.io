@@ -8,6 +8,7 @@ import { erDiagram } from "../../sql-playground/src/er.ts";
 import { type TableInfo, TABLES } from "../../sql-playground/src/schema.ts";
 import { openRecord, type Part } from "../../shared/record.ts";
 import { disk, keyed, mount } from "../../shared/save.ts";
+import { keepSheet, sheetOf } from "../../shared/grade.ts";
 import { Notes } from "../../shared/why.ts";
 import { ASKS } from "./asks.ts";
 import { explain } from "./errors.ts";
@@ -470,9 +471,12 @@ async function record(): Promise<void> {
       codeTitle: item ? "自分で書きかえた行" : "書いたコード",
     });
   }
-  if (!parts.length) parts.push({ title: "今回の結果", score: "まだ記録がない。コードを書きかえて実行するか、テーマの問いに答えると、ここに出る。", items: [], ask: "", text: "" });
+  const themes = [...parts];
+  const sheet = sheetOf(notes, ids, themes, () => (themes.length ? `${themes.length}テーマやって、${themes.filter((part) => part.text.trim()).length}テーマの問いに答えた` : "まだ記録がない。コードを書きかえて実行するか、テーマの問いに答えると、ここに出る。"));
+  parts.unshift({ title: "今回の結果", score: "", items: [], ask: "", text: "", sheet });
   openRecord("Pythonでデータ分析", "", parts, () => {
-    ids.forEach((id, i) => notes.write(id, parts[i].title, parts[i].text));
+    ids.forEach((id, i) => notes.write(id, parts[i + 1].title, parts[i + 1].text));
+    keepSheet(notes, ids, sheet);
     showTheme();
   }, "教材にもどる");
 }

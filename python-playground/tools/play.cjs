@@ -51,7 +51,7 @@ const ok = (pass, name, more = "") => {
   }
   await checkRecord(page, ok, {
     name: "python", out: shots, why: "動くか試した。",
-    wants: [`クリア ${TASKS.length}問`, "ちょうど120cmの人も乗れるから。", "2回目でクリア　ヒント 1つを見た", "ためし書き"],
+    wants: [`${TASKS.length}問やって、${TASKS.length}問クリア`, "ちょうど120cmの人も乗れるから。", "2回目でクリア　ヒント 1つを見た", "ためし書き"],
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await shot("python-phone");

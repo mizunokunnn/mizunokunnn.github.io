@@ -6,6 +6,7 @@ import { Decoration, type DecorationSet, keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { openRecord } from "../../shared/record.ts";
 import { arrived, disk, keyed, mount } from "../../shared/save.ts";
+import { keepSheet, taskSheet, tried } from "../../shared/grade.ts";
 import { Notes } from "../../shared/why.ts";
 import { ASKS } from "./asks.ts";
 import { Challenge, type Verdict } from "./challenge.ts";
@@ -483,11 +484,13 @@ function record(): void {
   if (program) halt("停止しました");
   const order = TASKS.map((task) => task.id);
   const parts = notes.parts(order, "問");
+  const sheet = (parts[0].sheet = taskSheet(notes, order, parts, "問"));
   const free = (challenge.current ? freeCode : editor.state.doc.toString()).trim();
   const own = free !== "" && SAMPLES.every((sample) => sample.code.trim() !== free);
   if (own) parts.push({ title: "自由に書いたコード", score: "", items: [], code: free, ask: ASKS.free, text: notes.get("free")?.why ?? "" });
   openRecord("Pythonプレイグラウンド", "", parts, () => {
     notes.take(parts, order);
+    keepSheet(notes, tried(notes, order), sheet);
     if (own) notes.write("free", "自由に書いたコード", parts.at(-1)!.text);
     // 結果の欄に出ている、理由を書く所にも、書き直した文を入れる
     for (const area of document.querySelectorAll<HTMLTextAreaElement>(".why textarea")) area.value = notes.get(area.id.slice(4))?.why ?? "";

@@ -65,9 +65,10 @@ const ok = (pass, name, more = "") => {
   await run('import pandas as pd\npd.DataFrame({"数": [1, 2]})');
   await checkRecord(page, ok, {
     name: "data", out: shots, why: "表を作れた。",
-    wants: ["2. ラーメンの街を比べる", "WHERE 品目 = '焼肉'", "点がばらばらなので、いえない。", "コードは最初のまま", "相関係数", "自由研究", "pd.DataFrame"],
+    wants: ["3テーマやって、1テーマの問いに答えた", "2. ラーメンの街を比べる", "WHERE 品目 = '焼肉'", "点がばらばらなので、いえない。", "コードは最初のまま", "相関係数", "自由研究", "pd.DataFrame"],
   });
   await page.click("#record");
+  ok((await page.textContent("#rec .rec-sheet")).includes("3テーマやって、2テーマの問いに答えた"), "答えを書くと、評価欄の数もふえる");
   ok(await page.evaluate(() => { const text = document.querySelector("#rec").innerText; return !text.includes("サイコロ") && !text.includes("import matplotlib") && document.querySelectorAll("#rec .rec-fig").length === 2; }), "記録にのせるもの");
   await page.click("#rec .rec-bar button >> nth=2");
   const head = 'import sqlite3\nimport pandas as pd\ncon = sqlite3.connect("opendata.sqlite")\n';

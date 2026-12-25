@@ -17,9 +17,11 @@ module.exports = async (page, ok, { name, wants, why, out }) => {
   }
   const last = page.locator("#rec textarea").last();
   await last.fill(why);
+  await page.fill("#rec-reflect", "つまずいた所のためし書き。");
   await page.click("#rec .rec-bar button >> nth=2");
   ok((await page.locator("#rec").count()) === 0, `${name} 記録を閉じる`);
   await page.click("#record");
   ok((await page.locator("#rec textarea").last().inputValue()) === why, `${name} 記録で書き直した文が残る`);
+  ok((await page.inputValue("#rec-reflect")) === "つまずいた所のためし書き。" && !(await page.textContent("#rec .rec-read")).includes("まだ書かれていない"), `${name} 評価欄のふり返りと理由が残る`);
   await page.click("#rec .rec-bar button >> nth=2");
 };

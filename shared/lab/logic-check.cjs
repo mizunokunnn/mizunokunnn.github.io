@@ -60,7 +60,7 @@ const circuit = (ins, outs, gates, lines) => ({
   await page.click("#judge");
   await checkRecord(page, ok, {
     name: "logic", out: shots, why: "階段の照明と同じ回路。",
-    wants: ["クリア 4問　とちゅう 1問", "お題3. 電子レンジ", "1回目でクリア　ヒント 1つを見た", "ドアが開いたまま動くと危ない", "どこで困っているか", "自由に作った回路"],
+    wants: ["5問やって、4問クリア", "お題3. 電子レンジ", "1回目でクリア　ヒント 1つを見た", "ドアが開いたまま動くと危ない", "どこで困っているか", "自由に作った回路"],
   });
   await page.click("#record");
   ok(!(await page.locator("#rec").innerText()).includes("暗くなったら"), "線をつながない判定は数えない");
