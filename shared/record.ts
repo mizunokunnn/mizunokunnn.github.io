@@ -60,7 +60,7 @@ const best = (s: Sheet): Part | undefined => {
   return s.options.filter((p) => p.text.trim()).sort((a, b) => b.text.trim().length - a.text.trim().length)[0];
 };
 const NAMES = ["知識・技能", "思考・判断・表現", "主体的に取り組む態度"];
-const markText = (s: Sheet): string => (s.mark ? `目安 ${s.mark}` : "目安なし（課題が少ない）");
+const markText = (s: Sheet): string => (s.mark ? `目安 ${s.mark}` : "目安なし");
 const NOTHING = "（理由がまだ書かれていない）";
 /** 組・番号・名前は、記録を開きなおしても入れ直さずにすむように、画面を閉じるまで覚えておく */
 let owner = "";
