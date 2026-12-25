@@ -33,7 +33,7 @@ function compare(): HTMLElement {
       h("div", { class: "columns" }, ...MEDIA.map((m) => h("section", { class: "column" }, h("h3", {}, m), ...shown.flatMap((n, i) => (n.media === m ? [h("article", { class: `news n${MEDIA.indexOf(m)}${i === fresh ? " fresh" : ""}`, id: `news${i}` }, h("small", {}, `${n.time}　${n.who}`), h("p", {}, n.text), h("small", {}, n.more))] : [])), !shown.some((n) => n.media === m) && h("p", { class: "yet" }, "まだ何も伝えていない"))))),
     all && panel("情報の食いちがい", quiz(st, "fact", FACTS, again)),
     all && askDone(S, "fact", FACTS) && panel("メディアの特徴を比べる", h("p", {}, "今回のニュースをもとに、◎○△をつけよう。"),
-      h("div", { class: "scroll" }, h("table", { class: "grid" }, h("tr", {}, h("th", {}, ""), ...TRAITS.map((t) => h("th", { scope: "col" }, t))), ...MEDIA.map((m) => h("tr", {}, h("th", { scope: "row" }, m), ...TRAITS.map((_, i) => h("td", {}, rate(m, i), rated() && h("p", {}, h("b", {}, `例 ${MODEL[m][i][0]} `), MODEL[m][i][1]))))))),
+      h("div", { class: "scroll" }, h("table", { class: "grid" }, h("tr", {}, h("th", {}, ""), ...MEDIA.map((m) => h("th", { scope: "col" }, m))), ...TRAITS.map((t, i) => h("tr", {}, h("th", { scope: "row" }, t), ...MEDIA.map((m) => h("td", {}, rate(m, i), rated() && h("p", {}, h("b", {}, `例 ${MODEL[m][i][0]} `), MODEL[m][i][1]))))))),
       rated() && h("p", { class: "sub" }, "例は考え方の1つ。同じメディアでも、だれがどう確かめたかで変わる。"),
       rated() && write(st, "trust", "自分なら、どのメディアをいちばん頼りにするか。わけと、気をつけることも書こう。")));
   return p1.box;
