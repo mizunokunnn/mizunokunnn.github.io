@@ -11,6 +11,16 @@ export interface Part {
   codeTitle?: string;
   /** 自分で作った図。読みこみが終わったもの */
   image?: HTMLImageElement;
+  /** 3観点の評価欄。最初の Part につけると、記録の一番上に出る（shared/grade.ts で作る） */
+  sheet?: Sheet;
+}
+export interface Sheet {
+  /** 知識・技能の目安。課題が少なくて出せないときは空 */
+  mark: "A" | "B" | "C" | ""; facts: string; rule: string;
+  /** 思考・判断・表現で読んでもらう理由を、この中から生徒が1つ選ぶ。choice が -1 なら、いちばん長い文を出す */
+  options: Part[]; choice: number;
+  /** 主体的に取り組む態度のふり返り */
+  effort: string; ask: string; text: string;
 }
 
 const CSS = `#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9edf1;color:#222;padding:16px 12px 40px;font-size:16px;line-height:1.6;text-align:left;font-weight:400;user-select:text;-webkit-user-select:text}
@@ -27,9 +37,11 @@ const CSS = `#rec{position:fixed;inset:0;z-index:60;overflow:auto;background:#e9
 #rec h4{margin-top:10px;font-size:15px;font-weight:700}#rec p{white-space:pre-wrap}
 #rec pre{margin-top:4px;padding:8px 12px;border:1px solid #b9c2cb;background:#f5f7f9;color:#222;font:15px/1.6 var(--mono,Consolas,Menlo,"MS Gothic",monospace);white-space:pre-wrap;overflow-wrap:anywhere}
 #rec .fig{display:block;max-width:100%;max-height:420px;margin-top:8px}
+#rec .sheet{margin-top:14px;padding:4px 16px 14px;border:3px solid #1d5fae}#rec .sheet h3{border:0;padding:0;margin-top:12px}#rec .sheet .mark{float:right;margin:10px 0 0 14px;padding:2px 14px;border:2px solid #1d5fae;font-weight:700}#rec .sheet .mark b{font-size:26px}
+#rec .sheet .small{font-size:14px;color:#555}#rec select{font:inherit;display:block;width:100%;min-height:44px;margin:4px 0 6px;padding:6px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222}#rec .sheet .read{margin-top:4px;padding-left:12px;border-left:5px solid #8fa3b5}
 #rec .ask{margin-top:10px;font-weight:700}#rec textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:2px solid #7c8894;border-radius:8px;background:#fff;color:#222;min-height:84px;resize:vertical}
 #rec .copy{display:none;white-space:pre-wrap;border:1px solid #7c8894;min-height:84px;padding:8px 10px;margin-top:4px}
-@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .bar{display:none}#rec .doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .copy{display:block}#rec li,#rec .ask,#rec .fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
+@media print{body>*:not(#rec){display:none!important}html,body{height:auto!important;overflow:visible!important;background:#fff!important}#rec{position:static;overflow:visible;padding:0;background:#fff}#rec .bar,#rec select,#rec .pick{display:none!important}#rec .sheet{break-inside:avoid}#rec .doc{border:0;max-width:none;padding:0}#rec textarea{display:none}#rec .copy{display:block}#rec li,#rec .ask,#rec .fig{break-inside:avoid}#rec h3,#rec h4{break-after:avoid}}`;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = ""): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -41,6 +53,15 @@ export const plain = (t: string): string => t.replace(/\*\*|\u2060/g, "");
 const two = (n: number): string => String(n).padStart(2, "0");
 const stamp = (d: Date): string => `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
 const lines = (it: Item): string[] => [`自分の答え：${it.mine}`, ...(it.right ? [`正しい答え：${it.right}`] : []), ...(it.again ? [it.again === true ? "もう一度といて、正解した" : it.again] : [])];
+/** 評価欄にのせる理由。まだ1つも書いていなければ undefined */
+const best = (s: Sheet): Part | undefined => {
+  const chosen = s.options[s.choice];
+  if (chosen?.text.trim()) return chosen;
+  return s.options.filter((p) => p.text.trim()).sort((a, b) => b.text.trim().length - a.text.trim().length)[0];
+};
+const NAMES = ["知識・技能", "思考・判断・表現", "主体的に取り組む態度"];
+const markText = (s: Sheet): string => (s.mark ? `目安 ${s.mark}` : "目安なし（課題が少ない）");
+const NOTHING = "（理由がまだ書かれていない）";
 /** 組・番号・名前は、記録を開きなおしても入れ直さずにすむように、画面を閉じるまで覚えておく */
 let owner = "";
 
@@ -64,7 +85,25 @@ function paint(game: string, when: string, nick: string, parts: Part[]): HTMLCan
     put(`学習の記録　${game}`, 34, true);
     put(`組・番号・名前：${owner || "（未記入）"}`, 24, false, M, 6);
     put(`${nick ? `ゲームでの名前：${nick}　　` : ""}${when}`, 20, false, M, 0, "#555");
+    const sheet = parts[0]?.sheet;
+    if (sheet) {
+      const top = (y += 18), x = M + 20, good = best(sheet);
+      const name = (t: string): void => put(t, 23, true, x, 14, "#1d5fae");
+      name(`${NAMES[0]}　　${markText(sheet)}`);
+      put(sheet.facts, 21, false, x);
+      put(`目安の決め方：${sheet.rule}`, 16, false, x, 2, "#555");
+      name(NAMES[1]!);
+      if (good) { put(`${good.title}　${good.score}`, 19, false, x, 0, "#555"); put(good.ask, 20, true, x); }
+      put(good?.text ?? NOTHING, 22, false, x + 16, 2, good ? "#222" : "#777");
+      name(NAMES[2]!);
+      put(sheet.effort, 19, false, x, 0, "#555");
+      put(sheet.ask, 20, true, x);
+      put(sheet.text || "（まだ書いていない）", 22, false, x + 16, 2, sheet.text ? "#222" : "#777");
+      y += 14;
+      if (draw) { g.strokeStyle = "#1d5fae"; g.lineWidth = 4; g.strokeRect(M, top, W - M * 2, y - top); }
+    }
     for (const p of parts) {
+      if (p.sheet) continue;
       put(p.title, 27, true, M, 26, "#1d5fae");
       if (draw) { g.fillStyle = "#1d5fae"; g.fillRect(M, y - 2, W - M * 2, 3); }
       put(p.score, 21, false, M, 8);
@@ -97,6 +136,29 @@ function paint(game: string, when: string, nick: string, parts: Part[]): HTMLCan
   return c;
 }
 
+/** 画面に出す評価欄。refresh は、下の理由を書き直したときに呼ぶ */
+function sheetBox(s: Sheet): { box: HTMLElement; refresh: () => void } {
+  const box = el("div", "", "sheet"), mark = el("p", "", "mark"), pick = el("select"), read = el("div", "", "read");
+  const small = (t: string): HTMLElement => el("p", t, "small");
+  if (s.mark) mark.append("目安 ", el("b", s.mark)); else mark.textContent = markText(s);
+  const label = el("label", "先生に読んでもらう理由を1つ選ぼう", "pick"), area = el("textarea"), copy = el("div", s.text, "copy"), ask = el("label", s.ask, "ask");
+  pick.id = "rec-pick"; label.htmlFor = pick.id; label.style.display = "block";
+  pick.append(new Option("選ばない（いちばん長い文が入る）", "-1"), ...s.options.map((p, i) => new Option(p.title, String(i))));
+  const refresh = (): void => {
+    s.options.forEach((p, i) => { const o = pick.options[i + 1]!; o.disabled = !p.text.trim(); o.textContent = p.title + (o.disabled ? "（まだ書いていない）" : ""); });
+    if (!s.options[s.choice]?.text.trim()) s.choice = -1;
+    pick.value = String(s.choice);
+    const good = best(s);
+    read.replaceChildren(...(good ? [small(`${good.title}　${good.score}`), el("p", good.ask, "ask"), el("p", good.text)] : [el("p", NOTHING)]));
+  };
+  pick.onchange = () => { s.choice = Number(pick.value); refresh(); };
+  area.id = "rec-reflect"; ask.htmlFor = area.id; ask.style.display = "block"; area.maxLength = 300; area.value = s.text;
+  area.oninput = () => { s.text = copy.textContent = area.value; };
+  box.append(mark, el("h3", NAMES[0]), el("p", s.facts), small(`目安の決め方：${s.rule}`), el("h3", NAMES[1]), label, pick, read, el("h3", NAMES[2]), small(s.effort), ask, area, copy);
+  refresh();
+  return { box, refresh };
+}
+
 export function openRecord(game: string, nick: string, parts: Part[], onClose?: () => void, quitText = "ゲームにもどる"): void {
   document.querySelector("#rec")?.remove();
   if (!document.querySelector("#rec-css")) { const s = el("style", CSS); s.id = "rec-css"; document.head.append(s); }
@@ -124,7 +186,10 @@ export function openRecord(game: string, nick: string, parts: Part[], onClose?: 
   inp.oninput = () => { owner = inp.value; };
   who.append(lab, inp);
   doc.append(el("h2", `学習の記録　${game}`), who, el("p", `${nick ? `ゲームでの名前：${nick}　　` : ""}${when}`));
+  const top = parts[0]?.sheet && sheetBox(parts[0].sheet);
+  if (top) doc.append(top.box);
   parts.forEach((p, i) => {
+    if (p.sheet) return;
     doc.append(el("h3", p.title), el("p", p.score));
     if (p.items.length) {
       const ol = el("ol");
@@ -136,7 +201,7 @@ export function openRecord(game: string, nick: string, parts: Part[], onClose?: 
     if (!p.ask) return;
     const l = el("label", p.ask, "ask"), t = el("textarea"), copy = el("div", p.text, "copy");
     l.style.display = "block"; t.id = `rec-t${i}`; l.htmlFor = t.id; t.maxLength = 300; t.value = p.text;
-    t.oninput = () => { p.text = t.value; copy.textContent = t.value; };
+    t.oninput = () => { p.text = t.value; copy.textContent = t.value; top?.refresh(); };
     doc.append(l, t, copy);
   });
   root.append(bar, doc);
